@@ -30,6 +30,7 @@
     --seg-on:#E8EEF7; --seg-on-fg:#0E1522;
   }
   * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
   body { margin:0; background:var(--bg); color:var(--ink);
          font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
   .wrap { max-width:1200px; margin:0 auto; padding:20px 16px 56px; }
@@ -89,6 +90,19 @@
   .card .s { color:var(--muted); font-size:.75rem; line-height:1.3; margin-top:2px; }
   .empty { color:var(--muted); margin:4px; grid-column:1 / -1; }
   .note { color:var(--muted); font-size:.875rem; margin:40px 0 0; max-width:70ch; }
+  .sect { --sc:var(--line); border-left:4px solid var(--sc); padding-left:16px; margin-top:28px; }
+  .sh { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin:0 0 10px; }
+  .sh h3 { font:600 1.125rem/1.3 "Bricolage Grotesque",system-ui,sans-serif; margin:0; }
+  .sh span { color:var(--muted); font-size:.875rem; }
+  .grid.dense { grid-auto-flow:dense; }
+  .card.w2 { grid-column:span 2; } .card.w3 { grid-column:span 3; } .card.w4 { grid-column:span 4; }
+  .card.w2 img, .card.w2 .ph { aspect-ratio:2/1; }
+  .card.w3 img, .card.w3 .ph { aspect-ratio:3/1; }
+  .card.w4 img, .card.w4 .ph { aspect-ratio:4/1; }
+  @media (max-width:600px) {
+    .card.w3, .card.w4 { grid-column:span 2; }
+    .card.w3 img, .card.w3 .ph, .card.w4 img, .card.w4 .ph { aspect-ratio:2/1; }
+  }
 </style>
 </head>
 <body>
@@ -151,11 +165,17 @@
   <section id="today" hidden>
     <h2 id="todayTitle">Heute im Shop</h2>
     <div class="filters">
+      <div class="seg" id="viewSeg" role="group" aria-label="Ansicht">
+        <button data-v="all" aria-pressed="true">Alles</button>
+        <button data-v="shop" aria-pressed="false">Wie im Shop</button>
+        <button data-v="az" aria-pressed="false">A–Z</button>
+      </div>
       <label>Suche <input id="q" type="search" placeholder="Name eingeben"></label>
       <label>Max. Preis <input id="maxp" type="number" min="0" step="100" placeholder="V-Bucks"></label>
       <span class="fcount" id="fcount"></span>
     </div>
     <div class="grid" id="todayGrid"></div>
+    <div id="todaySections" hidden></div>
   </section>
 
   <p class="note">Gesamtwert = Summe aller Angebote im Shop zum aktuellen V-Bucks-Preis, Bundles zählen einmal.
@@ -349,10 +369,20 @@ async function loadShop() {
 
   $('today').hidden = false;
   $('todayTitle').textContent = `Heute im Shop (${s.offers.length})`;
+  $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
+  $('viewSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    view = b.dataset.v; press('viewSeg', b);
+    try { localStorage.setItem('view', view); } catch (err) {}
+    renderToday();
+  });
   $('q').addEventListener('input', renderToday);
   $('maxp').addEventListener('input', renderToday);
   renderToday();
 }
+
+let view = 'all';
+try { const v = localStorage.getItem('view'); if (['all', 'shop', 'az'].includes(v)) view = v; } catch (e) {}
 
 function renderToday() {
   const q = $('q').value.trim().toLowerCase();
@@ -360,7 +390,47 @@ function renderToday() {
   const list = SHOP.offers.filter(o =>
     (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || o.price <= max));
   $('fcount').textContent = `${list.length} von ${SHOP.offers.length} Angeboten`;
-  fill($('todayGrid'), list, 'Keine Treffer für diese Filter.', 'neutral', SHOP);
+
+  $('todayGrid').hidden = view === 'shop';
+  $('todaySections').hidden = view !== 'shop';
+  if (view === 'shop') { renderSections(list); return; }
+
+  const shown = view === 'az'
+    ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true }))
+    : list;
+  fill($('todayGrid'), shown, 'Keine Treffer für diese Filter.', 'neutral', SHOP);
+}
+
+// "Wie im Shop": Bereiche in Shop-Reihenfolge, größere Kacheln für Bundles
+function renderSections(list) {
+  const box = $('todaySections');
+  box.textContent = '';
+  if (!list.length) {
+    const p = document.createElement('p');
+    p.className = 'empty'; p.textContent = 'Keine Treffer für diese Filter.'; box.append(p);
+    return;
+  }
+  const groups = new Map();
+  for (const o of list) {
+    const key = (o.sectionIndex ?? 999) + '|' + (o.section || 'Weitere Angebote');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  }
+  for (const items of groups.values()) {
+    const first = items[0];
+    const sect = document.createElement('section');
+    sect.className = 'sect';
+    if (first.color) sect.style.setProperty('--sc', first.color);
+    const head = document.createElement('div'); head.className = 'sh';
+    const h3 = document.createElement('h3'); h3.textContent = first.section || 'Weitere Angebote';
+    const meta = document.createElement('span');
+    meta.textContent = [first.category, `${items.length} ${items.length === 1 ? 'Angebot' : 'Angebote'}`].filter(Boolean).join(' · ');
+    head.append(h3, meta);
+    const grid = document.createElement('div'); grid.className = 'grid dense';
+    fill(grid, items, '', 'neutral', SHOP, true);
+    sect.append(head, grid);
+    box.append(sect);
+  }
 }
 
 function seenInfo(o, s, kind) {
@@ -378,7 +448,7 @@ function seenInfo(o, s, kind) {
   return null;
 }
 
-function fill(el, list, emptyText, kind, s) {
+function fill(el, list, emptyText, kind, s, wide) {
   el.textContent = '';
   if (!list.length) {
     const p = document.createElement('p');
@@ -389,6 +459,7 @@ function fill(el, list, emptyText, kind, s) {
   for (const o of list) {
     const card = document.createElement('div');
     card.className = 'card' + (kind === 'out' ? ' out' : kind === 'neutral' ? ' neutral' : '');
+    if (wide && o.size > 1) card.classList.add('w' + Math.min(o.size, 4));
     if (o.image) {
       const img = document.createElement('img');
       img.alt = o.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
@@ -406,6 +477,11 @@ function fill(el, list, emptyText, kind, s) {
     if (info) {
       const z = document.createElement('div'); z.className = 's'; z.textContent = info.text; z.title = info.title;
       box.append(z);
+    }
+    if (o.until && kind !== 'out') {
+      const u = document.createElement('div'); u.className = 's'; u.textContent = 'Bis ' + day(o.until).slice(0, 6);
+      u.title = 'Läuft ab am ' + day(o.until);
+      box.append(u);
     }
     card.append(box);
     frag.append(card);
