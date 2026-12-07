@@ -58,6 +58,8 @@
   .big { font:800 clamp(2.6rem,6vw,4.25rem)/1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.02em; }
   .unit { font-size:.38em; color:var(--muted); font-weight:600; margin-left:.35em; letter-spacing:0; }
   .mid { font:800 clamp(1.9rem,3.5vw,2.5rem)/1.1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.01em; }
+  .vbl { width:1em; height:1em; vertical-align:-.15em; display:inline-block; }
+  .unit .vbl { width:1.5em; height:1.5em; vertical-align:-.3em; }
   .small { color:var(--muted); font-size:.9375rem; margin-top:6px; }
   .delta { display:inline-block; margin-top:12px; padding:4px 12px; border-radius:999px; font-weight:600;
            color:var(--on-accent); background:var(--muted); }
@@ -133,13 +135,13 @@
   <section class="stats" aria-label="Kennzahlen">
     <div class="panel">
       <div class="lbl">Gesamtwert heute</div>
-      <div class="big"><span id="v">–</span><span class="unit">V-Bucks</span></div>
+      <div class="big"><span id="v">–</span><span class="unit"><img class="vbl" alt="V-Bucks"></span></div>
       <div id="delta" class="delta">lädt …</div>
       <div class="small" id="euro"></div>
     </div>
     <div class="panel">
       <div class="lbl">Ø pro Angebot</div>
-      <div class="mid"><span id="avgV">–</span><span class="unit">V-Bucks</span></div>
+      <div class="mid"><span id="avgV">–</span><span class="unit"><img class="vbl" alt="V-Bucks"></span></div>
       <div class="small" id="avgE"></div>
     </div>
     <div class="panel">
@@ -191,7 +193,7 @@
         <button data-f="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       </div>
       <label>Suche <input id="q" type="search" placeholder="Name eingeben"></label>
-      <label>Max. Preis <input id="maxp" type="number" min="0" step="100" placeholder="V-Bucks"></label>
+      <label><span>Max. Preis <img class="vbl" alt="V-Bucks"></span> <input id="maxp" type="number" min="0" step="100" placeholder="z. B. 1.500"></label>
       <span class="fcount" id="fcount"></span>
     </div>
     <div class="grid" id="todayGrid" hidden></div>
@@ -216,6 +218,27 @@ const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { day:'2
 const dayShort = ms => new Date(ms).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', timeZone:'UTC' });
 const t = d => Date.parse(d + 'T00:00:00Z');
 const pctText = p => (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(1).replace('.', ',') + ' %';
+
+/* ---------- V-Bucks-Logo: API-Icon, sonst eigenes Münz-Symbol ---------- */
+const VB_FALLBACK = 'data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+  + '<stop offset="0" stop-color="#9fe0ff"/><stop offset="1" stop-color="#3f7fe8"/></linearGradient></defs>'
+  + '<circle cx="32" cy="32" r="30" fill="url(#g)" stroke="#fff" stroke-opacity=".7" stroke-width="3"/>'
+  + '<circle cx="32" cy="32" r="22" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>'
+  + '<path d="M19 20h9l4 15 4-15h9L36 46h-8z" fill="#fff"/></svg>');
+let VB_SRC = VB_FALLBACK;
+function vbPrepare(img) {
+  img.alt = 'V-Bucks'; img.title = 'V-Bucks'; img.referrerPolicy = 'no-referrer';
+  img.onerror = () => { if (!img.dataset.fb) { img.dataset.fb = '1'; img.src = VB_FALLBACK; } };
+  img.src = VB_SRC;
+  return img;
+}
+function vbImg(cls) {
+  const i = document.createElement('img');
+  i.className = 'vbl' + (cls ? ' ' + cls : '');
+  return vbPrepare(i);
+}
+document.querySelectorAll('img.vbl').forEach(vbPrepare);
 
 let HIST = [], SHOP = null, NEWIDS = new Set(), metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
@@ -349,9 +372,10 @@ function draw() {
     const p = h[i];
     vl.setAttribute('x1', x(p)); vl.setAttribute('x2', x(p));
     dot.setAttribute('cx', x(p)); dot.setAttribute('cy', y(val(p)));
-    $('readout').textContent = metric === 'avg'
-      ? `${day(p.date)}: Ø ${fmt(val(p))} V-Bucks pro Angebot (≈ ${eur(val(p))})`
-      : `${day(p.date)}: ${fmt(p.vbucks)} V-Bucks (≈ ${eur(p.vbucks)})`;
+    const r = $('readout'), tx = s => document.createTextNode(s);
+    r.textContent = '';
+    if (metric === 'avg') r.append(tx(`${day(p.date)}: Ø ${fmt(val(p))} `), vbImg(), tx(` pro Angebot (≈ ${eur(val(p))})`));
+    else r.append(tx(`${day(p.date)}: ${fmt(p.vbucks)} `), vbImg(), tx(` (≈ ${eur(p.vbucks)})`));
   };
   svg.onpointermove = e => {
     const r = svg.getBoundingClientRect();
@@ -397,6 +421,10 @@ async function loadShop() {
   if (!SHOP.offers) return;
   const s = SHOP;
   NEWIDS = new Set((s.added || []).map(o => o.id));
+  if (s.vbuckIcon) {
+    VB_SRC = s.vbuckIcon;
+    document.querySelectorAll('img.vbl').forEach(i => { delete i.dataset.fb; i.src = VB_SRC; });
+  }
 
   $('changes').hidden = false;
   if (!s.compared) {
@@ -531,13 +559,7 @@ function fill(el, list, emptyText, kind) {
 
     const meta = document.createElement('div'); meta.className = 'meta';
     const pr = document.createElement('span'); pr.className = 'pr';
-    if (SHOP.vbuckIcon) {
-      const vb = document.createElement('img');
-      vb.className = 'vb'; vb.alt = 'V-Bucks'; vb.referrerPolicy = 'no-referrer';
-      vb.onerror = () => vb.remove();
-      vb.src = SHOP.vbuckIcon;
-      pr.append(vb);
-    }
+    pr.append(vbImg('vb'));
     pr.append(document.createTextNode(fmt(o.price)));
     meta.append(pr);
     if (kind !== 'out') {
