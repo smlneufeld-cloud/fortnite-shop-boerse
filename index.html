@@ -391,7 +391,9 @@ function fill(el, list, emptyText, kind, s) {
     card.className = 'card' + (kind === 'out' ? ' out' : kind === 'neutral' ? ' neutral' : '');
     if (o.image) {
       const img = document.createElement('img');
-      img.src = o.image; img.alt = o.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.alt = o.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => { const ph = document.createElement('div'); ph.className = 'ph'; img.replaceWith(ph); };
+      img.src = o.image;
       card.append(img);
     } else {
       const ph = document.createElement('div'); ph.className = 'ph'; card.append(ph);
