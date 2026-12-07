@@ -1,0 +1,90 @@
+// Holt den aktuellen Item Shop und schreibt drei Dateien:
+//  data/history.json  Gesamtwert pro Tag (für den Graphen)
+//  data/shop.json     Shop von heute + was neu / raus ist gegenüber dem letzten Tag
+//  data/seen.json     wann ein Item zuletzt im Shop war
+const fs = require('fs');
+const HIST = 'data/history.json';
+const SHOP = 'data/shop.json';
+const SEEN = 'data/seen.json';
+
+const read = (file, fallback) => {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
+};
+
+// Schlüssel, unter dem wir ein Item über die Tage wiedererkennen (unabhängig vom Preis)
+function trackKey(e) {
+  const first = (e.items || [])[0] || {};
+  if (e.bundle?.name) return 'bundle:' + e.bundle.name;
+  return first.id || e.offerId || e.devName || 'unknown';
+}
+
+// Ein Angebot = gleiche Items zum gleichen Preis. So gilt ein Item, das mehrere Tage
+// unverändert im Shop bleibt, nicht jeden Tag als "neu".
+function toOffer(e) {
+  const items = e.items || [];
+  const first = items[0] || {};
+  const name = e.bundle?.name || first.name || e.devName || 'Unbekannt';
+  const image = e.bundle?.image || first.images?.icon || first.images?.smallIcon
+    || first.images?.featured || e.newDisplayAsset?.renderImages?.[0]?.image || null;
+  const ids = items.map(i => i.id).sort().join('+');
+  const price = e.finalPrice || 0;
+  const id = `${ids || e.offerId || name}|${e.bundle?.name || ''}|${price}`;
+  return { id, track: trackKey(e), name, price, image, lastSeen: null };
+}
+
+(async () => {
+  const res = await fetch('https://fortnite-api.com/v2/shop');
+  if (!res.ok) throw new Error('API-Fehler: ' + res.status);
+  const { data } = await res.json();
+
+  const offers = (data.entries || []).map(toOffer);
+  const vbucks = offers.reduce((sum, o) => sum + o.price, 0);
+  if (!offers.length || !vbucks) throw new Error('Keine Shop-Daten erhalten');
+
+  const date = new Date().toISOString().slice(0, 10);
+  fs.mkdirSync('data', { recursive: true });
+
+  // 1) Gesamtwert für den Graphen
+  const history = read(HIST, []);
+  const point = { date, vbucks, offers: offers.length };
+  const i = history.findIndex(h => h.date === date);
+  if (i >= 0) history[i] = point; else history.push(point);
+  fs.writeFileSync(HIST, JSON.stringify(history, null, 1));
+
+  // 2) "Zuletzt im Shop": last = letzter Tag im Shop, prev = der Tag davor.
+  //    Bei einem zweiten Lauf am selben Tag bleibt prev erhalten.
+  const seen = read(SEEN, {});
+  const items = seen.items || {};
+  const since = seen.since || date;
+  for (const o of offers) {
+    const rec = items[o.track];
+    if (!rec) {
+      items[o.track] = { last: date, prev: null };
+    } else if (rec.last === date) {
+      o.lastSeen = rec.prev || null;
+    } else {
+      o.lastSeen = rec.last;
+      items[o.track] = { last: date, prev: rec.last };
+    }
+  }
+  fs.writeFileSync(SEEN, JSON.stringify({ since, items }));
+
+  // 3) Vergleich mit dem Shop vom letzten gespeicherten Tag
+  const old = read(SHOP, {});
+  let added = [], removed = [], compared = null;
+  if (old.date && old.date !== date) {
+    const oldIds = new Set(old.offers.map(o => o.id));
+    const newIds = new Set(offers.map(o => o.id));
+    added = offers.filter(o => !oldIds.has(o.id));
+    removed = old.offers.filter(o => !newIds.has(o.id));
+    compared = old.date;
+  } else if (old.date === date) {          // zweiter Lauf am selben Tag: Vergleich behalten
+    added = old.added || [];
+    removed = old.removed || [];
+    compared = old.compared || null;
+  }
+  fs.writeFileSync(SHOP, JSON.stringify({ date, compared, trackingSince: since, offers, added, removed }));
+
+  console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote,',
+    added.length, 'neu,', removed.length, 'raus');
+})();
