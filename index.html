@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Item-Shop-Börse – Fortnite-Shop als Kursblatt</title>
+<title>Shop Tracker – Fortnite Item Shop</title>
 <script>
 /* Farbschema vor dem ersten Zeichnen setzen (gespeichert oder Systemeinstellung) */
 (function () {
@@ -45,6 +45,10 @@
   .brand b { font:700 1.5rem/1 var(--fc); letter-spacing:.09em; text-transform:uppercase; }
   .brand b::before { content:""; display:inline-block; width:11px; height:11px; background:var(--accent); margin-right:11px; }
   .brand span { color:var(--muted); font-size:.875rem; }
+  .topr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 30px; }
+  .clock { display:flex; align-items:baseline; gap:10px; }
+  .clock .lbl { margin:0; }
+  .clock b { font:700 1.625rem/1 var(--fc); letter-spacing:.04em; font-variant-numeric:tabular-nums; }
 
   /* Reiter statt Schalter */
   .tabs { display:flex; flex-wrap:wrap; gap:4px 20px; }
@@ -57,8 +61,8 @@
   /* Kennzahlenband */
   .strip { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); margin-top:16px; grid-template-columns:repeat(2,1fr); }
   .strip > div { background:var(--surface); padding:14px 18px 16px; }
-  .strip .first, .strip > div:last-child { grid-column:1 / -1; }
-  @media (min-width:900px) { .strip { grid-template-columns:2.3fr 1fr 1fr 1fr; } .strip .first, .strip > div:last-child { grid-column:auto; } }
+  .strip .first { grid-column:1 / -1; }
+  @media (min-width:900px) { .strip { grid-template-columns:2.2fr 1fr 1fr; } .strip .first { grid-column:auto; } }
   .lbl { font:600 .75rem/1.2 var(--fc); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
   .num { font:700 clamp(2.5rem,4.2vw,3.9rem)/1 var(--fc); letter-spacing:.005em; font-variant-numeric:tabular-nums; }
   .num2 { font:700 clamp(1.8rem,2.7vw,2.6rem)/1.05 var(--fc); font-variant-numeric:tabular-nums; }
@@ -147,10 +151,15 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><b>Item-Shop-Börse</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
-    <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
-      <button data-th="light" aria-pressed="false">Hell</button>
-      <button data-th="dark" aria-pressed="false">Dunkel</button>
+    <div class="brand"><b>Shop Tracker</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
+    <div class="topr">
+      <div class="clock" title="Der Shop wechselt täglich um 00:00 UTC">
+        <span class="lbl">Nächster Reset</span><b id="reset">–</b>
+      </div>
+      <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
+        <button data-th="light" aria-pressed="false">Hell</button>
+        <button data-th="dark" aria-pressed="false">Dunkel</button>
+      </div>
     </div>
   </header>
 
@@ -170,11 +179,6 @@
       <div class="lbl">Angebote</div>
       <div class="num2" id="cnt">–</div>
       <div class="sm" id="asOf"></div>
-    </div>
-    <div>
-      <div class="lbl">Nächster Reset</div>
-      <div class="num2" id="reset">–</div>
-      <div class="sm">Der Shop wechselt um 00:00 UTC</div>
     </div>
   </section>
 
