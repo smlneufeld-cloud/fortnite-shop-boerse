@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Item-Shop-Börse – Gesamtwert des Fortnite-Shops</title>
+<title>Item-Shop-Börse – Fortnite-Shop als Kursblatt</title>
 <script>
 /* Farbschema vor dem ersten Zeichnen setzen (gespeichert oder Systemeinstellung) */
 (function () {
@@ -15,184 +15,220 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: light;
-    --bg:#E9EFF6; --card:#FFFFFF; --ink:#14213D; --muted:#58698A; --line:#D3DCE8; --grid:#D3DCE8;
-    --up:#0B8A65; --down:#C9400F; --on-accent:#FFFFFF; --ph:#DCE5F0;
-    --seg-on:#14213D; --seg-on-fg:#FFFFFF;
+    --bg:#E8E9EB; --surface:#FFFFFF; --line:#CBCED3; --ink:#101214; --muted:#586069;
+    --accent:#A25F00; --on-accent:#FFFFFF; --up:#0E7F48; --down:#C23A2E; --ph:#DADDE1;
+    --fc:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+    --tile:104px;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg:#0E1522; --card:#172033; --ink:#E8EEF7; --muted:#9AA9C1; --line:#26334A; --grid:#2A3750;
-    --up:#34D6A5; --down:#FF8A6B; --on-accent:#0B1220; --ph:#22304A;
-    --seg-on:#E8EEF7; --seg-on-fg:#0E1522;
+    --bg:#0B0D0F; --surface:#13161A; --line:#272C33; --ink:#ECE9E2; --muted:#8B929C;
+    --accent:#FFB400; --on-accent:#101214; --up:#2ED47A; --down:#FF5A4D; --ph:#1D2228;
   }
+  @media (min-width:900px) { :root { --tile:132px; } }
+
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  .wrap { max-width:1200px; margin:0 auto; padding:20px 16px 56px; }
-  @media (min-width:900px) { .wrap { padding:28px 32px 72px; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .wrap { padding:0 clamp(14px,2vw,40px) 64px; }
+  button, input { font:inherit; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
-  .head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:20px; }
-  h1 { font:800 1.5rem/1.2 "Bricolage Grotesque",system-ui,sans-serif; margin:0; letter-spacing:-.01em; }
-  .tag { color:var(--muted); font-size:.9375rem; margin:2px 0 0; }
-  h2 { font:600 1.375rem/1.3 "Bricolage Grotesque",system-ui,sans-serif; margin:40px 0 4px; }
-  .sub { color:var(--muted); font-size:.9375rem; margin:0 0 14px; }
+  /* Kopf */
+  .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px;
+         padding:14px 0; border-bottom:1px solid var(--line); }
+  .brand { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; }
+  .brand b { font:700 1.5rem/1 var(--fc); letter-spacing:.09em; text-transform:uppercase; }
+  .brand b::before { content:""; display:inline-block; width:11px; height:11px; background:var(--accent); margin-right:11px; }
+  .brand span { color:var(--muted); font-size:.875rem; }
 
-  .seg { display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; }
-  .panel .seg { background:var(--bg); }
-  .seg button { font:inherit; font-size:.875rem; border:0; background:none; color:var(--muted);
-                padding:6px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; }
-  .seg button:hover { color:var(--ink); }
-  .seg button[aria-pressed="true"] { background:var(--seg-on); color:var(--seg-on-fg); }
-  .seg button b { font-weight:600; opacity:.65; margin-left:4px; }
-  .seg button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  /* Reiter statt Schalter */
+  .tabs { display:flex; flex-wrap:wrap; gap:4px 20px; }
+  .tabs button { background:none; border:0; border-bottom:2px solid transparent; padding:5px 0; cursor:pointer;
+                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+  .tabs button:hover { color:var(--ink); }
+  .tabs button[aria-pressed="true"] { color:var(--ink); border-bottom-color:var(--accent); }
+  .tabs button b { font-weight:600; color:var(--muted); margin-left:5px; }
 
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
-  .lbl { color:var(--muted); font-size:.875rem; font-weight:600; margin-bottom:6px; }
-  .stats { display:grid; gap:14px; grid-template-columns:1fr; }
-  @media (min-width:900px) { .stats { grid-template-columns:2fr 1fr 1fr; } }
-  .big { font:800 clamp(2.6rem,6vw,4.25rem)/1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.02em; }
-  .unit { font-size:.38em; color:var(--muted); font-weight:600; margin-left:.35em; letter-spacing:0; }
-  .mid { font:800 clamp(1.9rem,3.5vw,2.5rem)/1.1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.01em; }
+  /* Kennzahlenband */
+  .strip { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); margin-top:16px; grid-template-columns:repeat(2,1fr); }
+  .strip > div { background:var(--surface); padding:14px 18px 16px; }
+  .strip .first, .strip > div:last-child { grid-column:1 / -1; }
+  @media (min-width:900px) { .strip { grid-template-columns:2.3fr 1fr 1fr 1fr; } .strip .first, .strip > div:last-child { grid-column:auto; } }
+  .lbl { font:600 .75rem/1.2 var(--fc); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .num { font:700 clamp(2.5rem,4.2vw,3.9rem)/1 var(--fc); letter-spacing:.005em; font-variant-numeric:tabular-nums; }
+  .num2 { font:700 clamp(1.8rem,2.7vw,2.6rem)/1.05 var(--fc); font-variant-numeric:tabular-nums; }
+  .num .vbl { width:.52em; height:.52em; margin-left:.14em; vertical-align:.02em; }
+  .num2 .vbl { width:.62em; height:.62em; margin-left:.14em; vertical-align:.02em; }
+  .sm { color:var(--muted); font-size:.875rem; margin-top:5px; }
+  .chg { font:600 1.0625rem/1.2 var(--fc); letter-spacing:.03em; margin-top:8px; color:var(--muted); }
+  .chg.up { color:var(--up); } .chg.down { color:var(--down); }
   .vbl { width:1em; height:1em; vertical-align:-.15em; display:inline-block; }
-  .unit .vbl { width:1.5em; height:1.5em; vertical-align:-.3em; }
-  .small { color:var(--muted); font-size:.9375rem; margin-top:6px; }
-  .delta { display:inline-block; margin-top:12px; padding:4px 12px; border-radius:999px; font-weight:600;
-           color:var(--on-accent); background:var(--muted); }
-  .delta.up { background:var(--up); } .delta.down { background:var(--down); }
 
-  .chartPanel { margin-top:14px; }
-  .bar { display:flex; flex-wrap:wrap; gap:10px 16px; justify-content:space-between; align-items:center; margin-bottom:10px; }
-  .rd { min-height:1.5em; font-weight:600; }
+  /* Graph + Kurstabelle */
+  .main { display:grid; gap:16px; margin-top:16px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:1100px) { .main { grid-template-columns:minmax(0,1fr) 420px; } }
+  .box { background:var(--surface); border:1px solid var(--line); position:relative; }
+  .bh { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px;
+        min-height:46px; padding:6px 16px; border-bottom:1px solid var(--line); }
+  .bh h2 { font:700 1rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; }
+  .rd { font:600 1.0625rem/1 var(--fc); letter-spacing:.03em; min-height:1em; }
   .rd.up { color:var(--up); } .rd.down { color:var(--down); }
-  svg { width:100%; height:auto; display:block; touch-action:pan-y; }
-  .readout { min-height:1.5em; margin:10px 2px 0; font-weight:600; }
+  .bb { padding:10px 12px 0; }
+  svg { width:100%; height:auto; display:block; touch-action:pan-y; font-family:var(--fc); }
+  .readout { padding:6px 16px 14px; font:600 1.0625rem/1.3 var(--fc); letter-spacing:.02em; min-height:2.2em; }
 
-  /* ---------- Shop ---------- */
-  .th { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 16px; margin:40px 0 12px; }
-  .th h2 { margin:0; }
-  .reset { color:var(--muted); font-size:.875rem; font-variant-numeric:tabular-nums; }
-  .filters { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:end; margin:0 0 16px; }
-  .filters label { display:flex; flex-direction:column; font-size:.8125rem; color:var(--muted); font-weight:600; gap:4px; }
-  .filters input { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line);
-                   border-radius:10px; padding:8px 12px; min-width:0; }
-  .filters input[type="search"] { width:min(240px,100%); }
-  .filters input[type="number"] { width:130px; }
-  .fcount { color:var(--muted); font-size:.875rem; padding-bottom:9px; }
+  .tblwrap { max-height:340px; overflow:auto; }
+  @media (min-width:1100px) { .tblwrap { position:absolute; left:0; right:0; top:46px; bottom:0; max-height:none; } }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th { position:sticky; top:0; background:var(--surface); text-align:right; padding:8px 10px; white-space:nowrap; border-bottom:1px solid var(--line);
+       font:600 .75rem/1.2 var(--fc); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  td { padding:6px 10px; text-align:right; border-bottom:1px solid var(--line); font:500 1rem/1.3 var(--fc); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  td.up { color:var(--up); } td.down { color:var(--down); } td.mu { color:var(--muted); }
+  tbody tr:first-child td { font-weight:700; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
-  @media (min-width:900px) { .grid { grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:12px; } }
-  .empty { color:var(--muted); margin:4px; grid-column:1 / -1; }
+  /* Abschnitte */
+  .sech { display:flex; align-items:center; gap:16px; margin:34px 0 12px; }
+  .sech h2 { font:700 1.1875rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; white-space:nowrap; }
+  .sech::after { content:""; flex:1; height:1px; background:var(--line); }
+  .sub { color:var(--muted); font-size:.875rem; margin:-4px 0 12px; }
+  .tools { display:flex; flex-wrap:wrap; gap:12px 30px; align-items:end; margin:0 0 16px; }
+  .tools label { display:flex; flex-direction:column; gap:4px; font:600 .75rem/1.2 var(--fc); letter-spacing:.12em;
+                 text-transform:uppercase; color:var(--muted); }
+  .tools input { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:2px;
+                 padding:6px 10px; min-width:0; font-size:.9375rem; letter-spacing:0; text-transform:none; }
+  .tools input[type="search"] { width:min(240px,100%); }
+  .tools input[type="number"] { width:130px; }
+  .fcount { color:var(--muted); font-size:.875rem; padding-bottom:7px; }
 
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:.75rem; }
-  .card.new { border-top:3px solid var(--up); }
-  .card.out { border-top:3px solid var(--down); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr)); gap:8px; }
+  .empty { color:var(--muted); margin:4px 0; grid-column:1 / -1; }
+
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:2px; overflow:hidden; }
+  .card.new { border-top:2px solid var(--up); }
+  .card.out { border-top:2px solid var(--down); }
   .art { position:relative; }
   .art img, .art .ph { width:100%; aspect-ratio:5/6; object-fit:cover; display:block; background:var(--ph); }
   .art::after { content:""; position:absolute; left:0; right:0; bottom:0; height:55%; z-index:0; pointer-events:none;
-                background:linear-gradient(transparent, rgba(0,0,0,.75)); }
-  .nm { position:absolute; left:0; right:0; bottom:0; z-index:1; padding:6px 8px; color:#fff; font-weight:700;
-        font-size:.6875rem; line-height:1.2; text-transform:uppercase; letter-spacing:.01em;
+                background:linear-gradient(transparent, rgba(0,0,0,.78)); }
+  .nm { position:absolute; left:0; right:0; bottom:0; z-index:1; padding:6px 8px; color:#fff;
+        font:700 .8125rem/1.1 var(--fc); letter-spacing:.04em; text-transform:uppercase;
         display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .bd { position:absolute; top:6px; left:6px; z-index:1; background:#FFD21F; color:#14213D; font-weight:800;
-        font-size:.625rem; letter-spacing:.05em; padding:1px 6px; border-radius:4px; }
-  .meta { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; font-weight:600; }
+  .bd { position:absolute; top:0; left:0; z-index:1; background:var(--accent); color:var(--on-accent);
+        font:700 .75rem/1 var(--fc); letter-spacing:.1em; padding:3px 6px 2px; }
+  .meta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 6px; padding:5px 8px 6px;
+          font:600 1.0625rem/1.2 var(--fc); font-variant-numeric:tabular-nums; }
   .pr { display:inline-flex; align-items:center; gap:4px; }
-  .vb { width:12px; height:12px; }
-  .left { color:var(--muted); font-size:.6875rem; font-weight:600; white-space:nowrap; }
-  .card .s { color:var(--muted); font-size:.6875rem; line-height:1.3; padding:0 8px 6px; margin-top:-2px; }
+  .vb { width:13px; height:13px; }
+  .left { color:var(--muted); font:500 .8125rem/1 var(--fc); letter-spacing:.03em; white-space:nowrap; }
+  .card .s { color:var(--muted); font-size:.75rem; line-height:1.3; padding:0 8px 6px; margin-top:-2px; }
 
-  .sect { margin-top:22px; }
-  .sect > summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding:4px 0 10px; }
+  .sect { margin-top:20px; }
+  .sect > summary { display:flex; align-items:center; gap:12px; cursor:pointer; list-style:none; padding:2px 0 10px; }
   .sect > summary::-webkit-details-marker { display:none; }
   .sect > summary::after { content:""; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted);
-                           transform:translateY(-2px) rotate(45deg); margin-left:2px; }
+                           transform:translateY(-2px) rotate(45deg); }
   .sect:not([open]) > summary::after { transform:rotate(-45deg); }
-  .sect i { width:4px; height:1.1em; border-radius:2px; background:var(--sc, var(--line)); }
-  .sect h3 { font:700 .8125rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.07em; text-transform:uppercase; margin:0; }
-  .sect summary span { color:var(--muted); font-size:.8125rem; }
+  .sect i { width:4px; height:1em; background:var(--sc, var(--line)); }
+  .sect h3 { font:700 1.0625rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; white-space:nowrap;
+             min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .sect summary span { color:var(--muted); font:500 .9375rem/1 var(--fc); letter-spacing:.04em; white-space:nowrap; flex:0 0 auto; }
+  .sect summary s { flex:1; min-width:8px; height:1px; background:var(--line); text-decoration:none; }
+  .sect > summary { min-width:0; }
 
-  .note { color:var(--muted); font-size:.875rem; margin:40px 0 0; max-width:70ch; }
+  .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="head">
-    <div>
-      <h1>Item-Shop-Börse</h1>
-      <p class="tag">Gesamtwert des Fortnite-Item-Shops</p>
-    </div>
-    <div class="seg" id="themeSeg" role="group" aria-label="Farbschema">
+  <header class="top">
+    <div class="brand"><b>Item-Shop-Börse</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
+    <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
       <button data-th="light" aria-pressed="false">Hell</button>
       <button data-th="dark" aria-pressed="false">Dunkel</button>
     </div>
   </header>
 
-  <section class="stats" aria-label="Kennzahlen">
-    <div class="panel">
+  <section class="strip" aria-label="Kennzahlen">
+    <div class="first">
       <div class="lbl">Gesamtwert heute</div>
-      <div class="big"><span id="v">–</span><span class="unit"><img class="vbl" alt="V-Bucks"></span></div>
-      <div id="delta" class="delta">lädt …</div>
-      <div class="small" id="euro"></div>
+      <div class="num"><span id="v">–</span><img class="vbl" alt="V-Bucks"></div>
+      <div id="delta" class="chg">lädt …</div>
+      <div class="sm" id="euro"></div>
     </div>
-    <div class="panel">
+    <div>
       <div class="lbl">Ø pro Angebot</div>
-      <div class="mid"><span id="avgV">–</span><span class="unit"><img class="vbl" alt="V-Bucks"></span></div>
-      <div class="small" id="avgE"></div>
+      <div class="num2"><span id="avgV">–</span><img class="vbl" alt="V-Bucks"></div>
+      <div class="sm" id="avgE"></div>
     </div>
-    <div class="panel">
-      <div class="lbl">Angebote heute</div>
-      <div class="mid" id="cnt">–</div>
-      <div class="small" id="asOf"></div>
+    <div>
+      <div class="lbl">Angebote</div>
+      <div class="num2" id="cnt">–</div>
+      <div class="sm" id="asOf"></div>
+    </div>
+    <div>
+      <div class="lbl">Nächster Reset</div>
+      <div class="num2" id="reset">–</div>
+      <div class="sm">Der Shop wechselt um 00:00 UTC</div>
     </div>
   </section>
 
-  <section class="panel chartPanel" aria-label="Verlauf">
-    <div class="bar">
-      <div class="seg" id="metricSeg" role="group" aria-label="Kennzahl">
-        <button data-m="total" aria-pressed="true">Gesamtwert</button>
-        <button data-m="avg" aria-pressed="false">Ø pro Angebot</button>
+  <div class="main">
+    <section class="box" aria-label="Verlauf">
+      <div class="bh">
+        <div class="tabs" id="metricSeg" role="group" aria-label="Kennzahl">
+          <button data-m="total" aria-pressed="true">Gesamtwert</button>
+          <button data-m="avg" aria-pressed="false">Ø pro Angebot</button>
+        </div>
+        <div class="rd" id="rangeDelta"></div>
+        <div class="tabs" id="rangeSeg" role="group" aria-label="Zeitraum">
+          <button data-r="7" aria-pressed="false">7 Tage</button>
+          <button data-r="30" aria-pressed="false">30 Tage</button>
+          <button data-r="0" aria-pressed="true">Alles</button>
+        </div>
       </div>
-      <div class="rd" id="rangeDelta"></div>
-      <div class="seg" id="rangeSeg" role="group" aria-label="Zeitraum">
-        <button data-r="7" aria-pressed="false">7 Tage</button>
-        <button data-r="30" aria-pressed="false">30 Tage</button>
-        <button data-r="0" aria-pressed="true">Alles</button>
+      <div class="bb"><svg id="svg" viewBox="0 0 700 320" role="img" aria-label="Verlauf des Shop-Werts"></svg></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+    </section>
+
+    <section class="box" aria-label="Kurstabelle">
+      <div class="bh"><h2>Letzte Tage</h2></div>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th>Datum</th><th>Gesamtwert</th><th>Ø</th><th>Änderung</th></tr></thead>
+          <tbody id="tbl"></tbody>
+        </table>
       </div>
-    </div>
-    <svg id="svg" viewBox="0 0 700 320" role="img" aria-label="Verlauf des Shop-Werts"></svg>
-    <p class="readout" id="readout" aria-live="polite"></p>
-  </section>
+    </section>
+  </div>
 
   <section id="changes" hidden>
-    <h2 id="addedTitle">Neu im Shop</h2>
+    <div class="sech"><h2 id="addedTitle">Neu im Shop</h2></div>
     <p class="sub" id="cmp"></p>
     <div class="grid" id="added"></div>
-    <h2 id="removedTitle">Nicht mehr im Shop</h2>
+    <div class="sech" id="removedHead"><h2 id="removedTitle">Nicht mehr im Shop</h2></div>
     <div class="grid" id="removed"></div>
   </section>
 
   <section id="today" hidden>
-    <div class="th">
-      <h2 id="todayTitle">Heute im Shop</h2>
-      <span class="reset" id="reset"></span>
-    </div>
-    <div class="filters">
-      <div class="seg" id="viewSeg" role="group" aria-label="Ansicht">
+    <div class="sech"><h2 id="todayTitle">Heute im Shop</h2></div>
+    <div class="tools">
+      <div class="tabs" id="viewSeg" role="group" aria-label="Ansicht">
         <button data-v="shop" aria-pressed="true">Wie im Shop</button>
         <button data-v="all" aria-pressed="false">Alles</button>
         <button data-v="az" aria-pressed="false">A–Z</button>
       </div>
-      <div class="seg" id="quickSeg" role="group" aria-label="Schnellfilter">
+      <div class="tabs" id="quickSeg" role="group" aria-label="Schnellfilter">
         <button data-f="all" aria-pressed="true">Alle <b id="cAll"></b></button>
         <button data-f="new" aria-pressed="false">Neu <b id="cNew"></b></button>
         <button data-f="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       </div>
-      <label>Suche <input id="q" type="search" placeholder="Name eingeben"></label>
+      <label>Suche <input id="q" type="search" placeholder="Name"></label>
       <label><span>Max. Preis <img class="vbl" alt="V-Bucks"></span> <input id="maxp" type="number" min="0" step="100" placeholder="z. B. 1.500"></label>
       <span class="fcount" id="fcount"></span>
     </div>
@@ -243,6 +279,10 @@ document.querySelectorAll('img.vbl').forEach(vbPrepare);
 let HIST = [], SHOP = null, NEWIDS = new Set(), metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
+function press(groupId, btn) {
+  $(groupId).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+}
+
 /* ---------- Farbschema ---------- */
 function setTheme(th, save) {
   document.documentElement.dataset.theme = th;
@@ -255,11 +295,17 @@ $('themeSeg').addEventListener('click', e => {
 });
 setTheme(document.documentElement.dataset.theme, false);
 
-function press(groupId, btn) {
-  $(groupId).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+/* ---------- Reset-Countdown ---------- */
+function tickReset() {
+  const n = new Date();
+  const next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1);
+  const s = Math.max(0, Math.floor((next - n) / 1000));
+  const p = x => String(x).padStart(2, '0');
+  $('reset').textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
 }
+tickReset(); setInterval(tickReset, 1000);
 
-/* ---------- Kennzahlen + Graph ---------- */
+/* ---------- Kennzahlen, Tabelle, Graph ---------- */
 async function init() {
   try {
     const r = await fetch('data/history.json', { cache: 'no-store' });
@@ -287,10 +333,26 @@ async function init() {
   const d = $('delta');
   if (prev) {
     const diff = last.vbucks - prev.vbucks;
-    d.className = 'delta ' + (diff >= 0 ? 'up' : 'down');
-    d.textContent = `${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff))} (${pctText(diff / prev.vbucks * 100)}) seit ${day(prev.date)}`;
+    d.className = 'chg ' + (diff >= 0 ? 'up' : 'down');
+    d.textContent = `${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff))}  (${pctText(diff / prev.vbucks * 100)}) seit ${day(prev.date)}`;
   } else {
-    d.textContent = 'Erster Messwert – ab morgen siehst du die Veränderung';
+    d.textContent = 'Erster Messwert, ab morgen siehst du die Veränderung';
+  }
+
+  // Kurstabelle: neueste Tage oben
+  const body = $('tbl');
+  for (let i = HIST.length - 1; i >= Math.max(0, HIST.length - 120); i--) {
+    const p = HIST[i], q = HIST[i - 1];
+    const tr = document.createElement('tr');
+    const cell = (text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; return td; };
+    const ch = q ? (p.vbucks - q.vbucks) / q.vbucks * 100 : null;
+    tr.append(
+      cell(day(p.date).replace(/(\d{2})\d{2}$/, '')),
+      cell(fmt(p.vbucks)),
+      cell(fmt(p.vbucks / (p.offers || 1)), 'mu'),
+      ch === null ? cell('–', 'mu') : cell(`${ch >= 0 ? '▲' : '▼'} ${pctText(ch)}`, ch >= 0 ? 'up' : 'down')
+    );
+    body.append(tr);
   }
 
   $('metricSeg').addEventListener('click', e => {
@@ -312,12 +374,13 @@ function draw() {
   const lastT = t(HIST[HIST.length - 1].date);
   const h = range ? HIST.filter(p => t(p.date) >= lastT - (range - 1) * DAY_MS) : HIST;
 
-  const wide = svg.clientWidth > 700;
-  const W = Math.max(300, svg.clientWidth || 700), H = wide ? 380 : 300;
-  const L = wide ? 76 : 64, R = 16, T = 16, B = 32, FS = wide ? 13 : 12;
+  const cw = svg.clientWidth || 700;
+  const wide = cw > 700;
+  const W = Math.max(300, cw), H = cw > 900 ? 430 : wide ? 380 : 300;
+  const L = wide ? 80 : 62, R = 16, T = 14, B = 32, FS = wide ? 14 : 13;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-  const UP = css('--up'), DOWN = css('--down'), GRID = css('--grid'), MUTED = css('--muted'), INK = css('--ink'), CARD = css('--card');
+  const UP = css('--up'), DOWN = css('--down'), GRID = css('--line'), MUTED = css('--muted'), INK = css('--ink'), SURF = css('--surface');
 
   const vs = h.map(val);
   let lo = Math.min(...vs), hi = Math.max(...vs);
@@ -339,23 +402,23 @@ function draw() {
   }
 
   let s = '';
-  const ticks = H > 320 ? 5 : 4;
+  const ticks = H > 340 ? 6 : 4;
   for (let k = 0; k < ticks; k++) {
     const v = lo + (hi - lo) * k / (ticks - 1);
-    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}"/>`
-       + `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}">${fmt(v)}</text>`;
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}" stroke-dasharray="2 5"/>`
+       + `<text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}" letter-spacing=".02em">${fmt(v)}</text>`;
   }
   if (h.length > 1) {
     const pts = h.map(p => `${x(p)},${y(val(p))}`).join(' ');
-    s += `<polygon points="${x(h[0])},${H - B} ${pts} ${x(h[h.length - 1])},${H - B}" fill="${col}" opacity=".14"/>`
-       + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<polygon points="${x(h[0])},${H - B} ${pts} ${x(h[h.length - 1])},${H - B}" fill="${col}" opacity=".1"/>`
+       + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.25" stroke-linejoin="round"/>`;
   }
 
-  const ly = H - 9;
+  const ly = H - 10;
   if (t1 === t0) {
     s += `<text x="${L + (W - L - R) / 2}" y="${ly}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${day(h[0].date)}</text>`;
   } else {
-    const n = h.length < 3 ? 2 : (wide ? 6 : 3);
+    const n = h.length < 3 ? 2 : (cw > 900 ? 8 : wide ? 6 : 3);
     for (let i = 0; i < n; i++) {
       const frac = i / (n - 1);
       const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
@@ -363,8 +426,8 @@ function draw() {
       s += `<text x="${L + (W - L - R) * frac}" y="${ly}" text-anchor="${anchor}" fill="${MUTED}" font-size="${FS}">${label}</text>`;
     }
   }
-  s += `<line id="vl" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".35"/>`
-     + `<circle id="dot" r="5" fill="${col}" stroke="${CARD}" stroke-width="2"/>`;
+  s += `<line id="vl" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".4"/>`
+     + `<circle id="dot" r="4.5" fill="${col}" stroke="${SURF}" stroke-width="2"/>`;
   svg.innerHTML = s;
 
   const vl = svg.querySelector('#vl'), dot = svg.querySelector('#dot');
@@ -374,8 +437,8 @@ function draw() {
     dot.setAttribute('cx', x(p)); dot.setAttribute('cy', y(val(p)));
     const r = $('readout'), tx = s => document.createTextNode(s);
     r.textContent = '';
-    if (metric === 'avg') r.append(tx(`${day(p.date)}: Ø ${fmt(val(p))} `), vbImg(), tx(` pro Angebot (≈ ${eur(val(p))})`));
-    else r.append(tx(`${day(p.date)}: ${fmt(p.vbucks)} `), vbImg(), tx(` (≈ ${eur(p.vbucks)})`));
+    if (metric === 'avg') r.append(tx(`${day(p.date)}   Ø ${fmt(val(p))} `), vbImg(), tx(` pro Angebot (≈ ${eur(val(p))})`));
+    else r.append(tx(`${day(p.date)}   ${fmt(p.vbucks)} `), vbImg(), tx(` (≈ ${eur(p.vbucks)})`));
   };
   svg.onpointermove = e => {
     const r = svg.getBoundingClientRect();
@@ -404,14 +467,6 @@ function leftText(until) {
   return h >= 1 ? `${h}Std` : '<1Std';
 }
 
-function tickReset() {
-  const n = new Date();
-  const next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1);
-  const s = Math.max(0, Math.floor((next - n) / 1000));
-  const p = x => String(x).padStart(2, '0');
-  $('reset').textContent = `Reset in ${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
-}
-
 async function loadShop() {
   try {
     const r = await fetch('data/shop.json', { cache: 'no-store' });
@@ -430,7 +485,7 @@ async function loadShop() {
   if (!s.compared) {
     $('addedTitle').textContent = 'Neu und entfernt';
     $('cmp').textContent = 'Der Vergleich startet nach dem zweiten gespeicherten Tag.';
-    $('added').hidden = true; $('removedTitle').hidden = true; $('removed').hidden = true;
+    $('added').hidden = true; $('removedHead').hidden = true; $('removed').hidden = true;
   } else {
     $('cmp').textContent = `Vergleich: ${day(s.compared)} → ${day(s.date)}`;
     $('addedTitle').textContent = `Neu im Shop (${s.added.length})`;
@@ -444,7 +499,6 @@ async function loadShop() {
   $('cAll').textContent = s.offers.length;
   $('cNew').textContent = s.offers.filter(isNew).length;
   $('cLeave').textContent = s.offers.filter(isLeaving).length;
-  tickReset(); setInterval(tickReset, 1000);
 
   $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
   $('viewSeg').addEventListener('click', e => {
@@ -506,7 +560,8 @@ function renderSections(list) {
     const h3 = document.createElement('h3'); h3.textContent = first.section || 'Weitere Angebote';
     const meta = document.createElement('span');
     meta.textContent = [first.category, items.length].filter(Boolean).join(' · ');
-    sum.append(bar, h3, meta);
+    const rule = document.createElement('s');
+    sum.append(bar, h3, meta, rule);
     const grid = document.createElement('div'); grid.className = 'grid';
     fill(grid, items, '', 'neutral');
     det.append(sum, grid);
@@ -559,8 +614,7 @@ function fill(el, list, emptyText, kind) {
 
     const meta = document.createElement('div'); meta.className = 'meta';
     const pr = document.createElement('span'); pr.className = 'pr';
-    pr.append(vbImg('vb'));
-    pr.append(document.createTextNode(fmt(o.price)));
+    pr.append(vbImg('vb'), document.createTextNode(fmt(o.price)));
     meta.append(pr);
     if (kind !== 'out') {
       const left = leftText(o.until);
