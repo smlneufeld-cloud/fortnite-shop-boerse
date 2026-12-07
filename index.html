@@ -45,10 +45,11 @@
   .seg { display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; }
   .panel .seg { background:var(--bg); }
   .seg button { font:inherit; font-size:.875rem; border:0; background:none; color:var(--muted);
-                padding:6px 14px; border-radius:999px; cursor:pointer; }
+                padding:6px 14px; border-radius:999px; cursor:pointer; white-space:nowrap; }
   .seg button:hover { color:var(--ink); }
   .seg button[aria-pressed="true"] { background:var(--seg-on); color:var(--seg-on-fg); }
-  .seg button:focus-visible, input:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .seg button b { font-weight:600; opacity:.65; margin-left:4px; }
+  .seg button:focus-visible, input:focus-visible, summary:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
 
   .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
   .lbl { color:var(--muted); font-size:.875rem; font-weight:600; margin-bottom:6px; }
@@ -69,40 +70,51 @@
   svg { width:100%; height:auto; display:block; touch-action:pan-y; }
   .readout { min-height:1.5em; margin:10px 2px 0; font-weight:600; }
 
-  .filters { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:end; margin:0 0 14px; }
+  /* ---------- Shop ---------- */
+  .th { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 16px; margin:40px 0 12px; }
+  .th h2 { margin:0; }
+  .reset { color:var(--muted); font-size:.875rem; font-variant-numeric:tabular-nums; }
+  .filters { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:end; margin:0 0 16px; }
   .filters label { display:flex; flex-direction:column; font-size:.8125rem; color:var(--muted); font-weight:600; gap:4px; }
   .filters input { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line);
                    border-radius:10px; padding:8px 12px; min-width:0; }
-  .filters input[type="search"] { width:min(280px,100%); }
-  .filters input[type="number"] { width:150px; }
+  .filters input[type="search"] { width:min(240px,100%); }
+  .filters input[type="number"] { width:130px; }
   .fcount { color:var(--muted); font-size:.875rem; padding-bottom:9px; }
 
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; }
-  @media (min-width:900px) { .grid { grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:14px; } }
-  .card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--up);
-          border-radius:12px; overflow:hidden; font-size:.8125rem; }
-  .card.out { border-top-color:var(--down); }
-  .card.neutral { border-top-color:var(--line); }
-  .card img, .card .ph { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:var(--ph); }
-  .card .t { padding:8px 10px 10px; }
-  .card .n { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .card .p { color:var(--muted); }
-  .card .s { color:var(--muted); font-size:.75rem; line-height:1.3; margin-top:2px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+  @media (min-width:900px) { .grid { grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:12px; } }
   .empty { color:var(--muted); margin:4px; grid-column:1 / -1; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:.75rem; }
+  .card.new { border-top:3px solid var(--up); }
+  .card.out { border-top:3px solid var(--down); }
+  .art { position:relative; }
+  .art img, .art .ph { width:100%; aspect-ratio:5/6; object-fit:cover; display:block; background:var(--ph); }
+  .art::after { content:""; position:absolute; left:0; right:0; bottom:0; height:55%; z-index:0; pointer-events:none;
+                background:linear-gradient(transparent, rgba(0,0,0,.75)); }
+  .nm { position:absolute; left:0; right:0; bottom:0; z-index:1; padding:6px 8px; color:#fff; font-weight:700;
+        font-size:.6875rem; line-height:1.2; text-transform:uppercase; letter-spacing:.01em;
+        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .bd { position:absolute; top:6px; left:6px; z-index:1; background:#FFD21F; color:#14213D; font-weight:800;
+        font-size:.625rem; letter-spacing:.05em; padding:1px 6px; border-radius:4px; }
+  .meta { display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; font-weight:600; }
+  .pr { display:inline-flex; align-items:center; gap:4px; }
+  .vb { width:12px; height:12px; }
+  .left { color:var(--muted); font-size:.6875rem; font-weight:600; white-space:nowrap; }
+  .card .s { color:var(--muted); font-size:.6875rem; line-height:1.3; padding:0 8px 6px; margin-top:-2px; }
+
+  .sect { margin-top:22px; }
+  .sect > summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding:4px 0 10px; }
+  .sect > summary::-webkit-details-marker { display:none; }
+  .sect > summary::after { content:""; width:7px; height:7px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted);
+                           transform:translateY(-2px) rotate(45deg); margin-left:2px; }
+  .sect:not([open]) > summary::after { transform:rotate(-45deg); }
+  .sect i { width:4px; height:1.1em; border-radius:2px; background:var(--sc, var(--line)); }
+  .sect h3 { font:700 .8125rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.07em; text-transform:uppercase; margin:0; }
+  .sect summary span { color:var(--muted); font-size:.8125rem; }
+
   .note { color:var(--muted); font-size:.875rem; margin:40px 0 0; max-width:70ch; }
-  .sect { --sc:var(--line); border-left:4px solid var(--sc); padding-left:16px; margin-top:28px; }
-  .sh { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; margin:0 0 10px; }
-  .sh h3 { font:600 1.125rem/1.3 "Bricolage Grotesque",system-ui,sans-serif; margin:0; }
-  .sh span { color:var(--muted); font-size:.875rem; }
-  .grid.dense { grid-auto-flow:dense; }
-  .card.w2 { grid-column:span 2; } .card.w3 { grid-column:span 3; } .card.w4 { grid-column:span 4; }
-  .card.w2 img, .card.w2 .ph { aspect-ratio:2/1; }
-  .card.w3 img, .card.w3 .ph { aspect-ratio:3/1; }
-  .card.w4 img, .card.w4 .ph { aspect-ratio:4/1; }
-  @media (max-width:600px) {
-    .card.w3, .card.w4 { grid-column:span 2; }
-    .card.w3 img, .card.w3 .ph, .card.w4 img, .card.w4 .ph { aspect-ratio:2/1; }
-  }
 </style>
 </head>
 <body>
@@ -163,23 +175,32 @@
   </section>
 
   <section id="today" hidden>
-    <h2 id="todayTitle">Heute im Shop</h2>
+    <div class="th">
+      <h2 id="todayTitle">Heute im Shop</h2>
+      <span class="reset" id="reset"></span>
+    </div>
     <div class="filters">
       <div class="seg" id="viewSeg" role="group" aria-label="Ansicht">
-        <button data-v="all" aria-pressed="true">Alles</button>
-        <button data-v="shop" aria-pressed="false">Wie im Shop</button>
+        <button data-v="shop" aria-pressed="true">Wie im Shop</button>
+        <button data-v="all" aria-pressed="false">Alles</button>
         <button data-v="az" aria-pressed="false">A–Z</button>
+      </div>
+      <div class="seg" id="quickSeg" role="group" aria-label="Schnellfilter">
+        <button data-f="all" aria-pressed="true">Alle <b id="cAll"></b></button>
+        <button data-f="new" aria-pressed="false">Neu <b id="cNew"></b></button>
+        <button data-f="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       </div>
       <label>Suche <input id="q" type="search" placeholder="Name eingeben"></label>
       <label>Max. Preis <input id="maxp" type="number" min="0" step="100" placeholder="V-Bucks"></label>
       <span class="fcount" id="fcount"></span>
     </div>
-    <div class="grid" id="todayGrid"></div>
-    <div id="todaySections" hidden></div>
+    <div class="grid" id="todayGrid" hidden></div>
+    <div id="todaySections"></div>
   </section>
 
   <p class="note">Gesamtwert = Summe aller Angebote im Shop zum aktuellen V-Bucks-Preis, Bundles zählen einmal.
   Euro-Wert grob nach dem 800er-Paket (8,99 €). Die Daten werden täglich nach dem Shop-Reset gespeichert.
+  Die Reihenfolge im Shop ist eine Annäherung an die Anzeige im Spiel.
   Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
 </div>
 
@@ -196,7 +217,7 @@ const dayShort = ms => new Date(ms).toLocaleDateString('de-DE', { day:'2-digit',
 const t = d => Date.parse(d + 'T00:00:00Z');
 const pctText = p => (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(1).replace('.', ',') + ' %';
 
-let HIST = [], SHOP = null, metric = 'total', range = 0;
+let HIST = [], SHOP = null, NEWIDS = new Set(), metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
 /* ---------- Farbschema ---------- */
@@ -210,6 +231,10 @@ $('themeSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (b) setTheme(b.dataset.th, true);
 });
 setTheme(document.documentElement.dataset.theme, false);
+
+function press(groupId, btn) {
+  $(groupId).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+}
 
 /* ---------- Kennzahlen + Graph ---------- */
 async function init() {
@@ -258,10 +283,6 @@ async function init() {
   draw();
 }
 
-function press(groupId, btn) {
-  $(groupId).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-}
-
 function draw() {
   if (!HIST.length) return;
   const svg = $('svg');
@@ -307,7 +328,6 @@ function draw() {
        + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
 
-  // Datumsbeschriftung unten
   const ly = H - 9;
   if (t1 === t0) {
     s += `<text x="${L + (W - L - R) / 2}" y="${ly}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${day(h[0].date)}</text>`;
@@ -344,7 +364,30 @@ function draw() {
   show(h.length - 1);
 }
 
-/* ---------- Neu / Raus / Heute im Shop ---------- */
+/* ---------- Shop ---------- */
+let view = 'shop', quick = 'all';
+try { const v = localStorage.getItem('view'); if (['shop', 'all', 'az'].includes(v)) view = v; } catch (e) {}
+
+const isNew = o => NEWIDS.has(o.id) || (!SHOP.compared && o.banner === 'New');
+const isLeaving = o => !!o.until && o.until.slice(0, 10) === SHOP.date;
+
+function leftText(until) {
+  if (!until) return '';
+  const ms = Date.parse(until.length === 10 ? until + 'T23:59:59Z' : until) - Date.now();
+  if (!(ms > 0)) return '';
+  const h = Math.floor(ms / 36e5), d = Math.floor(h / 24);
+  if (d >= 1) return `${d}T ${h % 24}Std`;
+  return h >= 1 ? `${h}Std` : '<1Std';
+}
+
+function tickReset() {
+  const n = new Date();
+  const next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1);
+  const s = Math.max(0, Math.floor((next - n) / 1000));
+  const p = x => String(x).padStart(2, '0');
+  $('reset').textContent = `Reset in ${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+}
+
 async function loadShop() {
   try {
     const r = await fetch('data/shop.json', { cache: 'no-store' });
@@ -353,6 +396,7 @@ async function loadShop() {
   } catch (e) { return; }
   if (!SHOP.offers) return;
   const s = SHOP;
+  NEWIDS = new Set((s.added || []).map(o => o.id));
 
   $('changes').hidden = false;
   if (!s.compared) {
@@ -363,12 +407,17 @@ async function loadShop() {
     $('cmp').textContent = `Vergleich: ${day(s.compared)} → ${day(s.date)}`;
     $('addedTitle').textContent = `Neu im Shop (${s.added.length})`;
     $('removedTitle').textContent = `Nicht mehr im Shop (${s.removed.length})`;
-    fill($('added'), s.added, 'Nichts Neues seit dem letzten Tag.', 'new', s);
-    fill($('removed'), s.removed, 'Nichts wurde entfernt.', 'out', s);
+    fill($('added'), s.added, 'Nichts Neues seit dem letzten Tag.', 'new');
+    fill($('removed'), s.removed, 'Nichts wurde entfernt.', 'out');
   }
 
   $('today').hidden = false;
   $('todayTitle').textContent = `Heute im Shop (${s.offers.length})`;
+  $('cAll').textContent = s.offers.length;
+  $('cNew').textContent = s.offers.filter(isNew).length;
+  $('cLeave').textContent = s.offers.filter(isLeaving).length;
+  tickReset(); setInterval(tickReset, 1000);
+
   $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
   $('viewSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -376,19 +425,22 @@ async function loadShop() {
     try { localStorage.setItem('view', view); } catch (err) {}
     renderToday();
   });
+  $('quickSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    quick = b.dataset.f; press('quickSeg', b); renderToday();
+  });
   $('q').addEventListener('input', renderToday);
   $('maxp').addEventListener('input', renderToday);
   renderToday();
 }
 
-let view = 'all';
-try { const v = localStorage.getItem('view'); if (['all', 'shop', 'az'].includes(v)) view = v; } catch (e) {}
-
 function renderToday() {
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
-  const list = SHOP.offers.filter(o =>
+  let list = SHOP.offers.filter(o =>
     (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || o.price <= max));
+  if (quick === 'new') list = list.filter(isNew);
+  else if (quick === 'leaving') list = list.filter(isLeaving);
   $('fcount').textContent = `${list.length} von ${SHOP.offers.length} Angeboten`;
 
   $('todayGrid').hidden = view === 'shop';
@@ -398,10 +450,10 @@ function renderToday() {
   const shown = view === 'az'
     ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true }))
     : list;
-  fill($('todayGrid'), shown, 'Keine Treffer für diese Filter.', 'neutral', SHOP);
+  fill($('todayGrid'), shown, 'Keine Treffer für diese Filter.', 'neutral');
 }
 
-// "Wie im Shop": Bereiche in Shop-Reihenfolge, größere Kacheln für Bundles
+// "Wie im Shop": Bereiche in Shop-Reihenfolge, einklappbar
 function renderSections(list) {
   const box = $('todaySections');
   box.textContent = '';
@@ -418,37 +470,36 @@ function renderSections(list) {
   }
   for (const items of groups.values()) {
     const first = items[0];
-    const sect = document.createElement('section');
-    sect.className = 'sect';
-    if (first.color) sect.style.setProperty('--sc', first.color);
-    const head = document.createElement('div'); head.className = 'sh';
+    const det = document.createElement('details');
+    det.className = 'sect'; det.open = true;
+    if (first.color) det.style.setProperty('--sc', first.color);
+    const sum = document.createElement('summary');
+    const bar = document.createElement('i');
     const h3 = document.createElement('h3'); h3.textContent = first.section || 'Weitere Angebote';
     const meta = document.createElement('span');
-    meta.textContent = [first.category, `${items.length} ${items.length === 1 ? 'Angebot' : 'Angebote'}`].filter(Boolean).join(' · ');
-    head.append(h3, meta);
-    const grid = document.createElement('div'); grid.className = 'grid dense';
-    fill(grid, items, '', 'neutral', SHOP, true);
-    sect.append(head, grid);
-    box.append(sect);
+    meta.textContent = [first.category, items.length].filter(Boolean).join(' · ');
+    sum.append(bar, h3, meta);
+    const grid = document.createElement('div'); grid.className = 'grid';
+    fill(grid, items, '', 'neutral');
+    det.append(sum, grid);
+    box.append(det);
   }
 }
 
-function seenInfo(o, s, kind) {
-  if (kind === 'out') return null;
-  // Items, die auch gestern schon im Shop waren, brauchen keinen Hinweis
-  if (kind === 'neutral' && o.lastSeen && o.lastSeen === s.compared) return null;
+function seenInfo(o, kind) {
+  if (kind !== 'new') return null;
   if (o.lastSeen) {
-    const n = Math.round((t(s.date) - t(o.lastSeen)) / DAY_MS);
+    const n = Math.round((t(SHOP.date) - t(o.lastSeen)) / DAY_MS);
     return { text: `Zuletzt vor ${n} ${n === 1 ? 'Tag' : 'Tagen'}`, title: `Zuletzt im Shop am ${day(o.lastSeen)}` };
   }
-  if (s.trackingSince && s.trackingSince < s.date) {
-    return { text: `Nicht seit ${day(s.trackingSince).slice(0, 6)}`,
-             title: `Seit Beginn der Aufzeichnung am ${day(s.trackingSince)} nicht im Shop` };
+  if (SHOP.trackingSince && SHOP.trackingSince < SHOP.date) {
+    return { text: `Nicht seit ${day(SHOP.trackingSince).slice(0, 6)}`,
+             title: `Seit Beginn der Aufzeichnung am ${day(SHOP.trackingSince)} nicht im Shop` };
   }
   return null;
 }
 
-function fill(el, list, emptyText, kind, s, wide) {
+function fill(el, list, emptyText, kind) {
   el.textContent = '';
   if (!list.length) {
     const p = document.createElement('p');
@@ -458,32 +509,51 @@ function fill(el, list, emptyText, kind, s, wide) {
   const frag = document.createDocumentFragment();
   for (const o of list) {
     const card = document.createElement('div');
-    card.className = 'card' + (kind === 'out' ? ' out' : kind === 'neutral' ? ' neutral' : '');
-    if (wide && o.size > 1) card.classList.add('w' + Math.min(o.size, 4));
+    card.className = 'card' + (kind === 'out' ? ' out' : kind === 'new' ? ' new' : '');
+    card.title = o.name;
+
+    const art = document.createElement('div'); art.className = 'art';
+    const ph = () => { const d = document.createElement('div'); d.className = 'ph'; return d; };
     if (o.image) {
       const img = document.createElement('img');
       img.alt = o.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-      img.onerror = () => { const ph = document.createElement('div'); ph.className = 'ph'; img.replaceWith(ph); };
+      img.onerror = () => img.replaceWith(ph());
       img.src = o.image;
-      card.append(img);
+      art.append(img);
     } else {
-      const ph = document.createElement('div'); ph.className = 'ph'; card.append(ph);
+      art.append(ph());
     }
-    const box = document.createElement('div'); box.className = 't';
-    const n = document.createElement('div'); n.className = 'n'; n.textContent = o.name; n.title = o.name;
-    const p = document.createElement('div'); p.className = 'p'; p.textContent = fmt(o.price) + ' V-Bucks';
-    box.append(n, p);
-    const info = seenInfo(o, s, kind);
+    if (kind === 'neutral' && isNew(o)) {
+      const b = document.createElement('span'); b.className = 'bd'; b.textContent = 'NEU'; art.append(b);
+    }
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = o.name;
+    art.append(nm);
+
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const pr = document.createElement('span'); pr.className = 'pr';
+    if (SHOP.vbuckIcon) {
+      const vb = document.createElement('img');
+      vb.className = 'vb'; vb.alt = 'V-Bucks'; vb.referrerPolicy = 'no-referrer';
+      vb.onerror = () => vb.remove();
+      vb.src = SHOP.vbuckIcon;
+      pr.append(vb);
+    }
+    pr.append(document.createTextNode(fmt(o.price)));
+    meta.append(pr);
+    if (kind !== 'out') {
+      const left = leftText(o.until);
+      if (left) {
+        const l = document.createElement('span'); l.className = 'left'; l.textContent = left;
+        l.title = 'Noch im Shop'; meta.append(l);
+      }
+    }
+    card.append(art, meta);
+
+    const info = seenInfo(o, kind);
     if (info) {
       const z = document.createElement('div'); z.className = 's'; z.textContent = info.text; z.title = info.title;
-      box.append(z);
+      card.append(z);
     }
-    if (o.until && kind !== 'out') {
-      const u = document.createElement('div'); u.className = 's'; u.textContent = 'Bis ' + day(o.until).slice(0, 6);
-      u.title = 'Läuft ab am ' + day(o.until);
-      box.append(u);
-    }
-    card.append(box);
     frag.append(card);
   }
   el.append(frag);
