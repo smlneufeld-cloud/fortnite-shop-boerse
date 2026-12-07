@@ -4,71 +4,141 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Item-Shop-Börse – Gesamtwert des Fortnite-Shops</title>
+<script>
+/* Farbschema vor dem ersten Zeichnen setzen (gespeichert oder Systemeinstellung) */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#E9EFF6; --ink:#14213D; --muted:#5B6B86; --card:#fff; --up:#0F9D74; --down:#E4572E; }
-  * { box-sizing: border-box; }
+  :root {
+    color-scheme: light;
+    --bg:#E9EFF6; --card:#FFFFFF; --ink:#14213D; --muted:#58698A; --line:#D3DCE8; --grid:#D3DCE8;
+    --up:#0B8A65; --down:#C9400F; --on-accent:#FFFFFF; --ph:#DCE5F0;
+    --seg-on:#14213D; --seg-on-fg:#FFFFFF;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#0E1522; --card:#172033; --ink:#E8EEF7; --muted:#9AA9C1; --line:#26334A; --grid:#2A3750;
+    --up:#34D6A5; --down:#FF8A6B; --on-accent:#0B1220; --ph:#22304A;
+    --seg-on:#E8EEF7; --seg-on-fg:#0E1522;
+  }
+  * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink);
          font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
-  h1 { font:600 1rem/1.3 "Bricolage Grotesque",system-ui,sans-serif; color:var(--muted); margin:0 0 8px; }
-  h2 { font:600 1.25rem/1.3 "Bricolage Grotesque",system-ui,sans-serif; margin:32px 4px 4px; }
-  .value { font:800 clamp(2.6rem,12vw,4.5rem)/1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.02em; }
-  .unit { font-size:.4em; color:var(--muted); font-weight:600; margin-left:.35em; letter-spacing:0; }
-  .delta { display:inline-block; margin-top:12px; padding:4px 12px; border-radius:999px;
-           font-weight:600; color:#fff; background:var(--muted); }
-  .delta.up { background:var(--up); } .delta.down { background:var(--down); }
-  .euro { color:var(--muted); margin:8px 0 24px; white-space:pre-line; }
+  .wrap { max-width:1200px; margin:0 auto; padding:20px 16px 56px; }
+  @media (min-width:900px) { .wrap { padding:28px 32px 72px; } }
 
-  .bar { display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:space-between; margin:0 0 10px; }
-  .seg { display:inline-flex; background:var(--card); border-radius:999px; padding:3px; }
+  .head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  h1 { font:800 1.5rem/1.2 "Bricolage Grotesque",system-ui,sans-serif; margin:0; letter-spacing:-.01em; }
+  .tag { color:var(--muted); font-size:.9375rem; margin:2px 0 0; }
+  h2 { font:600 1.375rem/1.3 "Bricolage Grotesque",system-ui,sans-serif; margin:40px 0 4px; }
+  .sub { color:var(--muted); font-size:.9375rem; margin:0 0 14px; }
+
+  .seg { display:inline-flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; }
+  .panel .seg { background:var(--bg); }
   .seg button { font:inherit; font-size:.875rem; border:0; background:none; color:var(--muted);
-                padding:5px 12px; border-radius:999px; cursor:pointer; }
-  .seg button[aria-pressed="true"] { background:var(--ink); color:#fff; }
-  .seg button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
-  .rd { min-height:1.5em; margin:0 4px 8px; font-weight:600; }
+                padding:6px 14px; border-radius:999px; cursor:pointer; }
+  .seg button:hover { color:var(--ink); }
+  .seg button[aria-pressed="true"] { background:var(--seg-on); color:var(--seg-on-fg); }
+  .seg button:focus-visible, input:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; }
+  .lbl { color:var(--muted); font-size:.875rem; font-weight:600; margin-bottom:6px; }
+  .stats { display:grid; gap:14px; grid-template-columns:1fr; }
+  @media (min-width:900px) { .stats { grid-template-columns:2fr 1fr 1fr; } }
+  .big { font:800 clamp(2.6rem,6vw,4.25rem)/1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.02em; }
+  .unit { font-size:.38em; color:var(--muted); font-weight:600; margin-left:.35em; letter-spacing:0; }
+  .mid { font:800 clamp(1.9rem,3.5vw,2.5rem)/1.1 "Bricolage Grotesque",system-ui,sans-serif; letter-spacing:-.01em; }
+  .small { color:var(--muted); font-size:.9375rem; margin-top:6px; }
+  .delta { display:inline-block; margin-top:12px; padding:4px 12px; border-radius:999px; font-weight:600;
+           color:var(--on-accent); background:var(--muted); }
+  .delta.up { background:var(--up); } .delta.down { background:var(--down); }
+
+  .chartPanel { margin-top:14px; }
+  .bar { display:flex; flex-wrap:wrap; gap:10px 16px; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .rd { min-height:1.5em; font-weight:600; }
   .rd.up { color:var(--up); } .rd.down { color:var(--down); }
-
-  .chart { background:var(--card); border-radius:16px; padding:12px 8px 4px; }
   svg { width:100%; height:auto; display:block; touch-action:pan-y; }
-  .readout { min-height:1.5em; margin:12px 4px 0; font-weight:600; }
+  .readout { min-height:1.5em; margin:10px 2px 0; font-weight:600; }
 
-  .sub { color:var(--muted); font-size:.875rem; margin:0 4px 12px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:10px; }
-  .card { background:var(--card); border-radius:12px; overflow:hidden; font-size:.8125rem; border-top:3px solid var(--up); }
+  .filters { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:end; margin:0 0 14px; }
+  .filters label { display:flex; flex-direction:column; font-size:.8125rem; color:var(--muted); font-weight:600; gap:4px; }
+  .filters input { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line);
+                   border-radius:10px; padding:8px 12px; min-width:0; }
+  .filters input[type="search"] { width:min(280px,100%); }
+  .filters input[type="number"] { width:150px; }
+  .fcount { color:var(--muted); font-size:.875rem; padding-bottom:9px; }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:12px; }
+  @media (min-width:900px) { .grid { grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:14px; } }
+  .card { background:var(--card); border:1px solid var(--line); border-top:3px solid var(--up);
+          border-radius:12px; overflow:hidden; font-size:.8125rem; }
   .card.out { border-top-color:var(--down); }
-  .card img, .card .ph { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#DCE5F0; }
-  .card .t { padding:6px 8px 8px; }
+  .card.neutral { border-top-color:var(--line); }
+  .card img, .card .ph { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:var(--ph); }
+  .card .t { padding:8px 10px 10px; }
   .card .n { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .card .p { color:var(--muted); }
   .card .s { color:var(--muted); font-size:.75rem; line-height:1.3; margin-top:2px; }
   .empty { color:var(--muted); margin:4px; grid-column:1 / -1; }
-  .note { color:var(--muted); font-size:.875rem; margin:24px 4px 0; max-width:62ch; }
+  .note { color:var(--muted); font-size:.875rem; margin:40px 0 0; max-width:70ch; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Gesamtwert des Fortnite-Item-Shops</h1>
-  <div class="value"><span id="v">–</span><span class="unit">V-Bucks</span></div>
-  <div id="delta" class="delta">lädt …</div>
-  <p class="euro" id="euro"></p>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Item-Shop-Börse</h1>
+      <p class="tag">Gesamtwert des Fortnite-Item-Shops</p>
+    </div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Farbschema">
+      <button data-th="light" aria-pressed="false">Hell</button>
+      <button data-th="dark" aria-pressed="false">Dunkel</button>
+    </div>
+  </header>
 
-  <div class="bar">
-    <div class="seg" id="metricSeg" role="group" aria-label="Kennzahl">
-      <button data-m="total" aria-pressed="true">Gesamtwert</button>
-      <button data-m="avg" aria-pressed="false">Ø pro Angebot</button>
+  <section class="stats" aria-label="Kennzahlen">
+    <div class="panel">
+      <div class="lbl">Gesamtwert heute</div>
+      <div class="big"><span id="v">–</span><span class="unit">V-Bucks</span></div>
+      <div id="delta" class="delta">lädt …</div>
+      <div class="small" id="euro"></div>
     </div>
-    <div class="seg" id="rangeSeg" role="group" aria-label="Zeitraum">
-      <button data-r="7" aria-pressed="false">7 Tage</button>
-      <button data-r="30" aria-pressed="false">30 Tage</button>
-      <button data-r="0" aria-pressed="true">Alles</button>
+    <div class="panel">
+      <div class="lbl">Ø pro Angebot</div>
+      <div class="mid"><span id="avgV">–</span><span class="unit">V-Bucks</span></div>
+      <div class="small" id="avgE"></div>
     </div>
-  </div>
-  <div class="rd" id="rangeDelta"></div>
-  <div class="chart"><svg id="svg" viewBox="0 0 700 320" role="img" aria-label="Verlauf des Shop-Werts"></svg></div>
-  <p class="readout" id="readout" aria-live="polite"></p>
+    <div class="panel">
+      <div class="lbl">Angebote heute</div>
+      <div class="mid" id="cnt">–</div>
+      <div class="small" id="asOf"></div>
+    </div>
+  </section>
+
+  <section class="panel chartPanel" aria-label="Verlauf">
+    <div class="bar">
+      <div class="seg" id="metricSeg" role="group" aria-label="Kennzahl">
+        <button data-m="total" aria-pressed="true">Gesamtwert</button>
+        <button data-m="avg" aria-pressed="false">Ø pro Angebot</button>
+      </div>
+      <div class="rd" id="rangeDelta"></div>
+      <div class="seg" id="rangeSeg" role="group" aria-label="Zeitraum">
+        <button data-r="7" aria-pressed="false">7 Tage</button>
+        <button data-r="30" aria-pressed="false">30 Tage</button>
+        <button data-r="0" aria-pressed="true">Alles</button>
+      </div>
+    </div>
+    <svg id="svg" viewBox="0 0 700 320" role="img" aria-label="Verlauf des Shop-Werts"></svg>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
 
   <section id="changes" hidden>
     <h2 id="addedTitle">Neu im Shop</h2>
@@ -78,26 +148,50 @@
     <div class="grid" id="removed"></div>
   </section>
 
+  <section id="today" hidden>
+    <h2 id="todayTitle">Heute im Shop</h2>
+    <div class="filters">
+      <label>Suche <input id="q" type="search" placeholder="Name eingeben"></label>
+      <label>Max. Preis <input id="maxp" type="number" min="0" step="100" placeholder="V-Bucks"></label>
+      <span class="fcount" id="fcount"></span>
+    </div>
+    <div class="grid" id="todayGrid"></div>
+  </section>
+
   <p class="note">Gesamtwert = Summe aller Angebote im Shop zum aktuellen V-Bucks-Preis, Bundles zählen einmal.
   Euro-Wert grob nach dem 800er-Paket (8,99 €). Die Daten werden täglich nach dem Shop-Reset gespeichert.
   Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
-</main>
+</div>
 
 <script>
 const EURO_PER_VBUCK = 8.99 / 800;
-const UP = '#0F9D74', DOWN = '#E4572E', GRID = '#D3DCE8', MUTED = '#5B6B86', INK = '#14213D';
 const DAY_MS = 864e5;
 
 const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const fmt = n => Math.round(n).toLocaleString('de-DE');
 const eur = n => (n * EURO_PER_VBUCK).toLocaleString('de-DE', { style:'currency', currency:'EUR', maximumFractionDigits:0 });
 const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'UTC' });
+const dayShort = ms => new Date(ms).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', timeZone:'UTC' });
 const t = d => Date.parse(d + 'T00:00:00Z');
 const pctText = p => (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(1).replace('.', ',') + ' %';
 
-let HIST = [], metric = 'total', range = 0;
+let HIST = [], SHOP = null, metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
+/* ---------- Farbschema ---------- */
+function setTheme(th, save) {
+  document.documentElement.dataset.theme = th;
+  if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
+  $('themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === th)));
+  if (HIST.length) draw();
+}
+$('themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) setTheme(b.dataset.th, true);
+});
+setTheme(document.documentElement.dataset.theme, false);
+
+/* ---------- Kennzahlen + Graph ---------- */
 async function init() {
   try {
     const r = await fetch('data/history.json', { cache: 'no-store' });
@@ -114,10 +208,13 @@ async function init() {
   }
 
   const last = HIST[HIST.length - 1], prev = HIST[HIST.length - 2];
-  $('v').textContent = fmt(last.vbucks);
   const avg = last.vbucks / (last.offers || 1);
-  $('euro').textContent = `≈ ${eur(last.vbucks)} · ${last.offers} Angebote · Stand ${day(last.date)}\n`
-    + `Ø ${fmt(avg)} V-Bucks pro Angebot (≈ ${eur(avg)})`;
+  $('v').textContent = fmt(last.vbucks);
+  $('euro').textContent = `≈ ${eur(last.vbucks)}`;
+  $('avgV').textContent = fmt(avg);
+  $('avgE').textContent = `≈ ${eur(avg)} pro Angebot`;
+  $('cnt').textContent = last.offers;
+  $('asOf').textContent = `Stand ${day(last.date)}`;
 
   const d = $('delta');
   if (prev) {
@@ -136,6 +233,8 @@ async function init() {
     const b = e.target.closest('button'); if (!b) return;
     range = Number(b.dataset.r); press('rangeSeg', b); draw();
   });
+  let rt;
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
   draw();
 }
 
@@ -144,11 +243,18 @@ function press(groupId, btn) {
 }
 
 function draw() {
+  if (!HIST.length) return;
   const svg = $('svg');
   const lastT = t(HIST[HIST.length - 1].date);
   const h = range ? HIST.filter(p => t(p.date) >= lastT - (range - 1) * DAY_MS) : HIST;
 
-  const W = 700, H = 320, L = 64, R = 16, T = 16, B = 30;
+  const wide = svg.clientWidth > 700;
+  const W = Math.max(300, svg.clientWidth || 700), H = wide ? 380 : 300;
+  const L = wide ? 76 : 64, R = 16, T = 16, B = 32, FS = wide ? 13 : 12;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  const UP = css('--up'), DOWN = css('--down'), GRID = css('--grid'), MUTED = css('--muted'), INK = css('--ink'), CARD = css('--card');
+
   const vs = h.map(val);
   let lo = Math.min(...vs), hi = Math.max(...vs);
   if (lo === hi) { lo -= 1; hi += 1; }
@@ -169,20 +275,33 @@ function draw() {
   }
 
   let s = '';
-  for (let k = 0; k < 4; k++) {
-    const v = lo + (hi - lo) * k / 3;
+  const ticks = H > 320 ? 5 : 4;
+  for (let k = 0; k < ticks; k++) {
+    const v = lo + (hi - lo) * k / (ticks - 1);
     s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}"/>`
-       + `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="${MUTED}" font-size="12">${fmt(v)}</text>`;
+       + `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}">${fmt(v)}</text>`;
   }
   if (h.length > 1) {
     const pts = h.map(p => `${x(p)},${y(val(p))}`).join(' ');
-    s += `<polygon points="${x(h[0])},${H - B} ${pts} ${x(h[h.length - 1])},${H - B}" fill="${col}" opacity=".12"/>`
+    s += `<polygon points="${x(h[0])},${H - B} ${pts} ${x(h[h.length - 1])},${H - B}" fill="${col}" opacity=".14"/>`
        + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s += `<text x="${W - R}" y="${H - 8}" text-anchor="end" fill="${MUTED}" font-size="12">${day(h[h.length - 1].date)}</text>`;
   }
-  s += `<text x="${L}" y="${H - 8}" fill="${MUTED}" font-size="12">${day(h[0].date)}</text>`
-     + `<line id="vl" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".35"/>`
-     + `<circle id="dot" r="5" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+
+  // Datumsbeschriftung unten
+  const ly = H - 9;
+  if (t1 === t0) {
+    s += `<text x="${L + (W - L - R) / 2}" y="${ly}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${day(h[0].date)}</text>`;
+  } else {
+    const n = h.length < 3 ? 2 : (wide ? 6 : 3);
+    for (let i = 0; i < n; i++) {
+      const frac = i / (n - 1);
+      const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+      const label = (i === 0 || i === n - 1) ? day((i ? h[h.length - 1] : h[0]).date) : dayShort(t0 + (t1 - t0) * frac);
+      s += `<text x="${L + (W - L - R) * frac}" y="${ly}" text-anchor="${anchor}" fill="${MUTED}" font-size="${FS}">${label}</text>`;
+    }
+  }
+  s += `<line id="vl" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".35"/>`
+     + `<circle id="dot" r="5" fill="${col}" stroke="${CARD}" stroke-width="2"/>`;
   svg.innerHTML = s;
 
   const vl = svg.querySelector('#vl'), dot = svg.querySelector('#dot');
@@ -201,36 +320,53 @@ function draw() {
     h.forEach((p, i) => { const dd = Math.abs(x(p) - px); if (dd < bd) { bd = dd; best = i; } });
     show(best);
   };
+  svg.onpointerleave = () => show(h.length - 1);
   show(h.length - 1);
 }
 
-/* ---------- Neu / Raus ---------- */
-async function loadChanges() {
-  let s;
+/* ---------- Neu / Raus / Heute im Shop ---------- */
+async function loadShop() {
   try {
     const r = await fetch('data/shop.json', { cache: 'no-store' });
     if (!r.ok) return;
-    s = await r.json();
+    SHOP = await r.json();
   } catch (e) { return; }
-  if (!s.offers) return;
+  if (!SHOP.offers) return;
+  const s = SHOP;
 
   $('changes').hidden = false;
   if (!s.compared) {
+    $('addedTitle').textContent = 'Neu und entfernt';
     $('cmp').textContent = 'Der Vergleich startet nach dem zweiten gespeicherten Tag.';
-    $('addedTitle').textContent = `Shop heute (${s.offers.length} Angebote, Auszug)`;
-    $('removedTitle').hidden = true;
-    $('removed').hidden = true;
-    fill($('added'), s.offers.slice(0, 12), '', false, s);
-    return;
+    $('added').hidden = true; $('removedTitle').hidden = true; $('removed').hidden = true;
+  } else {
+    $('cmp').textContent = `Vergleich: ${day(s.compared)} → ${day(s.date)}`;
+    $('addedTitle').textContent = `Neu im Shop (${s.added.length})`;
+    $('removedTitle').textContent = `Nicht mehr im Shop (${s.removed.length})`;
+    fill($('added'), s.added, 'Nichts Neues seit dem letzten Tag.', 'new', s);
+    fill($('removed'), s.removed, 'Nichts wurde entfernt.', 'out', s);
   }
-  $('cmp').textContent = `Vergleich: ${day(s.compared)} → ${day(s.date)}`;
-  $('addedTitle').textContent = `Neu im Shop (${s.added.length})`;
-  $('removedTitle').textContent = `Nicht mehr im Shop (${s.removed.length})`;
-  fill($('added'), s.added, 'Nichts Neues seit dem letzten Tag.', false, s, true);
-  fill($('removed'), s.removed, 'Nichts wurde entfernt.', true, s);
+
+  $('today').hidden = false;
+  $('todayTitle').textContent = `Heute im Shop (${s.offers.length})`;
+  $('q').addEventListener('input', renderToday);
+  $('maxp').addEventListener('input', renderToday);
+  renderToday();
 }
 
-function seenInfo(o, s) {
+function renderToday() {
+  const q = $('q').value.trim().toLowerCase();
+  const max = parseFloat($('maxp').value);
+  const list = SHOP.offers.filter(o =>
+    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || o.price <= max));
+  $('fcount').textContent = `${list.length} von ${SHOP.offers.length} Angeboten`;
+  fill($('todayGrid'), list, 'Keine Treffer für diese Filter.', 'neutral', SHOP);
+}
+
+function seenInfo(o, s, kind) {
+  if (kind === 'out') return null;
+  // Items, die auch gestern schon im Shop waren, brauchen keinen Hinweis
+  if (kind === 'neutral' && o.lastSeen && o.lastSeen === s.compared) return null;
   if (o.lastSeen) {
     const n = Math.round((t(s.date) - t(o.lastSeen)) / DAY_MS);
     return { text: `Zuletzt vor ${n} ${n === 1 ? 'Tag' : 'Tagen'}`, title: `Zuletzt im Shop am ${day(o.lastSeen)}` };
@@ -242,16 +378,17 @@ function seenInfo(o, s) {
   return null;
 }
 
-function fill(el, list, emptyText, out, s, showSeen) {
+function fill(el, list, emptyText, kind, s) {
   el.textContent = '';
   if (!list.length) {
     const p = document.createElement('p');
     p.className = 'empty'; p.textContent = emptyText; el.append(p);
     return;
   }
+  const frag = document.createDocumentFragment();
   for (const o of list) {
     const card = document.createElement('div');
-    card.className = 'card' + (out ? ' out' : '');
+    card.className = 'card' + (kind === 'out' ? ' out' : kind === 'neutral' ? ' neutral' : '');
     if (o.image) {
       const img = document.createElement('img');
       img.src = o.image; img.alt = o.name; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
@@ -263,18 +400,19 @@ function fill(el, list, emptyText, out, s, showSeen) {
     const n = document.createElement('div'); n.className = 'n'; n.textContent = o.name; n.title = o.name;
     const p = document.createElement('div'); p.className = 'p'; p.textContent = fmt(o.price) + ' V-Bucks';
     box.append(n, p);
-    const info = showSeen ? seenInfo(o, s) : null;
+    const info = seenInfo(o, s, kind);
     if (info) {
       const z = document.createElement('div'); z.className = 's'; z.textContent = info.text; z.title = info.title;
       box.append(z);
     }
     card.append(box);
-    el.append(card);
+    frag.append(card);
   }
+  el.append(frag);
 }
 
 init();
-loadChanges();
+loadShop();
 </script>
 </body>
 </html>
