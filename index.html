@@ -412,7 +412,7 @@ function renderSections(list) {
   }
   const groups = new Map();
   for (const o of list) {
-    const key = (o.sectionIndex ?? 999) + '|' + (o.section || 'Weitere Angebote');
+    const key = (o.rank ?? -1) + '|' + (o.section || 'Weitere Angebote');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(o);
   }

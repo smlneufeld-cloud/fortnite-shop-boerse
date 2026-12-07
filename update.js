@@ -41,8 +41,8 @@ function toOffer(e) {
   const ids = items.map(i => i.id).filter(Boolean).sort().join('+');
   const price = e.finalPrice || 0;
   const id = `${ids || e.offerId || name}|${e.bundle?.name || ''}|${price}`;
-  // Position im Shop: Bereich (layout.index), Unterreihenfolge (Zahl hinter dem Punkt in layoutId),
-  // dann sortPriority (höher = weiter vorne). Angebote ohne Bereich kommen ans Ende.
+  // Position im Shop: Bereiche nach layout.rank (höher = weiter oben), darin große Kacheln
+  // (Bundles) zuerst, dann sortPriority (näher an 0 = weiter vorne). Ohne Bereich: ans Ende.
   const layout = e.layout || {};
   const sub = Number((e.layoutId || '').split('.').pop());
   const size = /Size_(\d+)_x_/.exec(e.tileSize || '');
@@ -50,7 +50,7 @@ function toOffer(e) {
     id, track: trackKey(e), name, price, image, lastSeen: null,
     section: (layout.name || '').trim() || 'Weitere Angebote',
     category: layout.category || null,
-    sectionIndex: Number.isFinite(layout.index) ? layout.index : 999,
+    rank: Number.isFinite(layout.rank) ? layout.rank : -1,
     sub: Number.isFinite(sub) ? sub : 0,
     prio: e.sortPriority || 0,
     size: size ? Math.min(Number(size[1]), 4) : 1,
@@ -66,7 +66,7 @@ function toOffer(e) {
 
   const offers = (data.entries || []).map(toOffer);
   // in Shop-Reihenfolge bringen
-  offers.sort((a, b) => a.sectionIndex - b.sectionIndex || b.sub - a.sub || b.prio - a.prio
+  offers.sort((a, b) => b.rank - a.rank || b.size - a.size || b.prio - a.prio || b.sub - a.sub
     || a.name.localeCompare(b.name));
   const vbucks = offers.reduce((sum, o) => sum + o.price, 0);
   if (!offers.length || !vbucks) throw new Error('Keine Shop-Daten erhalten');
