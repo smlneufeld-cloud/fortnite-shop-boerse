@@ -145,6 +145,7 @@
   .sect summary s { flex:1; min-width:8px; height:1px; background:var(--line); text-decoration:none; }
   .sect > summary { min-width:0; }
 
+  #listSeg { margin:0 0 14px; }
   .warn { border:1px solid var(--down); border-left-width:4px; background:var(--surface); padding:10px 14px; margin:0 0 16px; max-width:90ch; }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
 </style>
@@ -212,27 +213,21 @@
     </section>
   </div>
 
-  <section id="changes" hidden>
-    <div class="sech"><h2 id="addedTitle">Neu im Shop</h2></div>
-    <p class="sub" id="cmp"></p>
-    <div class="grid" id="added"></div>
-    <div class="sech" id="removedHead"><h2 id="removedTitle">Nicht mehr im Shop</h2></div>
-    <div class="grid" id="removed"></div>
-  </section>
-
   <section id="today" hidden>
-    <div class="sech"><h2 id="todayTitle">Heute im Shop</h2></div>
+    <div class="sech"><h2 id="todayTitle">Shop-Items</h2></div>
+    <div class="tabs" id="listSeg" role="group" aria-label="Welche Items anzeigen">
+      <button data-l="shop" aria-pressed="true">Im Shop <b id="cAll"></b></button>
+      <button data-l="new" aria-pressed="false">Neu <b id="cNew"></b></button>
+      <button data-l="out" aria-pressed="false">Nicht mehr im Shop <b id="cOut"></b></button>
+      <button data-l="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
+    </div>
+    <p class="sub" id="cmp" hidden></p>
     <p class="warn" id="warn" hidden></p>
     <div class="tools">
       <div class="tabs" id="viewSeg" role="group" aria-label="Ansicht">
         <button data-v="shop" aria-pressed="true">Wie im Shop</button>
         <button data-v="all" aria-pressed="false">Alles</button>
         <button data-v="az" aria-pressed="false">A–Z</button>
-      </div>
-      <div class="tabs" id="quickSeg" role="group" aria-label="Schnellfilter">
-        <button data-f="all" aria-pressed="true">Alle <b id="cAll"></b></button>
-        <button data-f="new" aria-pressed="false">Neu <b id="cNew"></b></button>
-        <button data-f="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       </div>
       <label>Suche <input id="q" type="search" placeholder="Name"></label>
       <label><span>Max. Preis <img class="vbl" alt="V-Bucks"></span> <input id="maxp" type="number" min="0" step="100" placeholder="z. B. 1.500"></label>
@@ -458,7 +453,7 @@ function draw() {
 }
 
 /* ---------- Shop ---------- */
-let view = 'shop', quick = 'all';
+let view = 'shop', tab = 'shop';
 try { const v = localStorage.getItem('view'); if (['shop', 'all', 'az'].includes(v)) view = v; } catch (e) {}
 
 const isNew = o => NEWIDS.has(o.id) || (!SHOP.compared && o.banner === 'New');
@@ -494,19 +489,6 @@ async function loadShop() {
     document.querySelectorAll('img.vbl').forEach(i => { delete i.dataset.fb; i.src = VB_SRC; });
   }
 
-  $('changes').hidden = false;
-  if (!s.compared) {
-    $('addedTitle').textContent = 'Neu und entfernt';
-    $('cmp').textContent = 'Der Vergleich startet nach dem zweiten gespeicherten Tag.';
-    $('added').hidden = true; $('removedHead').hidden = true; $('removed').hidden = true;
-  } else {
-    $('cmp').textContent = `Vergleich: ${day(s.compared)} → ${day(s.date)}`;
-    $('addedTitle').textContent = `Neu im Shop (${s.added.length})`;
-    $('removedTitle').textContent = `Nicht mehr im Shop (${s.removed.length})`;
-    fill($('added'), s.added, 'Nichts Neues seit dem letzten Tag.', 'new');
-    fill($('removed'), s.removed, 'Nichts wurde entfernt.', 'out');
-  }
-
   const noRank = !s.offers.some(o => typeof o.rank === 'number');
   const noImg = s.offers.filter(o => !o.image).length;
   if (noRank || noImg > s.offers.length * 0.2) {
@@ -516,10 +498,15 @@ async function loadShop() {
       : `Bei ${noImg} von ${s.offers.length} Angeboten fehlt das Bild.`;
   }
   $('today').hidden = false;
-  $('todayTitle').textContent = `Heute im Shop (${s.offers.length})`;
   $('cAll').textContent = s.offers.length;
   $('cNew').textContent = s.offers.filter(isNew).length;
+  $('cOut').textContent = (s.removed || []).length;
   $('cLeave').textContent = s.offers.filter(isLeaving).length;
+
+  $('listSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    tab = b.dataset.l; press('listSeg', b); renderToday();
+  });
 
   $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
   $('viewSeg').addEventListener('click', e => {
@@ -527,10 +514,6 @@ async function loadShop() {
     view = b.dataset.v; press('viewSeg', b);
     try { localStorage.setItem('view', view); } catch (err) {}
     renderToday();
-  });
-  $('quickSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    quick = b.dataset.f; press('quickSeg', b); renderToday();
   });
   $('q').addEventListener('input', renderToday);
   $('maxp').addEventListener('input', renderToday);
@@ -540,29 +523,48 @@ async function loadShop() {
 function renderToday() {
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
-  let list = SHOP.offers.filter(o =>
+  const tabList = tab === 'out' ? (SHOP.removed || [])
+    : tab === 'new' ? SHOP.offers.filter(isNew)
+    : tab === 'leaving' ? SHOP.offers.filter(isLeaving)
+    : SHOP.offers;
+  const list = tabList.filter(o =>
     (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || o.price <= max));
-  if (quick === 'new') list = list.filter(isNew);
-  else if (quick === 'leaving') list = list.filter(isLeaving);
-  $('fcount').textContent = `${list.length} von ${SHOP.offers.length} Angeboten`;
+  $('fcount').textContent = `${list.length} von ${tabList.length} Angeboten`;
 
-  $('todayGrid').hidden = view === 'shop';
-  $('todaySections').hidden = view !== 'shop';
-  if (view === 'shop') { renderSections(list); return; }
+  // Vergleichszeile nur bei "Neu" und "Nicht mehr im Shop"
+  const cmp = $('cmp');
+  cmp.textContent = (tab === 'new' || tab === 'out')
+    ? (SHOP.compared ? `Vergleich: ${day(SHOP.compared)} → ${day(SHOP.date)}`
+                     : 'Der Vergleich startet nach dem zweiten gespeicherten Tag.')
+    : '';
+  cmp.hidden = !cmp.textContent;
+
+  const kind = tab === 'new' ? 'new' : tab === 'out' ? 'out' : 'neutral';
+  const emptyText = tabList.length ? 'Keine Treffer für diese Filter.'
+    : tab === 'new' ? 'Nichts Neues seit dem letzten Tag.'
+    : tab === 'out' ? 'Nichts wurde entfernt.'
+    : 'Heute läuft nichts aus.';
+
+  // "Nicht mehr im Shop" hat keine Shop-Bereiche: immer als einfache Liste
+  $('viewSeg').hidden = tab === 'out';
+  const sections = view === 'shop' && tab !== 'out';
+  $('todayGrid').hidden = sections;
+  $('todaySections').hidden = !sections;
+  if (sections) { renderSections(list, kind, emptyText); return; }
 
   const shown = view === 'az'
     ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true }))
     : list;
-  fill($('todayGrid'), shown, 'Keine Treffer für diese Filter.', 'neutral');
+  fill($('todayGrid'), shown, emptyText, kind);
 }
 
 // "Wie im Shop": Bereiche in Shop-Reihenfolge, einklappbar
-function renderSections(list) {
+function renderSections(list, kind, emptyText) {
   const box = $('todaySections');
   box.textContent = '';
   if (!list.length) {
     const p = document.createElement('p');
-    p.className = 'empty'; p.textContent = 'Keine Treffer für diese Filter.'; box.append(p);
+    p.className = 'empty'; p.textContent = emptyText; box.append(p);
     return;
   }
   const groups = new Map();
@@ -584,7 +586,7 @@ function renderSections(list) {
     const rule = document.createElement('s');
     sum.append(bar, h3, meta, rule);
     const grid = document.createElement('div'); grid.className = 'grid';
-    fill(grid, items, '', 'neutral');
+    fill(grid, items, '', kind);
     det.append(sum, grid);
     box.append(det);
   }
