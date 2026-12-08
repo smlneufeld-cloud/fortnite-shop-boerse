@@ -280,6 +280,9 @@
   .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .fcount { padding:0; }
   #cmp, #warn { margin-top:12px; }
+  .cbrow { display:flex; flex-wrap:wrap; align-items:center; gap:10px 28px; margin-top:14px; }
+  .cbrow .tchips { margin:0; align-items:center; }
+  #cmp b { color:var(--ink); font-weight:600; }
 
   .grid { gap:10px; }
   .card { display:flex; flex-direction:column; transition:border-color .15s, transform .15s; }
@@ -325,6 +328,22 @@
   .fsec .fld input { width:140px; }
   .ffoot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:12px; }
   .ffoot .link { font-size:.8125rem; }
+  /* Shop-Historie */
+  .hdate { display:flex; align-items:center; gap:6px; }
+  .hdate select { font:600 1rem/1.2 var(--fc); letter-spacing:.04em; color:var(--ink); background:var(--surface); border:1px solid var(--line);
+                  border-radius:2px; padding:6px 10px; min-width:170px; }
+  .nav { cursor:pointer; width:34px; height:34px; border:1px solid var(--line); border-radius:2px; background:var(--surface); color:var(--ink);
+         font:700 1.25rem/1 var(--fc); }
+  .nav:hover:not(:disabled) { border-color:var(--ink); }
+  .nav:disabled { opacity:.35; cursor:default; }
+  .card.cb { border-top:2px solid var(--accent); }
+  .meta2 .hint.long { color:var(--accent); }
+  .idHist { border-top:1px solid var(--line); padding-top:14px; margin-bottom:16px; }
+  .idHist .lbl { margin-bottom:8px; }
+  .idHist p { margin:0 0 8px; }
+  .hdates { display:flex; flex-wrap:wrap; gap:5px; }
+  .hdates span { font:600 .8125rem/1 var(--fc); letter-spacing:.03em; padding:4px 6px 3px; border:1px solid var(--line); border-radius:2px; color:var(--muted); }
+  .hdates span.now { color:var(--accent); border-color:var(--accent); }
   @media (max-width:760px) { .bar { flex-wrap:wrap; } .search input { width:150px; } }
   @media (prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
 </style>
@@ -420,6 +439,7 @@
     <div class="tabs" id="listSeg" role="group" aria-label="Welche Items anzeigen">
       <button data-l="shop" aria-pressed="true">Im Shop <b id="cAll"></b></button>
       <button data-l="new" aria-pressed="false">Neu <b id="cNew"></b></button>
+      <button data-l="cb" aria-pressed="false">Comebacks <b id="cCb"></b></button>
       <button data-l="out" aria-pressed="false">Nicht mehr im Shop <b id="cOut"></b></button>
       <button data-l="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       <button data-l="money" aria-pressed="false">Echtgeld <b id="cMoney"></b></button>
@@ -454,6 +474,14 @@
       </div>
     </div>
     </div>
+    <div class="cbrow" id="cbRow" hidden>
+      <div class="hdate">
+        <button type="button" class="nav" id="hPrev" aria-label="Vorheriger Tag">‹</button>
+        <label><span class="vh">Tag</span><select id="hDay"></select></label>
+        <button type="button" class="nav" id="hNext" aria-label="Nächster Tag">›</button>
+      </div>
+      <div class="tchips" id="cbMin" role="group" aria-label="Mindestens so lange weg"></div>
+    </div>
     <p class="sub" id="cmp" hidden></p>
     <p class="warn" id="warn" hidden></p>
     <div class="grid" id="todayGrid" hidden></div>
@@ -478,6 +506,7 @@
         <div class="sm" id="idMeta"></div>
       </div>
     </div>
+    <div class="idHist" id="idHist" hidden></div>
     <div class="idVote" id="idVote"></div>
     <div class="dlgBtns">
       <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg ansehen ↗</a>
@@ -934,8 +963,9 @@ function openItem(o, kind) {
   const meta = [];
   if (o.banner && !/^new$/i.test(o.banner)) meta.push(o.banner);
   if (kind !== 'out') { const left = leftText(o.until); if (left) meta.push('Noch ' + left + ' im Shop'); }
-  if (isNew(o)) meta.push('Neu im Shop');
-  if (o.lastSeen) meta.push('Zuletzt im Shop: ' + day(o.lastSeen));
+  const past = kind === 'hist' || kind === 'hcb';
+  if (past ? o.wasNew : isNew(o)) meta.push('Neu im Shop');
+  if (!past && o.lastSeen) meta.push('Zuletzt im Shop: ' + day(o.lastSeen));
   else if (o.pause === null) meta.push('Zum ersten Mal im Shop');
   if (o.collab) meta.push('Kollaboration / Icon-Serie');
   const inB = IN_BUNDLE.get(o.id);
@@ -944,6 +974,31 @@ function openItem(o, kind) {
   if (typeof own === 'number') meta.push('Eigener Wert: ' + fmtPct(own));
   $('idMeta').innerHTML = '';
   meta.forEach((m, i) => { if (i) $('idMeta').append(document.createElement('br')); $('idMeta').append(document.createTextNode(m)); });
+
+  // Shop-Historie des Items (aus der Fortnite-API; für ältere Tage über das heutige Angebot ergänzt)
+  const hi = $('idHist'); hi.textContent = '';
+  const src = o.hist ? o : (SHOP && SHOP.offers.find(x => x.track && x.track === o.track && x.hist)) || o;
+  const hc = src.histCount || o.histCount;
+  if (hc || typeof o.pause === 'number' || o.pause === null) {
+    const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Shop-Historie'; hi.append(h);
+    const p = document.createElement('p'); p.className = 'sm';
+    const bits = [];
+    if (hc) bits.push(`${fmt(hc)} ${hc === 1 ? 'Tag' : 'Tage'} im Shop${src.firstShop ? ' seit ' + day(src.firstShop) : ''}`);
+    if (typeof o.pause === 'number' && o.prevShop) bits.push(`davor zuletzt am ${day(o.prevShop)} (${fmt(o.pause)} Tage Pause)`);
+    else if (typeof o.pause === 'number') bits.push(`${fmt(o.pause)} Tage Pause vor diesem Auftritt`);
+    else if (o.pause === null) bits.push('vorher nie im Shop');
+    p.textContent = bits.join(' · ');
+    hi.append(p);
+    if (src.hist && src.hist.length) {
+      const box = document.createElement('div'); box.className = 'hdates';
+      const today = past ? HDAY : SHOP.date;
+      for (const d of src.hist.slice().reverse()) {
+        const sp = document.createElement('span'); sp.textContent = day(d); if (d === today) sp.className = 'now'; box.append(sp);
+      }
+      hi.append(box);
+    }
+  }
+  hi.hidden = !hi.childNodes.length;
 
   const v = $('idVote'); v.textContent = '';
   const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Bewertung der Spieler auf fortnite.gg';
@@ -985,6 +1040,104 @@ const openRating = () => { const d = $('rating'); if (typeof d.showModal === 'fu
 $('rOpen').addEventListener('click', openRating);
 $('gauge').addEventListener('click', () => { if (!$('rOpen').hidden) openRating(); });
 $('rating').addEventListener('click', e => { if (e.target === $('rating')) $('rating').close(); });
+
+/* ---------- Shop-Historie + Comeback-Tracker ---------- */
+let HDAYS = [], HDAY = null, HMIN = 90;
+const HCACHE = new Map();
+const HMINS = [14, 30, 90, 180, 365];
+try { const m = Number(localStorage.getItem('hMin')); if (HMINS.includes(m)) HMIN = m; } catch (e) {}
+
+// Archiv-Eintrag in ein Angebot zurückverwandeln, wie es die Kacheln kennen
+const fromSlim = (r, img) => ({
+  id: r.id, name: r.n, price: r.p, section: r.s, track: r.k, money: r.m || null,
+  image: r.i ? (/^https?:/.test(r.i) ? r.i : img + r.i) : null,
+  pause: 'pz' in r ? r.pz : undefined, prevShop: r.pv || null, histCount: r.hc || 0,
+  gg: r.g ? { score: r.g[0], votes: r.g[1] } : null, outfit: !!r.o, collab: !!r.c, wasNew: !!r.nw,
+});
+
+async function loadDay(d) {
+  if (HCACHE.has(d)) return HCACHE.get(d);
+  let list = null;
+  if (SHOP && d === SHOP.date) list = SHOP.offers.concat(MONEY).map(o => ({ ...o, wasNew: isNew(o) }));
+  else {
+    try {
+      const r = await fetch(`data/days/${d}.json`, { cache: 'no-store' });
+      if (r.ok) { const j = await r.json(); list = (j.offers || []).map(x => fromSlim(x, j.img || '')); }
+    } catch (e) {}
+  }
+  if (list) HCACHE.set(d, list);
+  return list;
+}
+
+async function initHist() {
+  try {
+    const r = await fetch('data/days/index.json', { cache: 'no-store' });
+    if (r.ok) HDAYS = await r.json();
+  } catch (e) {}
+  if (SHOP && !HDAYS.includes(SHOP.date)) HDAYS.push(SHOP.date);
+  HDAYS = [...new Set(HDAYS)].sort();
+  if (!HDAYS.length) return;
+  if (!HDAY || !HDAYS.includes(HDAY)) HDAY = HDAYS[HDAYS.length - 1];
+  const sel = $('hDay'); sel.textContent = '';
+  for (const d of HDAYS.slice().reverse()) {
+    const o = document.createElement('option'); o.value = d;
+    o.textContent = new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit', year:'numeric', timeZone:'UTC' });
+    sel.append(o);
+  }
+  sel.value = HDAY;
+  sel.addEventListener('change', () => { HDAY = sel.value; renderToday(); });
+  $('hPrev').addEventListener('click', () => stepDay(-1));
+  $('hNext').addEventListener('click', () => stepDay(1));
+  renderToday();
+}
+function stepDay(dir) {
+  const i = HDAYS.indexOf(HDAY) + dir;
+  if (i < 0 || i >= HDAYS.length) return;
+  HDAY = HDAYS[i]; $('hDay').value = HDAY; renderToday();
+}
+
+// Knöpfe "mind. X Tage weg"
+function minChips(box) {
+  box.textContent = '';
+  const l = document.createElement('span'); l.className = 'lbl'; l.style.margin = '0 4px 0 0'; l.textContent = 'Mind. weg'; box.append(l);
+  for (const m of HMINS) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tchip'; b.style.textDecoration = 'none';
+    b.setAttribute('aria-pressed', String(m === HMIN)); b.textContent = m === 365 ? '1 Jahr' : m + ' Tage';
+    b.addEventListener('click', () => { HMIN = m; try { localStorage.setItem('hMin', m); } catch (e) {} renderToday(); });
+    box.append(b);
+  }
+}
+const isComeback = o => typeof o.pause === 'number' && o.pause >= HMIN;
+
+// Comebacks-Tab: Items, die am gewählten Tag nach langer Pause zurück waren
+let cbToken = 0;
+async function renderCb(q, max) {
+  const my = ++cbToken;
+  if (!HDAY) HDAY = SHOP.date;
+  const i = HDAYS.indexOf(HDAY);
+  $('hPrev').disabled = i <= 0; $('hNext').disabled = i < 0 || i >= HDAYS.length - 1;
+  minChips($('cbMin'));
+  const list = await loadDay(HDAY);
+  if (my !== cbToken || tab !== 'cb') return;
+  const all = (list || []).filter(isComeback).sort((a, b) => b.pause - a.pause);
+  const shown = all.filter(o =>
+    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price <= max)) && !HIDDEN.has(typeOf(o)));
+  renderFilter(all);
+  $('fcount').textContent = `${shown.length} von ${all.length} Comebacks`;
+
+  const sum = $('cmp'); sum.textContent = ''; sum.hidden = false;
+  const add = (txt, bold) => { if (bold) { const b = document.createElement('b'); b.textContent = txt; sum.append(b); } else sum.append(txt); };
+  add(day(HDAY) + ': ', true);
+  if (!list) add('Für diesen Tag gibt es keine gespeicherten Daten.');
+  else {
+    add(`${fmt(shown.length)} Comebacks nach mindestens ${HMIN === 365 ? 'einem Jahr' : HMIN + ' Tagen'}`);
+    if (shown[0]) { add(', am längsten weg: '); add(`${shown[0].name} (${fmt(shown[0].pause)} Tage)`, true); }
+    add('.');
+  }
+  fill($('todayGrid'), shown,
+    all.length ? 'Keine Treffer. Passe den Filter an oder setze ihn zurück.' : `An diesem Tag war nichts zurück, das mindestens ${HMIN === 365 ? 'ein Jahr' : HMIN + ' Tage'} weg war.`,
+    HDAY === SHOP.date ? 'cb' : 'hcb');
+}
 
 /* ---------- Shop ---------- */
 let view = 'shop', tab = 'shop';
@@ -1095,6 +1248,7 @@ async function loadShop() {
   $('maxp').addEventListener('input', renderToday);
   renderToday();
   renderRating();
+  initHist();
 }
 
 /* ---------- Filter: Typen an/aus, Preis, Ansicht ---------- */
@@ -1170,8 +1324,15 @@ $('fReset').addEventListener('click', () => {
 });
 
 function renderToday() {
+  $('cCb').textContent = SHOP.offers.filter(isComeback).length;
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
+  $('cbRow').hidden = tab !== 'cb';
+  if (tab === 'cb') {
+    $('fView').hidden = true; $('todayGrid').hidden = false; $('todaySections').hidden = true;
+    renderCb(q, max);
+    return;
+  }
   const tabList = tab === 'out' ? (SHOP.removed || [])
     : tab === 'new' ? SHOP.offers.filter(o => isNew(o) || EXTRA.has(o.id))
     : tab === 'leaving' ? SHOP.offers.filter(isLeaving)
@@ -1192,21 +1353,22 @@ function renderToday() {
     : '';
   cmp.hidden = !cmp.textContent;
 
-  const kind = tab === 'new' ? 'new' : tab === 'out' ? 'out' : 'neutral';
+  const kind = tab === 'new' ? 'new' : tab === 'out' ? 'out' : tab === 'cb' ? 'cb' : 'neutral';
   const emptyText = tabList.length ? 'Keine Treffer. Passe den Filter an oder setze ihn zurück.'
     : tab === 'new' ? 'Nichts Neues seit dem letzten Tag.'
     : tab === 'out' ? 'Nichts wurde entfernt.'
+    : tab === 'cb' ? `Heute ist nichts zurück, das mindestens ${HMIN === 365 ? 'ein Jahr' : HMIN + ' Tage'} weg war.`
     : tab === 'money' ? 'Keine Echtgeld-Angebote gefunden (fortnite.gg war beim letzten Lauf nicht erreichbar).'
     : 'Heute läuft nichts aus.';
 
   // "Nicht mehr im Shop" hat keine Shop-Bereiche: immer als einfache Liste
-  $('fView').hidden = tab === 'out';
-  const sections = view === 'shop' && tab !== 'out';
+  $('fView').hidden = tab === 'out' || tab === 'cb';
+  const sections = view === 'shop' && tab !== 'out' && tab !== 'cb';
   $('todayGrid').hidden = sections;
   $('todaySections').hidden = !sections;
   if (sections) { renderSections(list, kind, emptyText); return; }
 
-  const shown = view === 'az'
+  const shown = view === 'az' && tab !== 'cb'
     ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base', numeric: true }))
     : list;
   fill($('todayGrid'), shown, emptyText, kind);
@@ -1247,6 +1409,13 @@ function renderSections(list, kind, emptyText) {
 }
 
 function seenInfo(o, kind) {
+  if (kind === 'cb' || kind === 'hcb' || kind === 'hist') {
+    if (typeof o.pause === 'number' && o.pause >= 14) {
+      return { text: `nach ${fmt(o.pause)} Tagen zurück`, title: o.prevShop ? `Davor zuletzt im Shop am ${day(o.prevShop)}` : 'Comeback', long: o.pause >= 365 };
+    }
+    if (o.pause === null) return { text: 'zum ersten Mal da', title: 'Vorher nie im Shop' };
+    return null;
+  }
   if (kind !== 'new') return null;
   if (o.lastSeen) {
     const n = Math.round((t(SHOP.date) - t(o.lastSeen)) / DAY_MS);
@@ -1269,7 +1438,7 @@ function fill(el, list, emptyText, kind) {
   const frag = document.createDocumentFragment();
   for (const o of list) {
     const card = document.createElement('div');
-    card.className = 'card' + (kind === 'out' ? ' out' : kind === 'new' ? ' new' : '');
+    card.className = 'card' + (kind === 'out' ? ' out' : kind === 'new' ? ' new' : (kind === 'cb' || kind === 'hcb') ? ' cb' : '');
     card.title = o.name + ' – Details und Bewertung anzeigen';
     card.tabIndex = 0;
     card.addEventListener('click', () => openItem(o, kind));
@@ -1286,7 +1455,7 @@ function fill(el, list, emptyText, kind) {
     } else {
       art.append(ph());
     }
-    if (kind === 'neutral' && isNew(o)) {
+    if ((kind === 'neutral' && isNew(o)) || (kind === 'hist' && o.wasNew)) {
       const b = document.createElement('span'); b.className = 'bd'; b.textContent = 'NEU'; art.append(b);
     }
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = o.name;
@@ -1310,9 +1479,9 @@ function fill(el, list, emptyText, kind) {
     // Zeile 2: Restzeit, bei "Neu" wann zuletzt im Shop (immer gleich hoch)
     const m2 = document.createElement('div'); m2.className = 'meta2';
     const parts = [];
-    if (kind !== 'out') { const left = leftText(o.until); if (left) parts.push(['left', 'noch ' + left, 'Noch im Shop']); }
+    if (kind !== 'out' && kind !== 'cb' && kind !== 'hcb' && kind !== 'hist') { const left = leftText(o.until); if (left) parts.push(['left', 'noch ' + left, 'Noch im Shop']); }
     const info = seenInfo(o, kind);
-    if (info) parts.push(['hint', info.text, info.title]);
+    if (info) parts.push([info.long ? 'hint long' : 'hint', info.text, info.title]);
     for (const [cls, text, title] of parts) {
       const z = document.createElement('span'); z.className = cls; z.textContent = text; z.title = title; m2.append(z);
     }
