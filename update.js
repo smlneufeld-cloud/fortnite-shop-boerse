@@ -110,22 +110,25 @@ function toOffer(e) {
   }
   fs.writeFileSync(SEEN, JSON.stringify({ since, items }));
 
-  // 3) Vergleich mit dem Shop vom letzten gespeicherten Tag
+  // 3) Vergleich mit dem letzten früheren Tag.
+  //    "Neu" = das Item war am letzten früheren Tag nicht im Shop (steht in seen.json). Das bleibt auch bei
+  //    mehreren Läufen am selben Tag richtig, selbst wenn der erste Lauf nach Mitternacht noch den alten
+  //    Shop erwischt hat. "Raus" braucht den Shop des Vortags, den shop.json als "base" mitführt.
   const old = read(SHOP, {});
-  let added = [], removed = [], compared = null;
-  if (old.date && old.date !== date) {
-    const oldIds = new Set(old.offers.map(o => o.id));
-    const newIds = new Set(offers.map(o => o.id));
-    added = offers.filter(o => !oldIds.has(o.id));
-    removed = old.offers.filter(o => !newIds.has(o.id));
-    compared = old.date;
-  } else if (old.date === date) {          // zweiter Lauf am selben Tag: Vergleich behalten
-    added = old.added || [];
-    removed = old.removed || [];
-    compared = old.compared || null;
+  const base = (old.date && old.date < date && Array.isArray(old.offers)) ? { date: old.date, offers: old.offers }
+    : (old.base && old.base.date && old.base.date < date ? old.base : null);
+  const prevDay = history.map(h => h.date).filter(d => d < date).pop() || null;
+  const added = prevDay ? offers.filter(o => !o.lastSeen || o.lastSeen < prevDay) : [];
+  let removed = [];
+  if (base) {
+    const now = new Set(offers.map(o => o.track));
+    removed = base.offers.filter(o => !now.has(o.track));
+  } else if (old.date === date) {
+    removed = old.removed || [];            // kein Vortagsstand vorhanden: bisherigen Wert behalten
   }
+  const compared = base ? base.date : prevDay;
   fs.writeFileSync(SHOP, JSON.stringify({ date, compared, trackingSince: since,
-    vbuckIcon: data.vbuckIcon || null, offers, added, removed }));
+    vbuckIcon: data.vbuckIcon || null, offers, added, removed, base }));
 
   const withImg = offers.filter(o => o.image).length;
   console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote (' + withImg + ' mit Bild),',
