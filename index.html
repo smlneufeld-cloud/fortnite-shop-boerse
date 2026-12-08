@@ -146,6 +146,20 @@
   .sect > summary { min-width:0; }
 
   #listSeg { margin:0 0 14px; }
+
+  /* Shop-Bewertung */
+  .rating { margin-top:16px; }
+  .rbody { display:grid; gap:14px 36px; padding:16px 18px 8px; grid-template-columns:minmax(0,1fr); align-items:center; }
+  @media (min-width:900px) { .rbody { grid-template-columns:auto minmax(0,1fr); } }
+  .rscore .num small { font-size:.4em; color:var(--muted); margin-left:.25em; letter-spacing:.04em; }
+  .rrow { display:grid; grid-template-columns:minmax(96px,170px) minmax(0,1fr) 44px; align-items:center; gap:2px 12px; padding:6px 0; }
+  .rrow .rl { font:600 1rem/1.2 var(--fc); letter-spacing:.03em; }
+  .rrow .rv { text-align:right; font:700 1.0625rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .rrow .rv.mu { color:var(--muted); font-weight:500; }
+  .rbar { height:8px; background:var(--line); position:relative; }
+  .rbar i { position:absolute; left:0; top:0; bottom:0; background:var(--accent); }
+  .rrow .rdt { grid-column:1 / -1; color:var(--muted); font-size:.8125rem; }
+  .rnote { color:var(--muted); font-size:.8125rem; margin:0; padding:4px 18px 14px; max-width:90ch; }
   .warn { border:1px solid var(--down); border-left-width:4px; background:var(--surface); padding:10px 14px; margin:0 0 16px; max-width:90ch; }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
 </style>
@@ -182,6 +196,15 @@
       <div class="num2" id="cnt">–</div>
       <div class="sm" id="asOf"></div>
     </div>
+  </section>
+
+  <section class="box rating" id="rating" aria-label="Shop-Bewertung" hidden>
+    <div class="bh"><h2>Shop-Bewertung heute</h2><div class="rd" id="rVerdict"></div></div>
+    <div class="rbody">
+      <div class="rscore"><div class="num"><span id="rScore">–</span><small>/ 100</small></div></div>
+      <div id="rList"></div>
+    </div>
+    <p class="rnote" id="rNote"></p>
   </section>
 
   <div class="main">
@@ -367,6 +390,7 @@ async function init() {
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
   draw();
+  renderRating();
 }
 
 function draw() {
@@ -452,6 +476,104 @@ function draw() {
   show(h.length - 1);
 }
 
+/* ---------- Shop-Bewertung (0-100) ----------
+   Eigene Rechnung aus vier Teilen, jeweils 0-100. Fehlt für einen Teil noch die Datenbasis,
+   zählt er nicht mit, die übrigen Gewichte werden hochgerechnet. */
+const RATE = [
+  { key:'umfang',   label:'Umfang',        w:30 },
+  { key:'frische',  label:'Frische',       w:25 },
+  { key:'comeback', label:'Comebacks',     w:25 },
+  { key:'preis',    label:'Preismix',      w:20 },
+];
+
+function rateShop() {
+  const offers = SHOP.offers, n = offers.length;
+  const res = {};
+
+  // Umfang: Wo liegt der heutige Gesamtwert im Vergleich zu allen bisherigen Tagen?
+  const total = offers.reduce((a, o) => a + o.price, 0);
+  const past = HIST.filter(p => p.date !== SHOP.date);
+  if (past.length >= 3) {
+    const share = past.filter(p => p.vbucks < total).length / past.length;
+    res.umfang = { score: share * 100,
+      detail: `Heutiger Gesamtwert liegt über ${Math.round(share * 100)} % der bisherigen ${past.length} Tage.` };
+  } else {
+    res.umfang = { score: null, detail: 'Zu wenig Verlauf, braucht mindestens 3 frühere Tage.' };
+  }
+
+  // Frische: Anteil neuer Angebote. 30 % neu = volle Punktzahl.
+  const fresh = offers.filter(isNew);
+  const fShare = fresh.length / n;
+  res.frische = { score: Math.min(fShare / 0.3, 1) * 100,
+    detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %).` };
+
+  // Comebacks: Wie lange waren die neuen Items weg? 120 Tage Pause = volle Wertung,
+  // sechs solche Rückkehrer = volle Punktzahl.
+  const canTell = !!SHOP.compared;
+  if (canTell) {
+    let sum = 0, long = 0;
+    for (const o of fresh) {
+      let gap = null;
+      if (o.lastSeen) gap = Math.round((t(SHOP.date) - t(o.lastSeen)) / DAY_MS);
+      else if (SHOP.trackingSince && SHOP.trackingSince < SHOP.date)
+        gap = Math.round((t(SHOP.date) - t(SHOP.trackingSince)) / DAY_MS);
+      if (gap === null) continue;
+      sum += Math.min(gap / 120, 1);
+      if (gap >= 60) long++;
+    }
+    res.comeback = { score: Math.min(sum / 6, 1) * 100,
+      detail: long ? `${long} ${long === 1 ? 'Item war' : 'Items waren'} über 60 Tage nicht im Shop.`
+                   : 'Keine Rückkehrer nach längerer Pause.' };
+  } else {
+    res.comeback = { score: null, detail: 'Startet nach dem zweiten gespeicherten Tag.' };
+  }
+
+  // Preismix: Wie gleichmäßig sind die Preisstufen besetzt? (Entropie, 100 = alle Stufen gleich stark)
+  const tiers = [0, 0, 0, 0];
+  for (const o of offers) { if (o.price <= 0) continue; tiers[o.price <= 500 ? 0 : o.price <= 1200 ? 1 : o.price <= 2000 ? 2 : 3]++; }
+  const tn = tiers.reduce((a, b) => a + b, 0) || 1;
+  const H = -tiers.reduce((a, c) => c ? a + (c / tn) * Math.log(c / tn) : a, 0);
+  res.preis = { score: H / Math.log(4) * 100,
+    detail: `Bis 500: ${tiers[0]}, bis 1.200: ${tiers[1]}, bis 2.000: ${tiers[2]}, darüber: ${tiers[3]} Angebote.` };
+
+  let ws = 0, acc = 0;
+  for (const r of RATE) { const p = res[r.key]; if (p.score !== null) { ws += r.w; acc += r.w * p.score; } }
+  return { total: ws ? Math.round(acc / ws) : null, parts: res };
+}
+
+function renderRating() {
+  if (!SHOP || !SHOP.offers || !SHOP.offers.length) return;
+  const r = rateShop();
+  if (r.total === null) return;
+  $('rating').hidden = false;
+  $('rScore').textContent = r.total;
+  const verdict = r.total >= 80 ? 'Sehr stark' : r.total >= 65 ? 'Stark' : r.total >= 50 ? 'Solide'
+                : r.total >= 35 ? 'Schwach' : 'Sehr schwach';
+  const v = $('rVerdict');
+  v.textContent = verdict;
+  v.className = 'rd' + (r.total >= 65 ? ' up' : r.total < 35 ? ' down' : '');
+
+  const box = $('rList');
+  box.textContent = '';
+  for (const def of RATE) {
+    const p = r.parts[def.key];
+    const row = document.createElement('div'); row.className = 'rrow';
+    const l = document.createElement('span'); l.className = 'rl'; l.textContent = `${def.label} (${def.w} %)`;
+    const bar = document.createElement('div'); bar.className = 'rbar';
+    const fillEl = document.createElement('i');
+    fillEl.style.width = p.score === null ? '0%' : Math.round(p.score) + '%';
+    bar.append(fillEl);
+    const val = document.createElement('span'); val.className = 'rv' + (p.score === null ? ' mu' : '');
+    val.textContent = p.score === null ? '–' : Math.round(p.score);
+    const dt = document.createElement('span'); dt.className = 'rdt'; dt.textContent = p.detail;
+    row.append(l, bar, val, dt);
+    box.append(row);
+  }
+  const missing = RATE.filter(d => r.parts[d.key].score === null).map(d => d.label);
+  $('rNote').textContent = 'Eigene Rechnung, keine offizielle Wertung. Jeder Teil geht von 0 bis 100, die Gewichte stehen in Klammern.'
+    + (missing.length ? ` Noch nicht dabei: ${missing.join(', ')}, die übrigen Teile werden hochgerechnet.` : '');
+}
+
 /* ---------- Shop ---------- */
 let view = 'shop', tab = 'shop';
 try { const v = localStorage.getItem('view'); if (['shop', 'all', 'az'].includes(v)) view = v; } catch (e) {}
@@ -518,6 +640,7 @@ async function loadShop() {
   $('q').addEventListener('input', renderToday);
   $('maxp').addEventListener('input', renderToday);
   renderToday();
+  renderRating();
 }
 
 function renderToday() {
