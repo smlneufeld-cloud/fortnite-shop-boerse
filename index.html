@@ -696,10 +696,15 @@ async function loadShop() {
   const s = SHOP;
   // Maßgeblich ist die Neu-Liste aus update.js (über ID oder Item-Schlüssel zugeordnet).
   // Nur wenn sie leer ist, entscheidet das Datum "Zuletzt im Shop".
-  const addIds = new Set(), addTracks = new Set();
-  for (const a of s.added || []) { addIds.add(a.id); if (a.track) addTracks.add(a.track); }
+  // Erst über die ID zuordnen. Passt keine (Neu-Liste aus einem älteren Lauf mit anderen IDs),
+  // über Name + Preis zuordnen.
+  const addIds = new Set((s.added || []).map(a => a.id));
   for (const o of s.offers) if (addIds.has(o.id)) NEWIDS.add(o.id);
-  if (!NEWIDS.size) for (const o of s.offers) if (addTracks.has(o.track)) NEWIDS.add(o.id);   // alte Datenstände
+  if (!NEWIDS.size) {
+    const key = o => o.name.toLowerCase() + '|' + o.price;
+    const addKeys = new Set((s.added || []).map(key));
+    for (const o of s.offers) if (addKeys.has(key(o))) NEWIDS.add(o.id);
+  }
   if (!(s.added || []).length && s.compared) {
     for (const o of s.offers) if (!o.lastSeen || o.lastSeen < s.compared) NEWIDS.add(o.id);
   }
