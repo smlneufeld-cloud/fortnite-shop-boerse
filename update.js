@@ -30,12 +30,27 @@ function trackKey(e) {
 
 // Ein Angebot = gleiche Items zum gleichen Preis. So gilt ein Item, das mehrere Tage
 // unverändert im Shop bleibt, nicht jeden Tag als "neu".
+// Manche API-Antworten liefern pro Item eine Liste der früheren Shop-Tage (shopHistory).
+// Daraus lässt sich "zuletzt im Shop" auch für Items bestimmen, die wir noch nie gespeichert haben.
+function apiLastSeen(e, today) {
+  let best = null;
+  for (const i of allItems(e)) {
+    if (!Array.isArray(i.shopHistory)) continue;
+    for (const h of i.shopHistory) {
+      const d = String(h).slice(0, 10);
+      if (d < today && (!best || d > best)) best = d;
+    }
+  }
+  return best;
+}
+
 function toOffer(e) {
   const items = allItems(e);
   const first = items[0] || {};
   const name = e.bundle?.name || itemName(first) || e.devName || 'Unbekannt';
+  const render = e.newDisplayAsset?.renderImages || [];
   const image = e.bundle?.image
-    || e.newDisplayAsset?.renderImages?.[0]?.image
+    || (render.find(r => r.productTag === 'Product.BR') || render[0])?.image
     || itemImage(first)
     || null;
   const ids = items.map(i => i.id).filter(Boolean).sort().join('+');
@@ -46,7 +61,7 @@ function toOffer(e) {
   const layout = e.layout || {};
   const sub = Number((e.layoutId || '').split('.').pop());
   return {
-    id, track: trackKey(e), name, price, image, lastSeen: null,
+    id, track: trackKey(e), name, price, image, lastSeen: null, apiLast: apiLastSeen(e, new Date().toISOString().slice(0, 10)),
     section: (layout.name || '').trim() || 'Weitere Angebote',
     category: layout.category || null,
     rank: Number.isFinite(layout.rank) ? layout.rank : -1,
@@ -88,14 +103,16 @@ function toOffer(e) {
   for (const o of offers) {
     const rec = items[o.track];
     if (!rec) {
-      items[o.track] = { last: date, prev: null };
+      items[o.track] = { last: date, prev: o.apiLast || null };
+      o.lastSeen = o.apiLast || null;
     } else if (rec.last === date) {
-      o.lastSeen = rec.prev || null;
+      o.lastSeen = rec.prev || o.apiLast || null;
     } else {
       o.lastSeen = rec.last;
       items[o.track] = { last: date, prev: rec.last };
     }
   }
+  for (const o of offers) delete o.apiLast;
   fs.writeFileSync(SEEN, JSON.stringify({ since, items }));
 
   // 3) Vergleich mit dem Shop vom letzten gespeicherten Tag
@@ -118,4 +135,5 @@ function toOffer(e) {
   const withImg = offers.filter(o => o.image).length;
   console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote (' + withImg + ' mit Bild),',
     added.length, 'neu,', removed.length, 'raus');
+  console.log('Beispiele:', offers.slice(0, 4).map(o => o.name + (o.image ? '' : ' (ohne Bild)')).join(' | '));
 })();

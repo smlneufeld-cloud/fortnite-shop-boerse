@@ -149,9 +149,17 @@
 
   /* Shop-Bewertung */
   .rating { margin-top:16px; }
-  .rbody { display:grid; gap:14px 36px; padding:16px 18px 8px; grid-template-columns:minmax(0,1fr); align-items:center; }
+  .rbody { display:grid; gap:14px 36px; padding:16px 18px 14px; grid-template-columns:minmax(0,1fr); align-items:center; }
   @media (min-width:900px) { .rbody { grid-template-columns:auto minmax(0,1fr); } }
   .rscore .num small { font-size:.4em; color:var(--muted); margin-left:.25em; letter-spacing:.04em; }
+  .rsplit > summary { display:inline-flex; align-items:center; gap:10px; cursor:pointer; list-style:none;
+                      font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:4px 0; }
+  .rsplit > summary::-webkit-details-marker { display:none; }
+  .rsplit > summary:hover { color:var(--ink); }
+  .rsplit > summary::after { content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+                             transform:translateY(-2px) rotate(45deg); }
+  .rsplit[open] > summary::after { transform:translateY(1px) rotate(-135deg); }
+  .rsplit[open] > summary { color:var(--ink); margin-bottom:6px; }
   .rrow { display:grid; grid-template-columns:minmax(96px,170px) minmax(0,1fr) 44px; align-items:center; gap:2px 12px; padding:6px 0; }
   .rrow .rl { font:600 1rem/1.2 var(--fc); letter-spacing:.03em; }
   .rrow .rv { text-align:right; font:700 1.0625rem/1 var(--fc); font-variant-numeric:tabular-nums; }
@@ -159,7 +167,7 @@
   .rbar { height:8px; background:var(--line); position:relative; }
   .rbar i { position:absolute; left:0; top:0; bottom:0; background:var(--accent); }
   .rrow .rdt { grid-column:1 / -1; color:var(--muted); font-size:.8125rem; }
-  .rnote { color:var(--muted); font-size:.8125rem; margin:0; padding:4px 18px 14px; max-width:90ch; }
+  .rnote { color:var(--muted); font-size:.8125rem; margin:8px 0 10px; max-width:90ch; }
   .warn { border:1px solid var(--down); border-left-width:4px; background:var(--surface); padding:10px 14px; margin:0 0 16px; max-width:90ch; }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
 </style>
@@ -202,9 +210,12 @@
     <div class="bh"><h2>Shop-Bewertung heute</h2><div class="rd" id="rVerdict"></div></div>
     <div class="rbody">
       <div class="rscore"><div class="num"><span id="rScore">–</span><small>/ 100</small></div></div>
-      <div id="rList"></div>
+      <details class="rsplit">
+        <summary>So setzt sich die Bewertung zusammen</summary>
+        <div id="rList"></div>
+        <p class="rnote" id="rNote"></p>
+      </details>
     </div>
-    <p class="rnote" id="rNote"></p>
   </section>
 
   <div class="main">
@@ -490,42 +501,57 @@ function rateShop() {
   const offers = SHOP.offers, n = offers.length;
   const res = {};
 
-  // Umfang: Wo liegt der heutige Gesamtwert im Vergleich zu allen bisherigen Tagen?
+  // Umfang: Wie hoch ist der heutige Gesamtwert im Vergleich zu den bisherigen Tagen?
+  // Ab 7 früheren Tagen als Rang unter allen Tagen, davor als Abstand zum Durchschnitt
+  // (gleich = 50, +50 % = 100, -50 % = 0). Ohne früheren Tag gibt es nichts zu vergleichen.
   const total = offers.reduce((a, o) => a + o.price, 0);
   const past = HIST.filter(p => p.date !== SHOP.date);
-  if (past.length >= 3) {
+  if (past.length >= 7) {
     const share = past.filter(p => p.vbucks < total).length / past.length;
     res.umfang = { score: share * 100,
       detail: `Heutiger Gesamtwert liegt über ${Math.round(share * 100)} % der bisherigen ${past.length} Tage.` };
+  } else if (past.length >= 1) {
+    const avg = past.reduce((a, p) => a + p.vbucks, 0) / past.length;
+    const ratio = avg ? total / avg - 1 : 0;
+    res.umfang = { score: 50 + Math.max(-1, Math.min(1, ratio / 0.5)) * 50,
+      detail: `${ratio >= 0 ? '+' : '−'}${Math.abs(Math.round(ratio * 100))} % zum Durchschnitt der bisherigen ${past.length} ${past.length === 1 ? 'Tag' : 'Tage'}. Ab 7 Tagen zählt der Rang.` };
   } else {
-    res.umfang = { score: null, detail: 'Zu wenig Verlauf, braucht mindestens 3 frühere Tage.' };
+    res.umfang = { score: null, detail: 'Erster gespeicherter Tag, es gibt noch nichts zum Vergleichen.' };
   }
 
   // Frische: Anteil neuer Angebote. 30 % neu = volle Punktzahl.
   const fresh = offers.filter(isNew);
   const fShare = fresh.length / n;
   res.frische = { score: Math.min(fShare / 0.3, 1) * 100,
-    detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %).` };
+    detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %)${SHOP.compared ? '' : ', nach dem Shop-Banner'}.` };
 
   // Comebacks: Wie lange waren die neuen Items weg? 120 Tage Pause = volle Wertung,
-  // sechs solche Rückkehrer = volle Punktzahl.
-  const canTell = !!SHOP.compared;
-  if (canTell) {
-    let sum = 0, long = 0;
+  // sechs solche Rückkehrer = volle Punktzahl. Bekannt ist die Pause entweder aus dem Datenstand
+  // (lastSeen) oder, wenn ein Item seit Aufzeichnungsbeginn nie da war, aus der Länge der Aufzeichnung.
+  // Eine Aufzeichnung unter 14 Tagen sagt über "nie da" noch nichts aus.
+  const trackDays = SHOP.trackingSince ? Math.round((t(SHOP.date) - t(SHOP.trackingSince)) / DAY_MS) : 0;
+  if (!SHOP.compared) {
+    res.comeback = { score: null, detail: 'Startet nach dem zweiten gespeicherten Tag.' };
+  } else {
+    let sum = 0, long = 0, known = 0;
     for (const o of fresh) {
       let gap = null;
       if (o.lastSeen) gap = Math.round((t(SHOP.date) - t(o.lastSeen)) / DAY_MS);
-      else if (SHOP.trackingSince && SHOP.trackingSince < SHOP.date)
-        gap = Math.round((t(SHOP.date) - t(SHOP.trackingSince)) / DAY_MS);
+      else if (trackDays >= 14) gap = trackDays;
       if (gap === null) continue;
+      known++;
       sum += Math.min(gap / 120, 1);
       if (gap >= 60) long++;
     }
-    res.comeback = { score: Math.min(sum / 6, 1) * 100,
-      detail: long ? `${long} ${long === 1 ? 'Item war' : 'Items waren'} über 60 Tage nicht im Shop.`
-                   : 'Keine Rückkehrer nach längerer Pause.' };
-  } else {
-    res.comeback = { score: null, detail: 'Startet nach dem zweiten gespeicherten Tag.' };
+    if (fresh.length && !known) {
+      res.comeback = { score: null,
+        detail: `Sammelt noch Daten (seit ${trackDays} ${trackDays === 1 ? 'Tag' : 'Tagen'} dabei), ab 14 Tagen aussagekräftig.` };
+    } else {
+      res.comeback = { score: Math.min(sum / 6, 1) * 100,
+        detail: !fresh.length ? 'Keine neuen Items heute.'
+          : long ? `${long} ${long === 1 ? 'Item war' : 'Items waren'} über 60 Tage nicht im Shop.`
+          : 'Keine Rückkehrer nach längerer Pause.' };
+    }
   }
 
   // Preismix: Wie gleichmäßig sind die Preisstufen besetzt? (Entropie, 100 = alle Stufen gleich stark)
@@ -579,7 +605,13 @@ let view = 'shop', tab = 'shop';
 try { const v = localStorage.getItem('view'); if (['shop', 'all', 'az'].includes(v)) view = v; } catch (e) {}
 
 const isNew = o => NEWIDS.has(o.id) || (!SHOP.compared && o.banner === 'New');
-const isLeaving = o => !!o.until && o.until.slice(0, 10) === SHOP.date;
+// Der Shop wechselt um 00:00 UTC. "Läuft heute aus" = geht beim nächsten Reset nach dem Datenstand raus.
+// (Frühere Prüfung auf das Datum selbst traf nie zu: Das Ablaufdatum liegt beim Reset schon am Folgetag.)
+const isLeaving = o => {
+  if (!o.until) return false;
+  const end = Date.parse(o.until.length === 10 ? o.until + 'T23:59:59Z' : o.until);
+  return end > t(SHOP.date) && end <= t(SHOP.date) + DAY_MS;
+};
 
 // Alte Datenstände enthalten Namen wie "[VIRTUAL]1 x Hey Ya! for 500 MtxCurrency"
 function cleanName(n) {
