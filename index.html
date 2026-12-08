@@ -358,7 +358,7 @@ function vbImg(cls) {
 }
 document.querySelectorAll('img.vbl').forEach(vbPrepare);
 
-let HIST = [], SHOP = null, NEWIDS = new Set(), IN_BUNDLE = new Map(), metric = 'total', range = 0;
+let HIST = [], SHOP = null, NEWIDS = new Set(), EXTRA = new Set(), IN_BUNDLE = new Map(), metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
 function press(groupId, btn) {
@@ -698,14 +698,16 @@ async function loadShop() {
   // Nur wenn sie leer ist, entscheidet das Datum "Zuletzt im Shop".
   const addIds = new Set(), addTracks = new Set();
   for (const a of s.added || []) { addIds.add(a.id); if (a.track) addTracks.add(a.track); }
-  for (const o of s.offers) if (addIds.has(o.id) || addTracks.has(o.track)) NEWIDS.add(o.id);
+  for (const o of s.offers) if (addIds.has(o.id)) NEWIDS.add(o.id);
+  if (!NEWIDS.size) for (const o of s.offers) if (addTracks.has(o.track)) NEWIDS.add(o.id);   // alte Datenstände
   if (!(s.added || []).length && s.compared) {
     for (const o of s.offers) if (!o.lastSeen || o.lastSeen < s.compared) NEWIDS.add(o.id);
   }
   // Einzeln kaufbare Teile von Bundles: Jedes Einzelangebot, dessen Items alle in einem Bundle
   // stecken, bekommt einen Hinweis auf das Bundle. Ist das Bundle neu, erscheinen seine einzeln
-  // kaufbaren Teile ebenfalls unter "Neu", auch wenn sie schon vorher einzeln im Shop waren.
-  IN_BUNDLE = new Map();
+  // kaufbaren Teile ebenfalls unter "Neu". Waren sie schon vorher einzeln im Shop, zählen sie
+  // dabei nicht mit (EXTRA), damit die Neu-Zahl die echten neuen Angebote zeigt.
+  IN_BUNDLE = new Map(); EXTRA = new Set();
   const partsOf = o => { const [ids, bundle] = String(o.id).split('|'); return { ids: ids ? ids.split('+') : [], bundle: bundle || '' }; };
   const bundles = s.offers.map(o => ({ o, ...partsOf(o) })).filter(b => b.bundle && b.ids.length);
   for (const o of s.offers) {
@@ -715,7 +717,7 @@ async function loadShop() {
       if (!p.ids.every(id => b.ids.includes(id))) continue;
       if (!IN_BUNDLE.has(o.id)) IN_BUNDLE.set(o.id, []);
       IN_BUNDLE.get(o.id).push(b.o.name);
-      if (NEWIDS.has(b.o.id)) NEWIDS.add(o.id);
+      if (NEWIDS.has(b.o.id) && !NEWIDS.has(o.id)) EXTRA.add(o.id);
     }
   }
   if (s.vbuckIcon) {
@@ -759,12 +761,14 @@ function renderToday() {
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
   const tabList = tab === 'out' ? (SHOP.removed || [])
-    : tab === 'new' ? SHOP.offers.filter(isNew)
+    : tab === 'new' ? SHOP.offers.filter(o => isNew(o) || EXTRA.has(o.id))
     : tab === 'leaving' ? SHOP.offers.filter(isLeaving)
     : SHOP.offers;
   const list = tabList.filter(o =>
     (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || o.price <= max));
-  $('fcount').textContent = `${list.length} von ${tabList.length} Angeboten`;
+  const extra = tab === 'new' ? list.filter(o => EXTRA.has(o.id)).length : 0;
+  $('fcount').textContent = `${list.length} von ${tabList.length} Angeboten`
+    + (extra ? `, davon ${extra} Bundle-Teile, die schon vorher einzeln da waren` : '');
 
   // Vergleichszeile nur bei "Neu" und "Nicht mehr im Shop"
   const cmp = $('cmp');

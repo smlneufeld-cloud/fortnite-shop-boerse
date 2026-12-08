@@ -127,35 +127,39 @@ function toOffer(e) {
   if (i >= 0) history[i] = point; else history.push(point);
   fs.writeFileSync(HIST, JSON.stringify(history, null, 1));
 
-  // 2) "Zuletzt im Shop": last = letzter Tag im Shop, prev = letzter Tag davor.
-  //    Bis zum 08.12.2026 lief die Wiedererkennung über die offerId ("v2:/..."). Diese alten
-  //    Einträge werden mitgelesen, damit der Wechsel auf die Item-IDs nicht alles als "neu" zählt.
+  // 2) seen.json führt zwei Arten von Einträgen, jeweils { last: letzter Tag im Shop, prev: letzter Tag davor }:
+  //    - pro Angebot (offerId "v2:/...", bei Bundles zusätzlich "bundle:Name"): entscheidet, was NEU ist.
+  //      Ein Angebot ist neu, wenn es am letzten früheren Tag nicht im Shop war, so wie Epic es zählt.
+  //    - pro Item (z. B. "Character_..."): für "Zuletzt im Shop" und die Pause vor einem Comeback.
   //    Mehrere Läufe am selben Tag ergeben immer dasselbe Ergebnis.
   const seen = read(SEEN, {});
   const items = seen.items || {};
   const since = seen.since || date;
-  const before = {};   // pro Item: letzter Tag vor heute
   const latest = (...ds) => ds.filter(d => d && d < date).sort().pop() || null;
+  const recDays = r => r ? [r.last, r.prev] : [];
+  const itemBefore = {}, offerBefore = new Map();
   for (const o of offers) {
-    const cur = items[o.track];
-    const legacy = o.offerId && o.offerId !== o.track ? items[o.offerId] : null;
-    before[o.track] = latest(before[o.track], cur?.last, cur?.prev, legacy?.last, legacy?.prev, o.shopLast);
+    itemBefore[o.track] = latest(itemBefore[o.track], ...recDays(items[o.track]), o.shopLast);
+    const keys = [o.offerId, o.track.startsWith('bundle:') ? o.track : null].filter(Boolean);
+    offerBefore.set(o, latest(...keys.flatMap(k => recDays(items[k]))));
   }
   for (const o of offers) {
-    o.lastSeen = before[o.track];
-    items[o.track] = { last: date, prev: before[o.track] };
+    o.lastSeen = itemBefore[o.track];
+    o.offerSeen = offerBefore.get(o);
+    items[o.track] = { last: date, prev: itemBefore[o.track] };
+    if (o.offerId) items[o.offerId] = { last: date, prev: o.offerSeen };
   }
   fs.writeFileSync(SEEN, JSON.stringify({ since, items }));
 
   // 3) Vergleich mit dem letzten früheren Tag.
-  //    "Neu" = das Item war am letzten früheren Tag nicht im Shop (steht in seen.json). Das bleibt auch bei
+  //    "Neu" = das Angebot war am letzten früheren Tag nicht im Shop (steht in seen.json). Das bleibt auch bei
   //    mehreren Läufen am selben Tag richtig, selbst wenn der erste Lauf nach Mitternacht noch den alten
   //    Shop erwischt hat. "Raus" braucht den Shop des Vortags, den shop.json als "base" mitführt.
   const old = read(SHOP, {});
   const base = (old.date && old.date < date && Array.isArray(old.offers)) ? { date: old.date, offers: old.offers }
     : (old.base && old.base.date && old.base.date < date ? old.base : null);
   const prevDay = history.map(h => h.date).filter(d => d < date).pop() || null;
-  const added = prevDay ? offers.filter(o => !o.lastSeen || o.lastSeen < prevDay) : [];
+  const added = prevDay ? offers.filter(o => !o.offerSeen || o.offerSeen < prevDay) : [];
   if (added.length > offers.length * 0.5) console.warn('Achtung: ungewöhnlich viele neue Angebote (' + added.length + '). Datenbasis prüfen.');
   let removed = [];
   if (base) {
