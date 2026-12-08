@@ -670,6 +670,11 @@ async function loadShop() {
   for (const list of [SHOP.offers, SHOP.added || [], SHOP.removed || []]) for (const o of list) o.name = cleanName(o.name);
   const s = SHOP;
   NEWIDS = new Set((s.added || []).map(o => o.id));
+  // Ist die gespeicherte Neu-Liste leer (z. B. weil der erste Lauf des Tages noch den alten Shop sah),
+  // gilt ein Angebot als neu, wenn sein Item am Vergleichstag nicht im Shop war.
+  if (!NEWIDS.size && s.compared) {
+    for (const o of s.offers) if (!o.lastSeen || o.lastSeen < s.compared) NEWIDS.add(o.id);
+  }
   if (s.vbuckIcon) {
     VB_SRC = s.vbuckIcon;
     document.querySelectorAll('img.vbl').forEach(i => { delete i.dataset.fb; i.src = VB_SRC; });
