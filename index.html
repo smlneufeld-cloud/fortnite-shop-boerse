@@ -520,20 +520,20 @@ function draw() {
 }
 
 /* ---------- Shop-Bewertung (0-100) ----------
-   Eigene Rechnung aus vier Teilen, jeweils 0-100. Fehlt für einen Teil noch die Datenbasis,
-   zählt er nicht mit, die übrigen Gewichte werden hochgerechnet. */
+   Drei gleich gewichtete Teile, jeweils 0-100. Fehlt für einen Teil noch die Datenbasis,
+   zählt er nicht mit, die übrigen Teile werden hochgerechnet. */
 const RATE = [
-  { key:'umfang',   label:'Umfang',        w:30 },
-  { key:'frische',  label:'Frische',       w:25 },
-  { key:'comeback', label:'Comebacks',     w:25 },
-  { key:'preis',    label:'Preismix',      w:20 },
+  { key:'umfang',  label:'Umfang',      w:1 },
+  { key:'beliebt', label:'Beliebtheit', w:1 },
+  { key:'frische', label:'Neue Sachen', w:1 },
 ];
+const W_SUM = RATE.reduce((a, r) => a + r.w, 0);
 
 function rateShop() {
   const offers = SHOP.offers, n = offers.length;
   const res = {};
 
-  // Umfang: Wie hoch ist der heutige Gesamtwert im Vergleich zu den bisherigen Tagen?
+  // Umfang: Wie groß ist der Shop heute (Gesamtwert) im Vergleich zu den bisherigen Tagen?
   // Ab 7 früheren Tagen als Rang unter allen Tagen, davor als Abstand zum Durchschnitt
   // (gleich = 50, +50 % = 100, -50 % = 0). Ohne früheren Tag gibt es nichts zu vergleichen.
   const total = offers.reduce((a, o) => a + o.price, 0);
@@ -541,54 +541,44 @@ function rateShop() {
   if (past.length >= 7) {
     const share = past.filter(p => p.vbucks < total).length / past.length;
     res.umfang = { score: share * 100,
-      detail: `Heutiger Gesamtwert liegt über ${Math.round(share * 100)} % der bisherigen ${past.length} Tage.` };
+      detail: `${n} Angebote, ${fmt(total)} V-Bucks. Größer als an ${Math.round(share * 100)} % der bisherigen ${past.length} Tage.` };
   } else if (past.length >= 1) {
     const avg = past.reduce((a, p) => a + p.vbucks, 0) / past.length;
     const ratio = avg ? total / avg - 1 : 0;
     res.umfang = { score: 50 + Math.max(-1, Math.min(1, ratio / 0.5)) * 50,
-      detail: `${ratio >= 0 ? '+' : '−'}${Math.abs(Math.round(ratio * 100))} % zum Durchschnitt der bisherigen ${past.length} ${past.length === 1 ? 'Tag' : 'Tage'}. Ab 7 Tagen zählt der Rang.` };
+      detail: `${n} Angebote, ${fmt(total)} V-Bucks, ${ratio >= 0 ? '+' : '−'}${Math.abs(Math.round(ratio * 100))} % ${past.length === 1 ? 'zum Vortag' : `zum Durchschnitt der bisherigen ${past.length} Tage`}. Ab 7 Tagen zählt der Rang.` };
   } else {
     res.umfang = { score: null, detail: 'Erster gespeicherter Tag, es gibt noch nichts zum Vergleichen.' };
   }
 
-  // Frische: Anteil neuer Angebote. 30 % neu = volle Punktzahl.
+  // Beliebtheit der Skins: Für jedes Angebot mit Skin zählen je zur Hälfte
+  //  - Kollaboration / Icon-Serie (Marvel, Star Wars, Musiker, Streamer …) und
+  //  - wie lange der Skin vor diesem Auftritt weg war (ab 14 Tagen, 180 Tage = voll; ganz neu = halb).
+  // Ein Schnitt von 0,5 über alle Skin-Angebote ergibt 100 Punkte.
+  // Es gibt keine öffentlichen Kaufzahlen, das ist eine Schätzung.
+  const skins = offers.filter(o => o.outfit);
+  if (!offers.some(o => 'outfit' in o)) {
+    res.beliebt = { score: null, detail: 'Startet nach dem nächsten Lauf des Workflows.' };
+  } else if (!skins.length) {
+    res.beliebt = { score: 0, detail: 'Heute keine Skins im Shop.' };
+  } else {
+    let sum = 0, collab = 0, rare = 0, debut = 0;
+    for (const o of skins) {
+      let r = 0;
+      if (o.pause === null) { r = 0.5; debut++; }
+      else if (typeof o.pause === 'number') { r = o.pause < 14 ? 0 : Math.min(o.pause / 180, 1); if (o.pause >= 90) rare++; }
+      if (o.collab) collab++;
+      sum += 0.5 * (o.collab ? 1 : 0) + 0.5 * r;
+    }
+    res.beliebt = { score: Math.min(sum / skins.length / 0.5, 1) * 100,
+      detail: `${skins.length} Angebote mit Skins: ${collab} aus Kollaborationen oder Icon-Serie, ${rare} waren über 90 Tage weg, ${debut} zum ersten Mal im Shop.` };
+  }
+
+  // Neue Sachen: Anteil neuer Angebote. 30 % neu = volle Punktzahl.
   const fresh = offers.filter(isNew);
   const fShare = fresh.length / n;
   res.frische = { score: Math.min(fShare / 0.3, 1) * 100,
-    detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %)${SHOP.compared ? '' : ', nach dem Shop-Banner'}.` };
-
-  // Comebacks: Wie viele der neuen Angebote sind Rückkehrer älterer Items? Als Pause zählt die
-  // genaue Zeit seit dem letzten Shop-Tag (lastSeen, falls wir das Item schon aufgezeichnet haben),
-  // sonst das Alter des Items seit Erscheinen (rel, Schätzung). Unter 14 Tage = Neuerscheinung,
-  // sonst zählt min(Tage / 180, 1). Summe 25 = volle Punktzahl.
-  if (!SHOP.compared) {
-    res.comeback = { score: null, detail: 'Startet nach dem zweiten gespeicherten Tag.' };
-  } else {
-    let sum = 0, back = 0, known = 0;
-    for (const o of fresh) {
-      const from = o.lastSeen || o.rel;
-      if (!from) continue;
-      const gap = Math.round((t(SHOP.date) - t(from)) / DAY_MS);
-      known++;
-      if (gap >= 30) back++;
-      sum += gap < 14 ? 0 : Math.min(gap / 180, 1);
-    }
-    if (fresh.length && !known) {
-      res.comeback = { score: null, detail: 'Dem Datenstand fehlt das Erscheinungsdatum der Items. Der Workflow muss einmal neu laufen.' };
-    } else {
-      res.comeback = { score: Math.min(sum / 25, 1) * 100,
-        detail: !fresh.length ? 'Keine neuen Items heute.'
-          : `${back} von ${known} neuen Angeboten sind Rückkehrer älterer Items.` };
-    }
-  }
-
-  // Preismix: Wie gleichmäßig sind die Preisstufen besetzt? (Entropie, 100 = alle Stufen gleich stark)
-  const tiers = [0, 0, 0, 0];
-  for (const o of offers) { if (o.price <= 0) continue; tiers[o.price <= 500 ? 0 : o.price <= 1200 ? 1 : o.price <= 2000 ? 2 : 3]++; }
-  const tn = tiers.reduce((a, b) => a + b, 0) || 1;
-  const H = -tiers.reduce((a, c) => c ? a + (c / tn) * Math.log(c / tn) : a, 0);
-  res.preis = { score: H / Math.log(4) * 100,
-    detail: `Bis 500: ${tiers[0]}, bis 1.200: ${tiers[1]}, bis 2.000: ${tiers[2]}, darüber: ${tiers[3]} Angebote.` };
+    detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %)${SHOP.compared ? '' : ', nach dem Shop-Banner'}. Ab 30 % gibt es volle Punkte.` };
 
   let ws = 0, acc = 0;
   for (const r of RATE) { const p = res[r.key]; if (p.score !== null) { ws += r.w; acc += r.w * p.score; } }
@@ -616,7 +606,7 @@ function renderRating() {
   for (const def of RATE) {
     const p = r.parts[def.key];
     const row = document.createElement('div'); row.className = 'rrow';
-    const l = document.createElement('span'); l.className = 'rl'; l.textContent = `${def.label} (${def.w} %)`;
+    const l = document.createElement('span'); l.className = 'rl'; l.textContent = `${def.label} (${Math.round(def.w / W_SUM * 100)} %)`;
     const bar = document.createElement('div'); bar.className = 'rbar';
     const fillEl = document.createElement('i');
     fillEl.style.width = p.score === null ? '0%' : Math.round(p.score) + '%';
@@ -628,7 +618,7 @@ function renderRating() {
     box.append(row);
   }
   const missing = RATE.filter(d => r.parts[d.key].score === null).map(d => d.label);
-  $('rNote').textContent = 'Eigene Rechnung, keine offizielle Wertung. Jeder Teil geht von 0 bis 100, die Gewichte stehen in Klammern.'
+  $('rNote').textContent = 'Eigene Rechnung, keine offizielle Wertung. Jeder Teil geht von 0 bis 100 und zählt ein Drittel. Für die Beliebtheit gibt es keine öffentlichen Zahlen, sie wird aus Kollaborationen und der Zeit seit dem letzten Auftritt geschätzt.'
     + (missing.length ? ` Noch nicht dabei: ${missing.join(', ')}, die übrigen Teile werden hochgerechnet.` : '');
 }
 

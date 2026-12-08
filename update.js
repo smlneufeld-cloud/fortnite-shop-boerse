@@ -41,8 +41,30 @@ function releaseDate(e) {
   return best;
 }
 
+// Beliebtheit: Ist ein Skin aus einer Kollaboration / Icon-Serie, und wie lange war er vor
+// diesem Auftritt nicht im Shop? Die Shop-Historie kommt aus dem Feld "shopHistory" der API.
+const COLLAB = /icon|marvel|\bdc\b|star wars|gaming legends|lego/i;
+const TODAY = new Date().toISOString().slice(0, 10);
+// Tage zwischen dem vorigen Auftritt und dem jetzigen (mehrere Tage am Stück zählen als ein Auftritt).
+// null = vorher nie im Shop, undefined = keine Historie vorhanden.
+function pauseBefore(items) {
+  const ds = [...new Set(items.flatMap(i => Array.isArray(i.shopHistory) ? i.shopHistory : [])
+    .map(d => String(d).slice(0, 10)).filter(d => d <= TODAY))].sort();
+  if (!items.some(i => Array.isArray(i.shopHistory))) return undefined;
+  let cur = TODAY;
+  for (let k = ds.length - 1; k >= 0; k--) {
+    if (ds[k] === cur) continue;
+    const diff = Math.round((Date.parse(cur) - Date.parse(ds[k])) / 864e5);
+    if (diff <= 1) { cur = ds[k]; continue; }
+    return diff;
+  }
+  return null;
+}
+
 function toOffer(e) {
   const items = allItems(e);
+  const outfits = items.filter(i => i.type?.value === 'outfit');
+  const pause = pauseBefore(outfits.length ? outfits : items);
   const first = items[0] || {};
   const name = e.bundle?.name || itemName(first) || e.devName || 'Unbekannt';
   const render = e.newDisplayAsset?.renderImages || [];
@@ -67,6 +89,9 @@ function toOffer(e) {
     color: e.colors?.color1 ? '#' + e.colors.color1.slice(0, 6) : null,
     until: e.outDate || null,
     banner: e.banner?.value || null,
+    outfit: outfits.length > 0,
+    collab: items.some(i => COLLAB.test(i.series?.value || '')),
+    ...(pause !== undefined ? { pause } : {}),
   };
 }
 
@@ -82,7 +107,7 @@ function toOffer(e) {
   const vbucks = offers.reduce((sum, o) => sum + o.price, 0);
   if (!offers.length || !vbucks) throw new Error('Keine Shop-Daten erhalten');
 
-  const date = new Date().toISOString().slice(0, 10);
+  const date = TODAY;
   fs.mkdirSync('data', { recursive: true });
 
   // 1) Gesamtwert für den Graphen
