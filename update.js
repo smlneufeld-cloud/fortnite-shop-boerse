@@ -65,6 +65,10 @@ function toOffer(e) {
   const items = allItems(e);
   const outfits = items.filter(i => i.type?.value === 'outfit');
   const pause = pauseBefore(outfits.length ? outfits : items);
+  // Letzter Shop-Tag vor heute laut API (unabhängig von unseren eigenen Schlüsseln).
+  // Nur für Einzelangebote: Bei Bundles könnten die Items einzeln im Shop gewesen sein.
+  const shopLast = e.bundle ? null : items.flatMap(i => Array.isArray(i.shopHistory) ? i.shopHistory : [])
+    .map(d => String(d).slice(0, 10)).filter(d => d < TODAY).sort().pop() || null;
   const first = items[0] || {};
   const name = e.bundle?.name || itemName(first) || e.devName || 'Unbekannt';
   const render = e.newDisplayAsset?.renderImages || [];
@@ -91,6 +95,7 @@ function toOffer(e) {
     banner: e.banner?.value || null,
     outfit: outfits.length > 0,
     collab: items.some(i => COLLAB.test(i.series?.value || '')),
+    shopLast,
     ...(pause !== undefined ? { pause } : {}),
   };
 }
@@ -129,7 +134,7 @@ function toOffer(e) {
   for (const o of offers) {
     const cur = items[o.track];
     const legacy = o.offerId && o.offerId !== o.track ? items[o.offerId] : null;
-    before[o.track] = latest(before[o.track], cur?.last, cur?.prev, legacy?.last, legacy?.prev);
+    before[o.track] = latest(before[o.track], cur?.last, cur?.prev, legacy?.last, legacy?.prev, o.shopLast);
   }
   for (const o of offers) {
     o.lastSeen = before[o.track];
@@ -146,6 +151,7 @@ function toOffer(e) {
     : (old.base && old.base.date && old.base.date < date ? old.base : null);
   const prevDay = history.map(h => h.date).filter(d => d < date).pop() || null;
   const added = prevDay ? offers.filter(o => !o.lastSeen || o.lastSeen < prevDay) : [];
+  if (added.length > offers.length * 0.5) console.warn('Achtung: ungewöhnlich viele neue Angebote (' + added.length + '). Datenbasis prüfen.');
   let removed = [];
   if (base) {
     const now = new Set(offers.map(o => o.track));

@@ -662,9 +662,12 @@ async function loadShop() {
   // Neu-Liste nur übernehmen, soweit sie zu den heutigen Angeboten passt (alte Datenstände
   // haben andere IDs). Passt nichts, gilt ein Angebot als neu, wenn sein Item am Vergleichstag
   // nicht im Shop war.
-  const todayIds = new Set(s.offers.map(o => o.id));
-  NEWIDS = new Set((s.added || []).map(o => o.id).filter(id => todayIds.has(id)));
-  if (!NEWIDS.size && s.compared) {
+  // Maßgeblich ist die Neu-Liste aus update.js (über ID oder Item-Schlüssel zugeordnet).
+  // Nur wenn sie leer ist, entscheidet das Datum "Zuletzt im Shop".
+  const addIds = new Set(), addTracks = new Set();
+  for (const a of s.added || []) { addIds.add(a.id); if (a.track) addTracks.add(a.track); }
+  for (const o of s.offers) if (addIds.has(o.id) || addTracks.has(o.track)) NEWIDS.add(o.id);
+  if (!(s.added || []).length && s.compared) {
     for (const o of s.offers) if (!o.lastSeen || o.lastSeen < s.compared) NEWIDS.add(o.id);
   }
   if (s.vbuckIcon) {
