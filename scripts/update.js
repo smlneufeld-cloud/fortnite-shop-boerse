@@ -161,7 +161,8 @@ const ggScore = g => g.total ? Math.round(g.sum / (g.total * 4) * 1000) / 10 : n
 const ggInfo = g => ({ score: ggScore(g), votes: g.total, counts: g.counts, ggId: g.ggId });
 
 (async () => {
-  const res = await fetch('https://fortnite-api.com/v2/shop');
+  // responseFlags=4: liefert die Shop-Historie (shopHistory) der Items mit, ohne die gibt es keine Comebacks
+  const res = await fetch('https://fortnite-api.com/v2/shop?responseFlags=4');
   if (!res.ok) throw new Error('API-Fehler: ' + res.status);
   const { data } = await res.json();
 
