@@ -336,7 +336,7 @@ function vbImg(cls) {
 }
 document.querySelectorAll('img.vbl').forEach(vbPrepare);
 
-let HIST = [], SHOP = null, NEWIDS = new Set(), metric = 'total', range = 0;
+let HIST = [], SHOP = null, NEWIDS = new Set(), IN_BUNDLE = new Map(), metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
 function press(groupId, btn) {
@@ -659,9 +659,6 @@ async function loadShop() {
   if (!SHOP.offers) return;
   for (const list of [SHOP.offers, SHOP.added || [], SHOP.removed || []]) for (const o of list) o.name = cleanName(o.name);
   const s = SHOP;
-  // Neu-Liste nur übernehmen, soweit sie zu den heutigen Angeboten passt (alte Datenstände
-  // haben andere IDs). Passt nichts, gilt ein Angebot als neu, wenn sein Item am Vergleichstag
-  // nicht im Shop war.
   // Maßgeblich ist die Neu-Liste aus update.js (über ID oder Item-Schlüssel zugeordnet).
   // Nur wenn sie leer ist, entscheidet das Datum "Zuletzt im Shop".
   const addIds = new Set(), addTracks = new Set();
@@ -669,6 +666,22 @@ async function loadShop() {
   for (const o of s.offers) if (addIds.has(o.id) || addTracks.has(o.track)) NEWIDS.add(o.id);
   if (!(s.added || []).length && s.compared) {
     for (const o of s.offers) if (!o.lastSeen || o.lastSeen < s.compared) NEWIDS.add(o.id);
+  }
+  // Einzeln kaufbare Teile von Bundles: Jedes Einzelangebot, dessen Items alle in einem Bundle
+  // stecken, bekommt einen Hinweis auf das Bundle. Ist das Bundle neu, erscheinen seine einzeln
+  // kaufbaren Teile ebenfalls unter "Neu", auch wenn sie schon vorher einzeln im Shop waren.
+  IN_BUNDLE = new Map();
+  const partsOf = o => { const [ids, bundle] = String(o.id).split('|'); return { ids: ids ? ids.split('+') : [], bundle: bundle || '' }; };
+  const bundles = s.offers.map(o => ({ o, ...partsOf(o) })).filter(b => b.bundle && b.ids.length);
+  for (const o of s.offers) {
+    const p = partsOf(o);
+    if (p.bundle || !p.ids.length) continue;
+    for (const b of bundles) {
+      if (!p.ids.every(id => b.ids.includes(id))) continue;
+      if (!IN_BUNDLE.has(o.id)) IN_BUNDLE.set(o.id, []);
+      IN_BUNDLE.get(o.id).push(b.o.name);
+      if (NEWIDS.has(b.o.id)) NEWIDS.add(o.id);
+    }
   }
   if (s.vbuckIcon) {
     VB_SRC = s.vbuckIcon;
@@ -835,6 +848,13 @@ function fill(el, list, emptyText, kind) {
     }
     card.append(art, meta);
 
+    const inB = kind !== 'out' && IN_BUNDLE.get(o.id);
+    if (inB) {
+      const z = document.createElement('div'); z.className = 's';
+      z.textContent = `Auch im ${inB[0]}${inB.length > 1 ? ` (+${inB.length - 1})` : ''}`;
+      z.title = 'Einzeln kaufbar und Teil von: ' + inB.join(', ');
+      card.append(z);
+    }
     const info = seenInfo(o, kind);
     if (info) {
       const z = document.createElement('div'); z.className = 's'; z.textContent = info.text; z.title = info.title;
