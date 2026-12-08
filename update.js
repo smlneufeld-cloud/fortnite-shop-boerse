@@ -126,6 +126,9 @@ async function loadGG() {
       const votes = new RegExp(`data-total=${q}(\\d+)${q} data-sum=${q}(\\d+)${q}`).exec(p);
       const id = new RegExp(`data-id=${q}(\\d+)${q}`).exec(p);
       const ts = new RegExp(`data-ts=${q}(\\d+)${q}`).exec(p);
+      // Stimmen je Emoji, so wie fortnite.gg sie anzeigt (z. B. "1.8K"); 4 = 🔥 … 0 = 💩
+      const counts = {};
+      for (const m of p.matchAll(new RegExp(`data-vote=${q}(\\d)${q}>[^<]*<div class=${q}vote-count${q}>([^<]*)<`, 'g'))) counts[m[1]] = m[2].trim();
       list.push({
         ggId: id ? id[1] : null,
         name: decode(name[1].trim()),
@@ -134,6 +137,7 @@ async function loadGG() {
         total: votes ? Number(votes[1]) : 0,
         sum: votes ? Number(votes[2]) : 0,
         until: ts ? new Date(Number(ts[1]) * 1000).toISOString() : null,
+        counts,
       });
     }
     if (!list.length) { console.warn('fortnite.gg: keine Items gefunden (Seite blockiert oder geändert).'); return null; }
@@ -145,6 +149,7 @@ async function loadGG() {
 }
 // Bewertung 0-100: Durchschnitt der Stimmen (0 = 💩 … 4 = 🔥), so wie der Balken auf fortnite.gg
 const ggScore = g => g.total ? Math.round(g.sum / (g.total * 4) * 1000) / 10 : null;
+const ggInfo = g => ({ score: ggScore(g), votes: g.total, counts: g.counts, ggId: g.ggId });
 
 (async () => {
   const res = await fetch('https://fortnite-api.com/v2/shop');
@@ -230,12 +235,12 @@ const ggScore = g => g.total ? Math.round(g.sum / (g.total * 4) * 1000) / 10 : n
     for (const o of offers) {
       const k = norm(o.name) + '|' + o.price;
       const g = byKey.has(k) ? byKey.get(k) : byName.get(norm(o.name));
-      if (g && g.total) { o.gg = { score: ggScore(g), votes: g.total }; hit++; }
+      if (g && g.total) { o.gg = ggInfo(g); hit++; }
     }
     money = gg.filter(g => g.vbucks === null && g.priceText).map(g => ({
       id: 'gg:' + g.ggId, track: 'gg:' + g.ggId, name: g.name, price: 0, money: g.priceText,
       image: null, section: 'Echtgeld-Angebote', category: null, rank: -2, sub: 0, prio: 0,
-      color: null, until: g.until, banner: null, gg: g.total ? { score: ggScore(g), votes: g.total } : null,
+      color: null, until: g.until, banner: null, gg: g.total ? ggInfo(g) : null,
     }));
     console.log('fortnite.gg:', gg.length, 'Items gelesen,', hit, 'Angebote mit Bewertung,', money.length, 'Echtgeld-Angebote');
   } else if (old.date === date) {

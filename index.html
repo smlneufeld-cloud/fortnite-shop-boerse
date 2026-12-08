@@ -215,6 +215,28 @@
   .rtools button:hover { border-color:var(--ink); }
   #rCount { color:var(--muted); font-size:.8125rem; }
   .note a { color:inherit; }
+  /* Detailfenster pro Item, Bewertung wie auf fortnite.gg */
+  .card { cursor:pointer; }
+  .card:hover { border-color:var(--muted); }
+  .itemDlg { width:min(560px, calc(100vw - 32px)); }
+  .idTop { display:flex; gap:18px; align-items:flex-start; margin-bottom:18px; }
+  .idArt { flex:0 0 150px; }
+  .idArt img, .idArt .ph { width:150px; aspect-ratio:5/6; object-fit:cover; display:block; background:var(--ph); border-radius:2px; }
+  .idHead { min-width:0; }
+  .idHead h2 { margin:2px 0 8px; font:700 1.6rem/1.05 var(--fc); letter-spacing:.04em; text-transform:uppercase; overflow-wrap:anywhere; }
+  .idPrice { display:flex; align-items:center; gap:6px; font:700 1.4rem/1 var(--fc); margin-bottom:8px; }
+  .idPrice .vbl { width:20px; height:20px; }
+  .idHead .sm { line-height:1.5; }
+  .idVote { border-top:1px solid var(--line); padding-top:14px; margin-bottom:18px; }
+  .vbar { display:flex; height:10px; border-radius:5px; overflow:hidden; background:#5b3a29; margin:8px 0 12px; }
+  .vbar i { display:block; background:linear-gradient(90deg,#ff8a00,#ffc400); }
+  .vopts { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .vopt { text-align:center; border:1px solid var(--line); border-radius:2px; padding:8px 4px 6px; }
+  .vopt span { display:block; font-size:1.5rem; line-height:1.1; }
+  .vopt b { display:block; font:700 1.0625rem/1.3 var(--fc); font-variant-numeric:tabular-nums; }
+  .vsum { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px; font:600 1rem/1.3 var(--fc); }
+  .vsum .big { font:700 1.6rem/1 var(--fc); }
+  #idLink { color:var(--accent); font-size:.875rem; margin-right:auto; align-self:center; }
   .gg { color:var(--muted); font:600 .8125rem/1.2 var(--fc); white-space:nowrap; }
   .money { font:600 1.0625rem/1.2 var(--fc); }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
@@ -336,6 +358,25 @@
   Spieler-Bewertungen (🔥 … 💩) und Echtgeld-Angebote stammen von <a href="https://fortnite.gg/shop" target="_blank" rel="noopener">fortnite.gg</a>.
   Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
 </div>
+
+<dialog id="itemDlg" class="dlg itemDlg" aria-labelledby="idName">
+  <form method="dialog">
+    <div class="idTop">
+      <div class="idArt"><img id="idImg" alt="" referrerpolicy="no-referrer"><div class="ph" id="idPh"></div></div>
+      <div class="idHead">
+        <div class="lbl" id="idSection"></div>
+        <h2 id="idName"></h2>
+        <div class="idPrice" id="idPrice"></div>
+        <div class="sm" id="idMeta"></div>
+      </div>
+    </div>
+    <div class="idVote" id="idVote"></div>
+    <div class="dlgBtns">
+      <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg ansehen ↗</a>
+      <button value="close" class="pri">Schließen</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="rateDlg" class="dlg" aria-labelledby="rateTitle">
   <form method="dialog">
@@ -764,6 +805,68 @@ $('rFile').addEventListener('change', async () => {
   } catch (e) { $('rCount').textContent = 'Datei konnte nicht gelesen werden'; }
 });
 
+/* ---------- Detailfenster ---------- */
+const VOTES = [['4', '🔥'], ['3', '😍'], ['2', '😐'], ['1', '🤮'], ['0', '💩']];
+function openItem(o, kind) {
+  const d = $('itemDlg');
+  $('idSection').textContent = o.section || '';
+  $('idName').textContent = o.name;
+  const img = $('idImg');
+  img.hidden = !o.image; $('idPh').hidden = !!o.image;
+  if (o.image) { img.src = o.image; img.alt = o.name; img.onerror = () => { img.hidden = true; $('idPh').hidden = false; }; }
+  const pr = $('idPrice'); pr.textContent = '';
+  if (o.money) pr.textContent = o.money === '$0' ? 'Echtgeld' : o.money;
+  else pr.append(vbImg(), document.createTextNode(fmt(o.price)));
+
+  const meta = [];
+  if (o.banner && !/^new$/i.test(o.banner)) meta.push(o.banner);
+  if (kind !== 'out') { const left = leftText(o.until); if (left) meta.push('Noch ' + left + ' im Shop'); }
+  if (isNew(o)) meta.push('Neu im Shop');
+  if (o.lastSeen) meta.push('Zuletzt im Shop: ' + day(o.lastSeen));
+  else if (o.pause === null) meta.push('Zum ersten Mal im Shop');
+  if (o.collab) meta.push('Kollaboration / Icon-Serie');
+  const inB = IN_BUNDLE.get(o.id);
+  if (inB) meta.push('Auch im ' + inB.join(', '));
+  const own = RATINGS[o.track];
+  if (typeof own === 'number') meta.push('Eigener Wert: ' + fmtPct(own));
+  $('idMeta').innerHTML = '';
+  meta.forEach((m, i) => { if (i) $('idMeta').append(document.createElement('br')); $('idMeta').append(document.createTextNode(m)); });
+
+  const v = $('idVote'); v.textContent = '';
+  const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Bewertung der Spieler auf fortnite.gg';
+  v.append(h);
+  if (o.gg && o.gg.votes) {
+    const bar = document.createElement('div'); bar.className = 'vbar';
+    const fire = document.createElement('i'); fire.style.width = o.gg.score + '%'; bar.append(fire);
+    v.append(bar);
+    if (o.gg.counts && Object.keys(o.gg.counts).length) {
+      const grid = document.createElement('div'); grid.className = 'vopts';
+      for (const [k, emo] of VOTES) {
+        const c = document.createElement('div'); c.className = 'vopt';
+        const e = document.createElement('span'); e.textContent = emo;
+        const b = document.createElement('b'); b.textContent = o.gg.counts[k] ?? '–';
+        c.append(e, b); grid.append(c);
+      }
+      v.append(grid);
+    }
+    const sum = document.createElement('div'); sum.className = 'vsum';
+    const sc = document.createElement('span'); sc.innerHTML = '<span class="big"></span> / 100';
+    sc.firstChild.textContent = fmtPct(o.gg.score);
+    const vt = document.createElement('span'); vt.textContent = fmt(o.gg.votes) + ' Stimmen';
+    sum.append(sc, vt); v.append(sum);
+  } else {
+    const p = document.createElement('p'); p.className = 'sm';
+    p.textContent = SHOP && SHOP.ggSource ? 'Für dieses Angebot gibt es auf fortnite.gg keine Bewertung.' : 'Noch keine Daten von fortnite.gg. Sie kommen mit dem nächsten Lauf des Workflows.';
+    v.append(p);
+  }
+  const link = $('idLink');
+  link.href = o.gg && o.gg.ggId ? 'https://fortnite.gg/cosmetics?id=' + o.gg.ggId
+    : 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + o.name);
+  d.returnValue = '';
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+}
+$('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
+
 /* ---------- Shop ---------- */
 let view = 'shop', tab = 'shop';
 try { const v = localStorage.getItem('view'); if (['shop', 'all', 'az'].includes(v)) view = v; } catch (e) {}
@@ -971,7 +1074,10 @@ function fill(el, list, emptyText, kind) {
   for (const o of list) {
     const card = document.createElement('div');
     card.className = 'card' + (kind === 'out' ? ' out' : kind === 'new' ? ' new' : '');
-    card.title = o.name;
+    card.title = o.name + ' – Details und Bewertung anzeigen';
+    card.tabIndex = 0;
+    card.addEventListener('click', () => openItem(o, kind));
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openItem(o, kind); } });
 
     const art = document.createElement('div'); art.className = 'art';
     const ph = () => { const d = document.createElement('div'); d.className = 'ph'; return d; };
