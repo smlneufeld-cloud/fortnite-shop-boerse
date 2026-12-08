@@ -11,9 +11,19 @@ const read = (file, fallback) => {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; }
 };
 
+// Ein Shop-Angebot enthält je nach Art Kosmetik-Items (brItems), Musik (tracks),
+// Instrumente, Autos oder Lego-Sets. Alles einsammeln.
+function allItems(e) {
+  return [e.brItems, e.tracks, e.instruments, e.cars, e.legoKits, e.items]
+    .filter(Array.isArray).flat();
+}
+const itemName = i => i.name || i.title || null;
+const itemImage = i => i.images?.icon || i.images?.smallIcon || i.images?.featured
+  || i.images?.large || i.images?.small || i.albumArt || null;
+
 // Schlüssel, unter dem wir ein Item über die Tage wiedererkennen (unabhängig vom Preis)
 function trackKey(e) {
-  const first = (e.items || [])[0] || {};
+  const first = allItems(e)[0] || {};
   if (e.bundle?.name) return 'bundle:' + e.bundle.name;
   return first.id || e.offerId || e.devName || 'unknown';
 }
@@ -21,15 +31,32 @@ function trackKey(e) {
 // Ein Angebot = gleiche Items zum gleichen Preis. So gilt ein Item, das mehrere Tage
 // unverändert im Shop bleibt, nicht jeden Tag als "neu".
 function toOffer(e) {
-  const items = e.items || [];
+  const items = allItems(e);
   const first = items[0] || {};
-  const name = e.bundle?.name || first.name || e.devName || 'Unbekannt';
-  const image = e.bundle?.image || first.images?.icon || first.images?.smallIcon
-    || first.images?.featured || e.newDisplayAsset?.renderImages?.[0]?.image || null;
-  const ids = items.map(i => i.id).sort().join('+');
+  const name = e.bundle?.name || itemName(first) || e.devName || 'Unbekannt';
+  const render = e.newDisplayAsset?.renderImages || [];
+  const image = e.bundle?.image
+    || (render.find(r => r.productTag === 'Product.BR') || render[0])?.image
+    || itemImage(first)
+    || null;
+  const ids = items.map(i => i.id).filter(Boolean).sort().join('+');
   const price = e.finalPrice || 0;
   const id = `${ids || e.offerId || name}|${e.bundle?.name || ''}|${price}`;
-  return { id, track: trackKey(e), name, price, image, lastSeen: null };
+  // Position im Shop: Bereiche nach layout.rank (höher = weiter oben), darin nach
+  // sortPriority (näher an 0 = weiter vorne). Angebote ohne Bereich kommen ans Ende.
+  const layout = e.layout || {};
+  const sub = Number((e.layoutId || '').split('.').pop());
+  return {
+    id, track: trackKey(e), name, price, image, lastSeen: null,
+    section: (layout.name || '').trim() || 'Weitere Angebote',
+    category: layout.category || null,
+    rank: Number.isFinite(layout.rank) ? layout.rank : -1,
+    sub: Number.isFinite(sub) ? sub : 0,
+    prio: e.sortPriority || 0,
+    color: e.colors?.color1 ? '#' + e.colors.color1.slice(0, 6) : null,
+    until: e.outDate || null,
+    banner: e.banner?.value || null,
+  };
 }
 
 (async () => {
@@ -38,6 +65,9 @@ function toOffer(e) {
   const { data } = await res.json();
 
   const offers = (data.entries || []).map(toOffer);
+  // in Shop-Reihenfolge bringen
+  offers.sort((a, b) => b.rank - a.rank || b.prio - a.prio || b.sub - a.sub
+    || a.name.localeCompare(b.name));
   const vbucks = offers.reduce((sum, o) => sum + o.price, 0);
   if (!offers.length || !vbucks) throw new Error('Keine Shop-Daten erhalten');
 
@@ -83,8 +113,11 @@ function toOffer(e) {
     removed = old.removed || [];
     compared = old.compared || null;
   }
-  fs.writeFileSync(SHOP, JSON.stringify({ date, compared, trackingSince: since, offers, added, removed }));
+  fs.writeFileSync(SHOP, JSON.stringify({ date, compared, trackingSince: since,
+    vbuckIcon: data.vbuckIcon || null, offers, added, removed }));
 
-  console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote,',
+  const withImg = offers.filter(o => o.image).length;
+  console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote (' + withImg + ' mit Bild),',
     added.length, 'neu,', removed.length, 'raus');
+  console.log('Beispiele:', offers.slice(0, 4).map(o => o.name + (o.image ? '' : ' (ohne Bild)')).join(' | '));
 })();
