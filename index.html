@@ -46,9 +46,6 @@
   .brand b::before { content:""; display:inline-block; width:11px; height:11px; background:var(--accent); margin-right:11px; }
   .brand span { color:var(--muted); font-size:.875rem; }
   .topr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 30px; }
-  .clock { display:flex; align-items:baseline; gap:10px; }
-  .clock .lbl { margin:0; }
-  .clock b { font:700 1.625rem/1 var(--fc); letter-spacing:.04em; font-variant-numeric:tabular-nums; }
 
   /* Reiter statt Schalter */
   .tabs { display:flex; flex-wrap:wrap; gap:4px 20px; }
@@ -147,19 +144,43 @@
 
   #listSeg { margin:0 0 14px; }
 
-  /* Shop-Bewertung */
+  /* Timer im Kennzahlenband */
+  .strip .first { display:flex; flex-wrap:wrap; align-items:stretch; justify-content:space-between; gap:14px 24px; }
+  .clock { flex:1 1 230px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+           padding:10px 16px; border:1px solid var(--line); transition:border-color .3s, background-color .3s; }
+  .clock .lbl { margin:0 0 8px; }
+  .clock b { display:block; font:700 clamp(2.4rem,4vw,3.7rem)/1 var(--fc); letter-spacing:.04em; font-variant-numeric:tabular-nums; }
+  /* jede volle Stunde einmal kurz rot */
+  .clock.flash { animation:resetFlash 1.8s ease-out; }
+  @keyframes resetFlash {
+    0%, 35% { background:color-mix(in srgb, var(--down) 28%, transparent); border-color:var(--down); color:var(--down); }
+    100%    { background:transparent; border-color:var(--line); color:inherit; }
+  }
+  /* letzte Stunde: dauerhaft komplett rot */
+  .clock.urgent { background:color-mix(in srgb, var(--down) 16%, transparent); border-color:var(--down); color:var(--down); }
+  .clock.urgent .lbl { color:var(--down); }
+
+  /* Bewertung: Halbkreis im Band, Aufteilung klappt darunter auf */
+  .gauge { position:relative; width:min(100%,250px); margin:4px auto 0; }
+  .gauge svg { display:block; width:100%; height:auto; overflow:visible; }
+  .gauge path { fill:none; stroke-width:11; }
+  .gauge .gt { stroke:var(--line); }
+  .gauge .gf { stroke:var(--muted); transition:stroke-dasharray .9s cubic-bezier(.2,.7,.2,1), stroke .3s; }
+  .gauge .gf.up { stroke:var(--up); } .gauge .gf.down { stroke:var(--down); } .gauge .gf.mid { stroke:var(--accent); }
+  .gnum { position:absolute; left:0; right:0; bottom:0; text-align:center; font:700 clamp(2rem,3vw,2.8rem)/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .gnum small { font-size:.4em; color:var(--muted); margin-left:.25em; letter-spacing:.04em; }
+  .gcell .rd { text-align:center; margin-top:8px; }
+
   .rating { margin-top:16px; }
-  .rbody { display:grid; gap:14px 36px; padding:16px 18px 14px; grid-template-columns:minmax(0,1fr); align-items:center; }
-  @media (min-width:900px) { .rbody { grid-template-columns:auto minmax(0,1fr); } }
-  .rscore .num small { font-size:.4em; color:var(--muted); margin-left:.25em; letter-spacing:.04em; }
-  .rsplit > summary { display:inline-flex; align-items:center; gap:10px; cursor:pointer; list-style:none;
-                      font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:4px 0; }
-  .rsplit > summary::-webkit-details-marker { display:none; }
-  .rsplit > summary:hover { color:var(--ink); }
-  .rsplit > summary::after { content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+  .rating > summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; list-style:none;
+                      padding:12px 18px; font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .rating > summary::-webkit-details-marker { display:none; }
+  .rating > summary:hover { color:var(--ink); }
+  .rating > summary::after { content:""; flex:none; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
                              transform:translateY(-2px) rotate(45deg); }
-  .rsplit[open] > summary::after { transform:translateY(1px) rotate(-135deg); }
-  .rsplit[open] > summary { color:var(--ink); margin-bottom:6px; }
+  .rating[open] > summary { color:var(--ink); border-bottom:1px solid var(--line); }
+  .rating[open] > summary::after { transform:translateY(1px) rotate(-135deg); }
+  .rbody { padding:10px 18px 6px; }
   .rrow { display:grid; grid-template-columns:minmax(96px,170px) minmax(0,1fr) 44px; align-items:center; gap:2px 12px; padding:6px 0; }
   .rrow .rl { font:600 1rem/1.2 var(--fc); letter-spacing:.03em; }
   .rrow .rv { text-align:right; font:700 1.0625rem/1 var(--fc); font-variant-numeric:tabular-nums; }
@@ -177,9 +198,6 @@
   <header class="top">
     <div class="brand"><b>Shop Tracker</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
     <div class="topr">
-      <div class="clock" title="Der Shop wechselt täglich um 00:00 UTC">
-        <span class="lbl">Nächster Reset</span><b id="reset">–</b>
-      </div>
       <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
         <button data-th="light" aria-pressed="false">Hell</button>
         <button data-th="dark" aria-pressed="false">Dunkel</button>
@@ -189,34 +207,41 @@
 
   <section class="strip" aria-label="Kennzahlen">
     <div class="first">
-      <div class="lbl">Gesamtwert heute</div>
-      <div class="num"><span id="v">–</span><img class="vbl" alt="V-Bucks"></div>
-      <div id="delta" class="chg">lädt …</div>
-      <div class="sm" id="euro"></div>
-    </div>
-    <div>
-      <div class="lbl">Ø pro Angebot</div>
-      <div class="num2"><span id="avgV">–</span><img class="vbl" alt="V-Bucks"></div>
-      <div class="sm" id="avgE"></div>
+      <div>
+        <div class="lbl">Gesamtwert heute</div>
+        <div class="num"><span id="v">–</span><img class="vbl" alt="V-Bucks"></div>
+        <div id="delta" class="chg">lädt …</div>
+        <div class="sm" id="euro"></div>
+      </div>
+      <div class="clock" id="clock" title="Der Shop wechselt täglich um 00:00 UTC">
+        <span class="lbl">Nächster Reset</span><b id="reset">–</b>
+      </div>
     </div>
     <div>
       <div class="lbl">Angebote</div>
       <div class="num2" id="cnt">–</div>
       <div class="sm" id="asOf"></div>
     </div>
-  </section>
-
-  <section class="box rating" id="rating" aria-label="Shop-Bewertung" hidden>
-    <div class="bh"><h2>Shop-Bewertung heute</h2><div class="rd" id="rVerdict"></div></div>
-    <div class="rbody">
-      <div class="rscore"><div class="num"><span id="rScore">–</span><small>/ 100</small></div></div>
-      <details class="rsplit">
-        <summary>So setzt sich die Bewertung zusammen</summary>
-        <div id="rList"></div>
-        <p class="rnote" id="rNote"></p>
-      </details>
+    <div class="gcell">
+      <div class="lbl">Shop-Bewertung heute</div>
+      <div class="gauge" role="img" id="gauge" aria-label="Shop-Bewertung">
+        <svg viewBox="0 0 120 66" aria-hidden="true">
+          <path class="gt" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"/>
+          <path class="gf" id="gFill" d="M10 60 A50 50 0 0 1 110 60" pathLength="100" stroke-dasharray="0 100"/>
+        </svg>
+        <div class="gnum"><span id="rScore">–</span><small>/ 100</small></div>
+      </div>
+      <div class="rd" id="rVerdict"></div>
     </div>
   </section>
+
+  <details class="box rating" id="rating" hidden>
+    <summary>Shop-Bewertung: So setzt sie sich zusammen</summary>
+    <div class="rbody">
+      <div id="rList"></div>
+      <p class="rnote" id="rNote"></p>
+    </div>
+  </details>
 
   <div class="main">
     <section class="box" aria-label="Verlauf">
@@ -331,12 +356,22 @@ $('themeSeg').addEventListener('click', e => {
 setTheme(document.documentElement.dataset.theme, false);
 
 /* ---------- Reset-Countdown ---------- */
+let lastHourLeft = null;
 function tickReset() {
   const n = new Date();
   const next = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1);
-  const s = Math.max(0, Math.floor((next - n) / 1000));
+  const sec = Math.max(0, Math.floor((next - n) / 1000));
   const p = x => String(x).padStart(2, '0');
-  $('reset').textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+  $('reset').textContent = `${p(Math.floor(sec / 3600))}:${p(Math.floor(sec % 3600 / 60))}:${p(sec % 60)}`;
+  const box = $('clock'), hourLeft = Math.floor(sec / 3600);
+  // letzte Stunde: dauerhaft rot
+  box.classList.toggle('urgent', sec < 3600);
+  // jede volle Stunde einmal kurz aufblinken (nicht beim ersten Aufruf der Seite)
+  if (lastHourLeft !== null && hourLeft !== lastHourLeft && !box.classList.contains('flash')) {
+    box.classList.add('flash');
+    box.addEventListener('animationend', () => box.classList.remove('flash'), { once: true });
+  }
+  lastHourLeft = hourLeft;
 }
 tickReset(); setInterval(tickReset, 1000);
 
@@ -357,11 +392,8 @@ async function init() {
   }
 
   const last = HIST[HIST.length - 1], prev = HIST[HIST.length - 2];
-  const avg = last.vbucks / (last.offers || 1);
   $('v').textContent = fmt(last.vbucks);
   $('euro').textContent = `≈ ${eur(last.vbucks)}`;
-  $('avgV').textContent = fmt(avg);
-  $('avgE').textContent = `≈ ${eur(avg)} pro Angebot`;
   $('cnt').textContent = last.offers;
   $('asOf').textContent = `Stand ${day(last.date)}`;
 
@@ -573,6 +605,10 @@ function renderRating() {
   if (r.total === null) return;
   $('rating').hidden = false;
   $('rScore').textContent = r.total;
+  const gf = $('gFill');
+  gf.setAttribute('class', 'gf ' + (r.total >= 65 ? 'up' : r.total < 35 ? 'down' : 'mid'));
+  requestAnimationFrame(() => gf.setAttribute('stroke-dasharray', `${r.total} 100`));
+  $('gauge').setAttribute('aria-label', `Shop-Bewertung ${r.total} von 100`);
   const verdict = r.total >= 80 ? 'Sehr stark' : r.total >= 65 ? 'Stark' : r.total >= 50 ? 'Solide'
                 : r.total >= 35 ? 'Schwach' : 'Sehr schwach';
   const v = $('rVerdict');
