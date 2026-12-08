@@ -190,6 +190,17 @@
   .rrow .rdt { grid-column:1 / -1; color:var(--muted); font-size:.8125rem; }
   .rnote { color:var(--muted); font-size:.8125rem; margin:8px 0 10px; max-width:90ch; }
   .warn { border:1px solid var(--down); border-left-width:4px; background:var(--surface); padding:10px 14px; margin:0 0 16px; max-width:90ch; }
+  /* Bestätigung für den hellen Modus */
+  .dlg { border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:22px 24px 18px;
+         background:var(--surface); color:var(--ink); width:min(380px, calc(100vw - 32px)); }
+  .dlg::backdrop { background:rgba(0,0,0,.55); }
+  .dlg h2 { font:700 1.25rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; margin:0 0 12px; }
+  .dlg p { margin:0 0 20px; }
+  .dlgBtns { display:flex; justify-content:flex-end; gap:10px; }
+  .dlgBtns button { cursor:pointer; padding:8px 16px; border:1px solid var(--line); border-radius:2px; background:transparent; color:var(--ink);
+                    font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .dlgBtns button:hover { border-color:var(--ink); }
+  .dlgBtns .pri { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
 </style>
 </head>
@@ -302,6 +313,17 @@
   Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
 </div>
 
+<dialog id="lightDlg" class="dlg" aria-labelledby="lightTitle">
+  <form method="dialog">
+    <h2 id="lightTitle">Heller Modus</h2>
+    <p>Willst du wirklich auf den hellen Modus wechseln?</p>
+    <div class="dlgBtns">
+      <button value="no" id="lightNo">Abbrechen</button>
+      <button value="yes" class="pri">Ja, hell</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 const EURO_PER_VBUCK = 8.99 / 800;
 const DAY_MS = 864e5;
@@ -351,8 +373,21 @@ function setTheme(th, save) {
   if (HIST.length) draw();
 }
 $('themeSeg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (b) setTheme(b.dataset.th, true);
+  const b = e.target.closest('button'); if (!b) return;
+  const th = b.dataset.th;
+  if (th === document.documentElement.dataset.theme) return;
+  // Hell nur nach Bestätigung, Dunkel sofort
+  if (th === 'light') askLight(); else setTheme(th, true);
 });
+function askLight() {
+  const d = $('lightDlg');
+  if (typeof d.showModal !== 'function') { if (confirm('Willst du wirklich auf den hellen Modus wechseln?')) setTheme('light', true); return; }
+  d.returnValue = '';
+  d.showModal();
+  $('lightNo').focus();
+}
+$('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
+$('lightDlg').addEventListener('click', e => { if (e.target === $('lightDlg')) $('lightDlg').close('no'); });
 setTheme(document.documentElement.dataset.theme, false);
 
 /* ---------- Reset-Countdown ---------- */
