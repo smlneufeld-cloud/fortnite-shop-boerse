@@ -557,32 +557,28 @@ function rateShop() {
   res.frische = { score: Math.min(fShare / 0.3, 1) * 100,
     detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %)${SHOP.compared ? '' : ', nach dem Shop-Banner'}.` };
 
-  // Comebacks: Wie lange waren die neuen Items weg? 120 Tage Pause = volle Wertung,
-  // sechs solche Rückkehrer = volle Punktzahl. Bekannt ist die Pause entweder aus dem Datenstand
-  // (lastSeen) oder, wenn ein Item seit Aufzeichnungsbeginn nie da war, aus der Länge der Aufzeichnung.
-  // Eine Aufzeichnung unter 14 Tagen sagt über "nie da" noch nichts aus.
-  const trackDays = SHOP.trackingSince ? Math.round((t(SHOP.date) - t(SHOP.trackingSince)) / DAY_MS) : 0;
+  // Comebacks: Wie viele der neuen Angebote sind Rückkehrer älterer Items? Als Pause zählt die
+  // genaue Zeit seit dem letzten Shop-Tag (lastSeen, falls wir das Item schon aufgezeichnet haben),
+  // sonst das Alter des Items seit Erscheinen (rel, Schätzung). Unter 14 Tage = Neuerscheinung,
+  // sonst zählt min(Tage / 180, 1). Summe 25 = volle Punktzahl.
   if (!SHOP.compared) {
     res.comeback = { score: null, detail: 'Startet nach dem zweiten gespeicherten Tag.' };
   } else {
-    let sum = 0, long = 0, known = 0;
+    let sum = 0, back = 0, known = 0;
     for (const o of fresh) {
-      let gap = null;
-      if (o.lastSeen) gap = Math.round((t(SHOP.date) - t(o.lastSeen)) / DAY_MS);
-      else if (trackDays >= 14) gap = trackDays;
-      if (gap === null) continue;
+      const from = o.lastSeen || o.rel;
+      if (!from) continue;
+      const gap = Math.round((t(SHOP.date) - t(from)) / DAY_MS);
       known++;
-      sum += Math.min(gap / 120, 1);
-      if (gap >= 60) long++;
+      if (gap >= 30) back++;
+      sum += gap < 14 ? 0 : Math.min(gap / 180, 1);
     }
     if (fresh.length && !known) {
-      res.comeback = { score: null,
-        detail: `Sammelt noch Daten (seit ${trackDays} ${trackDays === 1 ? 'Tag' : 'Tagen'} dabei), ab 14 Tagen aussagekräftig.` };
+      res.comeback = { score: null, detail: 'Dem Datenstand fehlt das Erscheinungsdatum der Items. Der Workflow muss einmal neu laufen.' };
     } else {
-      res.comeback = { score: Math.min(sum / 6, 1) * 100,
+      res.comeback = { score: Math.min(sum / 25, 1) * 100,
         detail: !fresh.length ? 'Keine neuen Items heute.'
-          : long ? `${long} ${long === 1 ? 'Item war' : 'Items waren'} über 60 Tage nicht im Shop.`
-          : 'Keine Rückkehrer nach längerer Pause.' };
+          : `${back} von ${known} neuen Angeboten sind Rückkehrer älterer Items.` };
     }
   }
 
