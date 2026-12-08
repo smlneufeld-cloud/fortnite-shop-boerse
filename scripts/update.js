@@ -50,18 +50,20 @@ const TODAY = new Date().toISOString().slice(0, 10);
 // Alle Shop-Tage der Items bis heute, sortiert und ohne Doppelte
 const histOf = items => [...new Set(items.flatMap(i => Array.isArray(i.shopHistory) ? i.shopHistory : [])
   .map(d => String(d).slice(0, 10)).filter(d => d <= TODAY))].sort();
-// Pause vor dem jetzigen Auftritt und der letzte Shop-Tag davor
+// Pause vor dem jetzigen Auftritt, der letzte Shop-Tag davor und der erste Tag des jetzigen Auftritts
+// (back). Ein Comeback ist ein Item nur an dem Tag, an dem es zurückkommt (back === heute). War es
+// gestern schon da, läuft der Auftritt weiter und es zählt nicht mehr als Comeback.
 function prevStint(items) {
-  if (!items.some(i => Array.isArray(i.shopHistory))) return { pause: undefined, prev: null };
+  if (!items.some(i => Array.isArray(i.shopHistory))) return { pause: undefined, prev: null, back: null };
   const ds = histOf(items);
   let cur = TODAY;
   for (let k = ds.length - 1; k >= 0; k--) {
     if (ds[k] === cur) continue;
     const diff = Math.round((Date.parse(cur) - Date.parse(ds[k])) / 864e5);
     if (diff <= 1) { cur = ds[k]; continue; }
-    return { pause: diff, prev: ds[k] };
+    return { pause: diff, prev: ds[k], back: cur };
   }
-  return { pause: null, prev: null };
+  return { pause: null, prev: null, back: cur };
 }
 const pauseBefore = items => prevStint(items).pause;
 
@@ -69,7 +71,7 @@ function toOffer(e) {
   const items = allItems(e);
   const outfits = items.filter(i => i.type?.value === 'outfit');
   const main = outfits.length ? outfits : items;
-  const { pause, prev: prevShop } = prevStint(main);
+  const { pause, prev: prevShop, back } = prevStint(main);
   const hist = histOf(main);
   // Letzter Shop-Tag vor heute laut API (unabhängig von unseren eigenen Schlüsseln). Ein Angebot
   // gilt nur als schon dagewesen, wenn ALLE seine Items an dem Tag im Shop waren.
@@ -109,6 +111,7 @@ function toOffer(e) {
     shopLast,
     ...(pause !== undefined ? { pause } : {}),
     ...(prevShop ? { prevShop } : {}),
+    ...(back ? { back } : {}),
     // Shop-Historie des Items: wie oft, seit wann, die letzten Tage
     ...(hist.length ? { histCount: hist.length, firstShop: hist[0], hist: hist.slice(-15) } : {}),
   };
@@ -281,6 +284,7 @@ const ggInfo = g => ({ score: ggScore(g), votes: g.total, counts: g.counts, ggId
     if (o.track) r.k = o.track;
     if (o.pause !== undefined) r.pz = o.pause;
     if (o.prevShop) r.pv = o.prevShop;
+    if (o.back) r.bk = o.back;
     if (o.histCount) r.hc = o.histCount;
     if (o.gg) r.g = [o.gg.score, o.gg.votes];
     if (o.outfit) r.o = 1;

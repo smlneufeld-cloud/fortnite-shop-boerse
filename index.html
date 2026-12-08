@@ -968,7 +968,7 @@ function openItem(o, kind) {
   const past = kind === 'hist' || kind === 'hcb';
   if (past ? o.wasNew : isNew(o)) meta.push('Neu im Shop');
   if (!past && o.lastSeen) meta.push('Zuletzt im Shop: ' + day(o.lastSeen));
-  else if (o.pause === null) meta.push('Zum ersten Mal im Shop');
+  else if (o.pause === null && (!o.back || o.back === (past ? HDAY : SHOP.date))) meta.push('Zum ersten Mal im Shop');
   if (o.collab) meta.push('Kollaboration / Icon-Serie');
   const inB = IN_BUNDLE.get(o.id);
   if (inB) meta.push('Auch im ' + inB.join(', '));
@@ -1044,7 +1044,7 @@ $('gauge').addEventListener('click', () => { if (!$('rOpen').hidden) openRating(
 $('rating').addEventListener('click', e => { if (e.target === $('rating')) $('rating').close(); });
 
 /* ---------- Shop-Historie + Comeback-Tracker ---------- */
-let HDAYS = [], HDAY = null, HMIN = 90;
+let HDAYS = [], HDAY = null, HMIN = 14;
 const HCACHE = new Map();
 const HMINS = [14, 30, 90, 180, 365];
 try { const m = Number(localStorage.getItem('hMin')); if (HMINS.includes(m)) HMIN = m; } catch (e) {}
@@ -1053,7 +1053,7 @@ try { const m = Number(localStorage.getItem('hMin')); if (HMINS.includes(m)) HMI
 const fromSlim = (r, img) => ({
   id: r.id, name: r.n, price: r.p, section: r.s, track: r.k, money: r.m || null,
   image: r.i ? (/^https?:/.test(r.i) ? r.i : img + r.i) : null,
-  pause: 'pz' in r ? r.pz : undefined, prevShop: r.pv || null, histCount: r.hc || 0,
+  pause: 'pz' in r ? r.pz : undefined, prevShop: r.pv || null, back: r.bk || null, histCount: r.hc || 0,
   gg: r.g ? { score: r.g[0], votes: r.g[1] } : null, outfit: !!r.o, collab: !!r.c, wasNew: !!r.nw,
 });
 
@@ -1109,7 +1109,10 @@ function minChips(box) {
     box.append(b);
   }
 }
-const isComeback = o => typeof o.pause === 'number' && o.pause >= HMIN;
+// Comeback nur an dem Tag, an dem das Item zurückkommt: "back" ist der erste Tag des jetzigen Auftritts.
+// War es am Vortag schon im Shop, läuft der Auftritt nur weiter. (Ältere Daten ohne "back" zählen wie bisher.)
+const backOn = (o, d) => !o.back || o.back === d;
+const isComeback = (o, d) => typeof o.pause === 'number' && o.pause >= HMIN && backOn(o, d);
 
 // Comebacks-Tab: Items, die am gewählten Tag nach langer Pause zurück waren
 let cbToken = 0;
@@ -1121,7 +1124,7 @@ async function renderCb(q, max) {
   minChips($('cbMin'));
   const list = await loadDay(HDAY);
   if (my !== cbToken || tab !== 'cb') return;
-  const all = (list || []).filter(isComeback).sort((a, b) => b.pause - a.pause);
+  const all = (list || []).filter(o => isComeback(o, HDAY)).sort((a, b) => b.pause - a.pause);
   const shown = all.filter(o =>
     (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price <= max)) && !HIDDEN.has(typeOf(o)));
   renderFilter(all);
@@ -1326,7 +1329,7 @@ $('fReset').addEventListener('click', () => {
 });
 
 function renderToday() {
-  $('cCb').textContent = SHOP.offers.filter(isComeback).length;
+  $('cCb').textContent = SHOP.offers.filter(o => isComeback(o, SHOP.date)).length;
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
   $('cbRow').hidden = tab !== 'cb';
@@ -1412,6 +1415,8 @@ function renderSections(list, kind, emptyText) {
 
 function seenInfo(o, kind) {
   if (kind === 'cb' || kind === 'hcb' || kind === 'hist') {
+    const d = kind === 'cb' ? SHOP.date : HDAY;
+    if (!backOn(o, d)) return { text: `wieder da seit ${day(o.back).slice(0, 6)}`, title: o.prevShop ? `Seit ${day(o.back)} im Shop, davor zuletzt am ${day(o.prevShop)}` : `Seit ${day(o.back)} im Shop` };
     if (typeof o.pause === 'number' && o.pause >= 14) {
       return { text: `nach ${fmt(o.pause)} Tagen zurück`, title: o.prevShop ? `Davor zuletzt im Shop am ${day(o.prevShop)}` : 'Comeback', long: o.pause >= 365 };
     }
