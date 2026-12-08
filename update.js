@@ -65,10 +65,15 @@ function toOffer(e) {
   const items = allItems(e);
   const outfits = items.filter(i => i.type?.value === 'outfit');
   const pause = pauseBefore(outfits.length ? outfits : items);
-  // Letzter Shop-Tag vor heute laut API (unabhängig von unseren eigenen Schlüsseln).
-  // Nur für Einzelangebote: Bei Bundles könnten die Items einzeln im Shop gewesen sein.
-  const shopLast = e.bundle ? null : items.flatMap(i => Array.isArray(i.shopHistory) ? i.shopHistory : [])
-    .map(d => String(d).slice(0, 10)).filter(d => d < TODAY).sort().pop() || null;
+  // Letzter Shop-Tag vor heute laut API, für jedes Item einzeln geprüft (Skins, Rucksäcke,
+  // Spitzhacken, Emotes, Songs, Autoteile, auch jedes Item in einem Bundle). Ein Angebot gilt nur
+  // dann als schon dagewesen, wenn ALLE seine Items an dem Tag im Shop waren. Ist auch nur ein Item
+  // zum ersten Mal da, bleibt das Angebot neu.
+  const withHist = items.filter(i => Array.isArray(i.shopHistory));
+  const lastPerItem = withHist.map(i => i.shopHistory.map(d => String(d).slice(0, 10))
+    .filter(d => d < TODAY).sort().pop() || null);
+  const shopLast = lastPerItem.length && lastPerItem.length === items.length && lastPerItem.every(Boolean)
+    ? lastPerItem.sort()[0] : null;
   const first = items[0] || {};
   const name = e.bundle?.name || itemName(first) || e.devName || 'Unbekannt';
   const render = e.newDisplayAsset?.renderImages || [];
