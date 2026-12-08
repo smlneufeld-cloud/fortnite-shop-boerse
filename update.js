@@ -58,7 +58,7 @@ function toOffer(e) {
   const layout = e.layout || {};
   const sub = Number((e.layoutId || '').split('.').pop());
   return {
-    id, track: trackKey(e), name, price, image, lastSeen: null, rel: releaseDate(e),
+    id, track: trackKey(e), offerId: e.offerId || null, name, price, image, lastSeen: null, rel: releaseDate(e),
     section: (layout.name || '').trim() || 'Weitere Angebote',
     category: layout.category || null,
     rank: Number.isFinite(layout.rank) ? layout.rank : -1,
@@ -92,21 +92,23 @@ function toOffer(e) {
   if (i >= 0) history[i] = point; else history.push(point);
   fs.writeFileSync(HIST, JSON.stringify(history, null, 1));
 
-  // 2) "Zuletzt im Shop": last = letzter Tag im Shop, prev = der Tag davor.
-  //    Bei einem zweiten Lauf am selben Tag bleibt prev erhalten.
+  // 2) "Zuletzt im Shop": last = letzter Tag im Shop, prev = letzter Tag davor.
+  //    Bis zum 08.12.2026 lief die Wiedererkennung über die offerId ("v2:/..."). Diese alten
+  //    Einträge werden mitgelesen, damit der Wechsel auf die Item-IDs nicht alles als "neu" zählt.
+  //    Mehrere Läufe am selben Tag ergeben immer dasselbe Ergebnis.
   const seen = read(SEEN, {});
   const items = seen.items || {};
   const since = seen.since || date;
+  const before = {};   // pro Item: letzter Tag vor heute
+  const latest = (...ds) => ds.filter(d => d && d < date).sort().pop() || null;
   for (const o of offers) {
-    const rec = items[o.track];
-    if (!rec) {
-      items[o.track] = { last: date, prev: null };
-    } else if (rec.last === date) {
-      o.lastSeen = rec.prev || null;
-    } else {
-      o.lastSeen = rec.last;
-      items[o.track] = { last: date, prev: rec.last };
-    }
+    const cur = items[o.track];
+    const legacy = o.offerId && o.offerId !== o.track ? items[o.offerId] : null;
+    before[o.track] = latest(before[o.track], cur?.last, cur?.prev, legacy?.last, legacy?.prev);
+  }
+  for (const o of offers) {
+    o.lastSeen = before[o.track];
+    items[o.track] = { last: date, prev: before[o.track] };
   }
   fs.writeFileSync(SEEN, JSON.stringify({ since, items }));
 

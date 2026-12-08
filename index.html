@@ -669,9 +669,11 @@ async function loadShop() {
   if (!SHOP.offers) return;
   for (const list of [SHOP.offers, SHOP.added || [], SHOP.removed || []]) for (const o of list) o.name = cleanName(o.name);
   const s = SHOP;
-  NEWIDS = new Set((s.added || []).map(o => o.id));
-  // Ist die gespeicherte Neu-Liste leer (z. B. weil der erste Lauf des Tages noch den alten Shop sah),
-  // gilt ein Angebot als neu, wenn sein Item am Vergleichstag nicht im Shop war.
+  // Neu-Liste nur übernehmen, soweit sie zu den heutigen Angeboten passt (alte Datenstände
+  // haben andere IDs). Passt nichts, gilt ein Angebot als neu, wenn sein Item am Vergleichstag
+  // nicht im Shop war.
+  const todayIds = new Set(s.offers.map(o => o.id));
+  NEWIDS = new Set((s.added || []).map(o => o.id).filter(id => todayIds.has(id)));
   if (!NEWIDS.size && s.compared) {
     for (const o of s.offers) if (!o.lastSeen || o.lastSeen < s.compared) NEWIDS.add(o.id);
   }
