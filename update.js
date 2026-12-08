@@ -105,6 +105,47 @@ function toOffer(e) {
   };
 }
 
+// fortnite.gg: Bewertungen der Spieler für die Shop-Items (🔥 4 … 💩 0) und Echtgeld-Angebote.
+// Eine Anfrage pro Lauf. Ist die Seite nicht erreichbar oder blockiert, läuft alles andere normal weiter.
+const decode = s => s.replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n));
+async function loadGG() {
+  try {
+    const r = await fetch('https://fortnite.gg/shop', { headers: {
+      'User-Agent': 'ShopTracker (github.com/smlneufeld-cloud/fortnite-shop-boerse)', 'Accept': 'text/html' } });
+    if (!r.ok) { console.warn('fortnite.gg nicht erreichbar: HTTP ' + r.status); return null; }
+    const html = await r.text();
+    const list = [];
+    // Attribute stehen mal in '…', mal in "…"
+    const q = `['"]`;
+    for (const p of html.split(new RegExp(`class=${q}fn-item(?:\\s[^'"]*)?${q}`)).slice(1)) {
+      const name = new RegExp(`<h3 class=${q}fn-item-name${q}>([\\s\\S]*?)</h3>`).exec(p);
+      if (!name) continue;
+      const vb = new RegExp(`alt=${q}V-Bucks${q}>\\s*([\\d.,]+)`).exec(p);
+      const txt = new RegExp(`class=${q}fn-item-price${q}>([^<]*)<`).exec(p);
+      const votes = new RegExp(`data-total=${q}(\\d+)${q} data-sum=${q}(\\d+)${q}`).exec(p);
+      const id = new RegExp(`data-id=${q}(\\d+)${q}`).exec(p);
+      const ts = new RegExp(`data-ts=${q}(\\d+)${q}`).exec(p);
+      list.push({
+        ggId: id ? id[1] : null,
+        name: decode(name[1].trim()),
+        vbucks: vb ? Number(vb[1].replace(/[.,]/g, '')) : null,
+        priceText: !vb && txt ? txt[1].trim() : null,
+        total: votes ? Number(votes[1]) : 0,
+        sum: votes ? Number(votes[2]) : 0,
+        until: ts ? new Date(Number(ts[1]) * 1000).toISOString() : null,
+      });
+    }
+    if (!list.length) { console.warn('fortnite.gg: keine Items gefunden (Seite blockiert oder geändert).'); return null; }
+    return list;
+  } catch (e) {
+    console.warn('fortnite.gg-Fehler: ' + e.message);
+    return null;
+  }
+}
+// Bewertung 0-100: Durchschnitt der Stimmen (0 = 💩 … 4 = 🔥), so wie der Balken auf fortnite.gg
+const ggScore = g => g.total ? Math.round(g.sum / (g.total * 4) * 1000) / 10 : null;
+
 (async () => {
   const res = await fetch('https://fortnite-api.com/v2/shop');
   if (!res.ok) throw new Error('API-Fehler: ' + res.status);
@@ -169,8 +210,43 @@ function toOffer(e) {
     removed = old.removed || [];            // kein Vortagsstand vorhanden: bisherigen Wert behalten
   }
   const compared = base ? base.date : prevDay;
+
+  // 4) fortnite.gg: Bewertungen an die Angebote hängen (Zuordnung über Name + Preis) und
+  //    Echtgeld-Angebote einsammeln. Klappt der Abruf nicht, bleiben die Werte vom letzten Lauf heute.
+  const gg = await loadGG();
+  let money = [], ggOk = false;
+  if (gg) {
+    ggOk = true;
+    // Namen vergleichbar machen; "… Bundle" und "… Pack" am Ende zählen nicht (fortnite.gg: "Takumi Bundle", API: "Takumi")
+    const norm = t => String(t).toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim().replace(/ (bundle|pack)$/, '');
+    const byKey = new Map(), byName = new Map();
+    const put = (m, k, g) => m.set(k, m.has(k) ? null : g);   // doppelte Treffer gelten als unklar
+    for (const g of gg) {
+      if (g.vbucks === null) continue;
+      put(byKey, norm(g.name) + '|' + g.vbucks, g);
+      put(byName, norm(g.name), g);
+    }
+    let hit = 0;
+    for (const o of offers) {
+      const k = norm(o.name) + '|' + o.price;
+      const g = byKey.has(k) ? byKey.get(k) : byName.get(norm(o.name));
+      if (g && g.total) { o.gg = { score: ggScore(g), votes: g.total }; hit++; }
+    }
+    money = gg.filter(g => g.vbucks === null && g.priceText).map(g => ({
+      id: 'gg:' + g.ggId, track: 'gg:' + g.ggId, name: g.name, price: 0, money: g.priceText,
+      image: null, section: 'Echtgeld-Angebote', category: null, rank: -2, sub: 0, prio: 0,
+      color: null, until: g.until, banner: null, gg: g.total ? { score: ggScore(g), votes: g.total } : null,
+    }));
+    console.log('fortnite.gg:', gg.length, 'Items gelesen,', hit, 'Angebote mit Bewertung,', money.length, 'Echtgeld-Angebote');
+  } else if (old.date === date) {
+    const prevGG = new Map((old.offers || []).filter(o => o.gg).map(o => [o.id, o.gg]));
+    for (const o of offers) if (prevGG.has(o.id)) o.gg = prevGG.get(o.id);
+    money = old.money || [];
+  }
+
   fs.writeFileSync(SHOP, JSON.stringify({ date, compared, trackingSince: since,
-    vbuckIcon: data.vbuckIcon || null, offers, added, removed, base }));
+    vbuckIcon: data.vbuckIcon || null, ggSource: ggOk ? 'https://fortnite.gg/shop' : (old.date === date ? old.ggSource || null : null),
+    offers, money, added, removed, base }));
 
   const withImg = offers.filter(o => o.image).length;
   console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote (' + withImg + ' mit Bild),',

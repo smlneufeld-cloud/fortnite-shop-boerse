@@ -201,6 +201,22 @@
                     font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
   .dlgBtns button:hover { border-color:var(--ink); }
   .dlgBtns .pri { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  /* eigene fortnite.gg-Bewertungen */
+  .rate { background:none; border:1px solid var(--line); border-radius:2px; padding:1px 5px; cursor:pointer; color:var(--muted);
+          font:600 .8125rem/1.2 var(--fc); letter-spacing:.03em; white-space:nowrap; }
+  .rate:hover { color:var(--ink); border-color:var(--ink); }
+  .rate.on { color:var(--accent); border-color:var(--accent); }
+  .rateIn { display:flex; flex-direction:column; gap:6px; font-size:.875rem; color:var(--muted); margin:0 0 10px; }
+  .rateIn input { font:600 1.25rem/1.2 var(--fc); padding:6px 10px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:2px; }
+  #rateLink { color:var(--accent); font-size:.875rem; }
+  .rtools { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 12px; }
+  .rtools button { cursor:pointer; padding:6px 12px; border:1px solid var(--line); border-radius:2px; background:transparent; color:var(--ink);
+                   font:600 .8125rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .rtools button:hover { border-color:var(--ink); }
+  #rCount { color:var(--muted); font-size:.8125rem; }
+  .note a { color:inherit; }
+  .gg { color:var(--muted); font:600 .8125rem/1.2 var(--fc); white-space:nowrap; }
+  .money { font:600 1.0625rem/1.2 var(--fc); }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
 </style>
 </head>
@@ -251,6 +267,12 @@
     <div class="rbody">
       <div id="rList"></div>
       <p class="rnote" id="rNote"></p>
+      <div class="rtools">
+        <button type="button" id="rExport">Bewertungen sichern</button>
+        <button type="button" id="rImport">Bewertungen laden</button>
+        <input type="file" id="rFile" accept="application/json,.json" hidden>
+        <span id="rCount"></span>
+      </div>
     </div>
   </details>
 
@@ -290,6 +312,7 @@
       <button data-l="new" aria-pressed="false">Neu <b id="cNew"></b></button>
       <button data-l="out" aria-pressed="false">Nicht mehr im Shop <b id="cOut"></b></button>
       <button data-l="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
+      <button data-l="money" aria-pressed="false">Echtgeld <b id="cMoney"></b></button>
     </div>
     <p class="sub" id="cmp" hidden></p>
     <p class="warn" id="warn" hidden></p>
@@ -310,8 +333,25 @@
   <p class="note">Gesamtwert = Summe aller Angebote im Shop zum aktuellen V-Bucks-Preis, Bundles zählen einmal.
   Euro-Wert grob nach dem 800er-Paket (8,99 €). Die Daten werden täglich nach dem Shop-Reset gespeichert.
   Die Reihenfolge im Shop ist eine Annäherung an die Anzeige im Spiel.
+  Spieler-Bewertungen (🔥 … 💩) und Echtgeld-Angebote stammen von <a href="https://fortnite.gg/shop" target="_blank" rel="noopener">fortnite.gg</a>.
   Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
 </div>
+
+<dialog id="rateDlg" class="dlg" aria-labelledby="rateTitle">
+  <form method="dialog">
+    <h2 id="rateTitle">Bewertung</h2>
+    <p id="rateName"></p>
+    <label class="rateIn">Eigener Wert von 0 bis 100 (ersetzt die fortnite.gg-Bewertung)
+      <input id="rateVal" type="text" inputmode="decimal" autocomplete="off" placeholder="z. B. 73,15">
+    </label>
+    <p><a id="rateLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg suchen ↗</a></p>
+    <div class="dlgBtns">
+      <button value="del" id="rateDel">Entfernen</button>
+      <button value="cancel">Abbrechen</button>
+      <button value="save" class="pri">Speichern</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="lightDlg" class="dlg" aria-labelledby="lightTitle">
   <form method="dialog">
@@ -358,7 +398,7 @@ function vbImg(cls) {
 }
 document.querySelectorAll('img.vbl').forEach(vbPrepare);
 
-let HIST = [], SHOP = null, NEWIDS = new Set(), EXTRA = new Set(), IN_BUNDLE = new Map(), metric = 'total', range = 0;
+let HIST = [], SHOP = null, NEWIDS = new Set(), EXTRA = new Set(), MONEY = [], IN_BUNDLE = new Map(), metric = 'total', range = 0;
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
 function press(groupId, btn) {
@@ -597,16 +637,24 @@ function rateShop() {
   } else if (!skins.length) {
     res.beliebt = { score: 0, detail: 'Heute keine Skins im Shop.' };
   } else {
-    let sum = 0, collab = 0, rare = 0, debut = 0;
+    // Pro Skin: eingetragene fortnite.gg-Bewertung (0-100), sonst die Schätzung (0-100).
+    let sum = 0, collab = 0, rare = 0, debut = 0, rated = 0, ratedSum = 0, ggN = 0, ggSum = 0;
     for (const o of skins) {
-      let r = 0;
-      if (o.pause === null) { r = 0.5; debut++; }
-      else if (typeof o.pause === 'number') { r = o.pause < 14 ? 0 : Math.min(o.pause / 180, 1); if (o.pause >= 90) rare++; }
+      const own = RATINGS[o.track];
+      if (typeof own === 'number') { sum += own; rated++; ratedSum += own; continue; }
+      if (o.gg && o.gg.votes >= 50) { sum += o.gg.score; ggN++; ggSum += o.gg.score; continue; }
       if (o.collab) collab++;
-      sum += 0.5 * (o.collab ? 1 : 0) + 0.5 * r;
+      if (o.pause === null) debut++; else if (o.pause >= 90) rare++;
+      let r = 0;
+      if (o.pause === null) r = 0.5;
+      else if (typeof o.pause === 'number') r = o.pause < 14 ? 0 : Math.min(o.pause / 180, 1);
+      sum += Math.min((0.5 * (o.collab ? 1 : 0) + 0.5 * r) / 0.5, 1) * 100;
     }
-    res.beliebt = { score: Math.min(sum / skins.length / 0.5, 1) * 100,
-      detail: `${skins.length} Angebote mit Skins: ${collab} aus Kollaborationen oder Icon-Serie, ${rare} waren über 90 Tage weg, ${debut} zum ersten Mal im Shop.` };
+    res.beliebt = { score: sum / skins.length,
+      detail: `${skins.length} Angebote mit Skins: ${ggN} mit Spieler-Bewertung von fortnite.gg`
+        + (ggN ? ` (Schnitt ${Math.round(ggSum / ggN)})` : '')
+        + (rated ? `, ${rated} mit eigenem Wert (Schnitt ${Math.round(ratedSum / rated)})` : '')
+        + `, ${skins.length - ggN - rated} geschätzt.` };
   }
 
   // Neue Sachen: Anteil neuer Angebote. 30 % neu = volle Punktzahl.
@@ -652,10 +700,69 @@ function renderRating() {
     row.append(l, bar, val, dt);
     box.append(row);
   }
+  updateRCount();
   const missing = RATE.filter(d => r.parts[d.key].score === null).map(d => d.label);
-  $('rNote').textContent = 'Eigene Rechnung, keine offizielle Wertung. Jeder Teil geht von 0 bis 100 und zählt ein Drittel. Für die Beliebtheit gibt es keine öffentlichen Zahlen, sie wird aus Kollaborationen und der Zeit seit dem letzten Auftritt geschätzt.'
+  $('rNote').textContent = 'Eigene Rechnung, keine offizielle Wertung. Jeder Teil geht von 0 bis 100 und zählt ein Drittel. Beliebtheit: Pro Skin zählt die Spieler-Bewertung von fortnite.gg (🔥, Durchschnitt der Stimmen von 💩 = 0 bis 🔥 = 100, ab 50 Stimmen). Ein eigener Wert (★) hat Vorrang. Ohne beides wird aus Kollaborationen und der Zeit seit dem letzten Auftritt geschätzt. Eigene Werte bleiben nur in diesem Browser gespeichert.'
     + (missing.length ? ` Noch nicht dabei: ${missing.join(', ')}, die übrigen Teile werden hochgerechnet.` : '');
 }
+
+/* ---------- Eigene fortnite.gg-Bewertungen (nur in diesem Browser) ---------- */
+let RATINGS = {};
+try { const r = JSON.parse(localStorage.getItem('ratings') || '{}'); if (r && typeof r === 'object') RATINGS = r; } catch (e) {}
+const saveRatings = () => { try { localStorage.setItem('ratings', JSON.stringify(RATINGS)); } catch (e) {} };
+const fmtPct = v => (Math.round(v * 100) / 100).toLocaleString('de-DE');
+let rateTarget = null;
+
+function openRate(o) {
+  const d = $('rateDlg');
+  rateTarget = o;
+  const cur = RATINGS[o.track];
+  $('rateName').textContent = o.name;
+  $('rateVal').value = typeof cur === 'number' ? cur : '';
+  $('rateDel').hidden = typeof cur !== 'number';
+  $('rateLink').href = 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + o.name);
+  d.returnValue = '';
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  $('rateVal').focus();
+}
+$('rateVal').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('rateDlg').close('save'); } });
+$('rateDlg').addEventListener('click', e => { if (e.target === $('rateDlg')) $('rateDlg').close('cancel'); });
+$('rateDlg').addEventListener('close', () => {
+  const o = rateTarget, act = $('rateDlg').returnValue;
+  rateTarget = null;
+  if (!o) return;
+  if (act === 'save') {
+    const v = parseFloat(String($('rateVal').value).replace(',', '.'));
+    if (!isFinite(v)) return;
+    RATINGS[o.track] = Math.max(0, Math.min(100, v));
+  } else if (act === 'del') {
+    delete RATINGS[o.track];
+  } else return;
+  saveRatings();
+  if (SHOP) { renderToday(); renderRating(); }
+});
+
+function updateRCount() { $('rCount').textContent = `${Object.keys(RATINGS).length} Bewertungen gespeichert`; }
+$('rExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(RATINGS, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'shop-tracker-bewertungen.json';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('rImport').addEventListener('click', () => $('rFile').click());
+$('rFile').addEventListener('change', async () => {
+  const f = $('rFile').files[0]; $('rFile').value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    let n = 0;
+    for (const [k, v] of Object.entries(data || {})) if (typeof v === 'number' && v >= 0 && v <= 100) { RATINGS[k] = v; n++; }
+    saveRatings();
+    $('rCount').textContent = `${n} Bewertungen geladen`;
+    if (SHOP) { renderToday(); renderRating(); }
+  } catch (e) { $('rCount').textContent = 'Datei konnte nicht gelesen werden'; }
+});
 
 /* ---------- Shop ---------- */
 let view = 'shop', tab = 'shop';
@@ -739,7 +846,9 @@ async function loadShop() {
       : `Bei ${noImg} von ${s.offers.length} Angeboten fehlt das Bild.`;
   }
   $('today').hidden = false;
-  $('cAll').textContent = s.offers.length;
+  MONEY = Array.isArray(s.money) ? s.money : [];
+  $('cAll').textContent = s.offers.length + MONEY.length;
+  $('cMoney').textContent = MONEY.length;
   $('cNew').textContent = s.offers.filter(isNew).length;
   $('cOut').textContent = (s.removed || []).length;
   $('cLeave').textContent = s.offers.filter(isLeaving).length;
@@ -768,9 +877,10 @@ function renderToday() {
   const tabList = tab === 'out' ? (SHOP.removed || [])
     : tab === 'new' ? SHOP.offers.filter(o => isNew(o) || EXTRA.has(o.id))
     : tab === 'leaving' ? SHOP.offers.filter(isLeaving)
-    : SHOP.offers;
+    : tab === 'money' ? MONEY
+    : SHOP.offers.concat(MONEY);
   const list = tabList.filter(o =>
-    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || o.price <= max));
+    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price <= max)));
   const extra = tab === 'new' ? list.filter(o => EXTRA.has(o.id)).length : 0;
   $('fcount').textContent = `${list.length} von ${tabList.length} Angeboten`
     + (extra ? `, davon ${extra} Bundle-Teile, die schon vorher einzeln da waren` : '');
@@ -787,6 +897,7 @@ function renderToday() {
   const emptyText = tabList.length ? 'Keine Treffer für diese Filter.'
     : tab === 'new' ? 'Nichts Neues seit dem letzten Tag.'
     : tab === 'out' ? 'Nichts wurde entfernt.'
+    : tab === 'money' ? 'Keine Echtgeld-Angebote gefunden (fortnite.gg war beim letzten Lauf nicht erreichbar).'
     : 'Heute läuft nichts aus.';
 
   // "Nicht mehr im Shop" hat keine Shop-Bereiche: immer als einfache Liste
@@ -881,8 +992,25 @@ function fill(el, list, emptyText, kind) {
 
     const meta = document.createElement('div'); meta.className = 'meta';
     const pr = document.createElement('span'); pr.className = 'pr';
-    pr.append(vbImg('vb'), document.createTextNode(fmt(o.price)));
+    if (o.money) { pr.className = 'pr money'; pr.textContent = o.money === '$0' ? 'Echtgeld' : o.money; pr.title = 'Preis in echtem Geld (laut fortnite.gg)'; }
+    else pr.append(vbImg('vb'), document.createTextNode(fmt(o.price)));
     meta.append(pr);
+    if (o.outfit && kind !== 'out') {
+      const r = RATINGS[o.track];
+      const rb = document.createElement('button');
+      rb.type = 'button'; rb.className = 'rate' + (typeof r === 'number' ? ' on' : '');
+      rb.textContent = typeof r === 'number' ? `★ ${fmtPct(r)}` : o.gg ? `🔥 ${Math.round(o.gg.score)}` : '★ +';
+      rb.title = typeof r === 'number' ? `Eigener Wert: ${fmtPct(r)} (klicken zum Ändern)`
+        : o.gg ? `fortnite.gg: ${fmtPct(o.gg.score)} von 100 aus ${fmt(o.gg.votes)} Stimmen (klicken für eigenen Wert)`
+        : 'Bewertung eintragen';
+      rb.addEventListener('click', ev => { ev.stopPropagation(); openRate(o); });
+      meta.append(rb);
+    } else if (o.gg && kind !== 'out') {
+      const g = document.createElement('span'); g.className = 'gg';
+      g.textContent = `🔥 ${Math.round(o.gg.score)}`;
+      g.title = `fortnite.gg: ${fmtPct(o.gg.score)} von 100 aus ${fmt(o.gg.votes)} Stimmen`;
+      meta.append(g);
+    }
     if (kind !== 'out') {
       const left = leftText(o.until);
       if (left) {
