@@ -47,24 +47,30 @@ const COLLAB = /icon|marvel|\bdc\b|star wars|gaming legends|lego/i;
 const TODAY = new Date().toISOString().slice(0, 10);
 // Tage zwischen dem vorigen Auftritt und dem jetzigen (mehrere Tage am Stück zählen als ein Auftritt).
 // null = vorher nie im Shop, undefined = keine Historie vorhanden.
-function pauseBefore(items) {
-  const ds = [...new Set(items.flatMap(i => Array.isArray(i.shopHistory) ? i.shopHistory : [])
-    .map(d => String(d).slice(0, 10)).filter(d => d <= TODAY))].sort();
-  if (!items.some(i => Array.isArray(i.shopHistory))) return undefined;
+// Alle Shop-Tage der Items bis heute, sortiert und ohne Doppelte
+const histOf = items => [...new Set(items.flatMap(i => Array.isArray(i.shopHistory) ? i.shopHistory : [])
+  .map(d => String(d).slice(0, 10)).filter(d => d <= TODAY))].sort();
+// Pause vor dem jetzigen Auftritt und der letzte Shop-Tag davor
+function prevStint(items) {
+  if (!items.some(i => Array.isArray(i.shopHistory))) return { pause: undefined, prev: null };
+  const ds = histOf(items);
   let cur = TODAY;
   for (let k = ds.length - 1; k >= 0; k--) {
     if (ds[k] === cur) continue;
     const diff = Math.round((Date.parse(cur) - Date.parse(ds[k])) / 864e5);
     if (diff <= 1) { cur = ds[k]; continue; }
-    return diff;
+    return { pause: diff, prev: ds[k] };
   }
-  return null;
+  return { pause: null, prev: null };
 }
+const pauseBefore = items => prevStint(items).pause;
 
 function toOffer(e) {
   const items = allItems(e);
   const outfits = items.filter(i => i.type?.value === 'outfit');
-  const pause = pauseBefore(outfits.length ? outfits : items);
+  const main = outfits.length ? outfits : items;
+  const { pause, prev: prevShop } = prevStint(main);
+  const hist = histOf(main);
   // Letzter Shop-Tag vor heute laut API (unabhängig von unseren eigenen Schlüsseln). Ein Angebot
   // gilt nur als schon dagewesen, wenn ALLE seine Items an dem Tag im Shop waren.
   // Bundles zählen als eigenes Angebot: Ein neues Bundle bleibt neu, auch wenn seine Teile vorher
@@ -102,6 +108,9 @@ function toOffer(e) {
     collab: items.some(i => COLLAB.test(i.series?.value || '')),
     shopLast,
     ...(pause !== undefined ? { pause } : {}),
+    ...(prevShop ? { prevShop } : {}),
+    // Shop-Historie des Items: wie oft, seit wann, die letzten Tage
+    ...(hist.length ? { histCount: hist.length, firstShop: hist[0], hist: hist.slice(-15) } : {}),
   };
 }
 
@@ -260,6 +269,30 @@ const ggInfo = g => ({ score: ggScore(g), votes: g.total, counts: g.counts, ggId
   fs.writeFileSync(SHOP, JSON.stringify({ date, compared, trackingSince: since,
     vbuckIcon: data.vbuckIcon || null, ggSource: ggOk ? 'https://fortnite.gg/shop' : (old.date === date ? old.ggSource || null : null),
     offers, money, added, removed, base }));
+
+  // 5) Tagesarchiv für die Shop-Historie: data/days/JJJJ-MM-TT.json (kompakt) + data/days/index.json
+  const IMG = 'https://fortnite-api.com/images/cosmetics/br/newdisplayassets/';
+  const addedIds = new Set(added.map(o => o.id));
+  const slim = o => {
+    const r = { id: o.id, n: o.name, p: o.price, s: o.section };
+    if (o.image) r.i = o.image.startsWith(IMG) ? o.image.slice(IMG.length) : o.image;
+    if (o.money) r.m = o.money;
+    if (o.track) r.k = o.track;
+    if (o.pause !== undefined) r.pz = o.pause;
+    if (o.prevShop) r.pv = o.prevShop;
+    if (o.histCount) r.hc = o.histCount;
+    if (o.gg) r.g = [o.gg.score, o.gg.votes];
+    if (o.outfit) r.o = 1;
+    if (o.collab) r.c = 1;
+    if (addedIds.has(o.id)) r.nw = 1;
+    return r;
+  };
+  fs.mkdirSync('data/days', { recursive: true });
+  fs.writeFileSync(`data/days/${date}.json`, JSON.stringify({ date, img: IMG, offers: offers.concat(money).map(slim) }));
+  const days = read('data/days/index.json', []);
+  if (!days.includes(date)) days.push(date);
+  days.sort();
+  fs.writeFileSync('data/days/index.json', JSON.stringify(days));
 
   const withImg = offers.filter(o => o.image).length;
   console.log(date, vbucks, 'V-Bucks,', offers.length, 'Angebote (' + withImg + ' mit Bild),',
