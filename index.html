@@ -240,6 +240,93 @@
   .gg { color:var(--muted); font:600 .8125rem/1.2 var(--fc); white-space:nowrap; }
   .money { font:600 1.0625rem/1.2 var(--fc); }
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:80ch; }
+
+  /* ===== Aufgeräumte Ansicht ===== */
+  .wrap { max-width:1480px; margin:0 auto; }
+  .top { position:relative; }
+  .topr { gap:10px 22px; }
+  .clock { flex:none; flex-direction:row; gap:10px; padding:6px 12px; border-radius:2px; }
+  .clock .lbl { margin:0; }
+  .clock b { font:700 1.375rem/1 var(--fc); letter-spacing:.04em; }
+
+  .strip { margin-top:20px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .strip .first { display:block; grid-column:1 / -1; }
+  @media (min-width:900px) { .strip { grid-template-columns:1.5fr 1fr 1fr; } .strip .first { grid-column:auto; } }
+  .strip > div { padding:18px 22px 20px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip { font:600 .8125rem/1 var(--fc); letter-spacing:.04em; padding:4px 7px 3px; border:1px solid var(--line); border-radius:2px; color:var(--muted); }
+  .chip.up { color:var(--up); border-color:color-mix(in srgb, var(--up) 45%, transparent); }
+  .chip.down { color:var(--down); border-color:color-mix(in srgb, var(--down) 45%, transparent); }
+  .gcell .lbl { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .gauge { cursor:pointer; width:min(100%,210px); }
+  .link { background:none; border:0; padding:0; cursor:pointer; color:var(--accent); font:600 .75rem/1.2 var(--fc); letter-spacing:.06em; text-transform:none; }
+  .link:hover { text-decoration:underline; }
+
+  .ratingDlg { width:min(620px, calc(100vw - 32px)); }
+  .ratingDlg .rbody { padding:0; }
+
+  .main { align-items:start; margin-top:20px; }
+  @media (min-width:1100px) { .main { grid-template-columns:minmax(0,1fr) 360px; } .tblwrap { position:static; max-height:460px; } }
+  .bh h2 { font-size:.9375rem; }
+  #tblCount { margin:0; }
+
+  .sech { margin:44px 0 14px; }
+  .bar { position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 0; margin:0 0 6px;
+         border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 24px; }
+  .bar #listSeg { margin:0; }
+  .bar .tools { margin:0; align-items:center; gap:8px 16px; }
+  .fld input { width:170px; }
+  .fld input[type="number"] { width:120px; }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .fcount { padding:0; }
+  #cmp, #warn { margin-top:12px; }
+
+  .grid { gap:10px; }
+  .card { display:flex; flex-direction:column; transition:border-color .15s, transform .15s; }
+  .card:hover { transform:translateY(-2px); }
+  .card .meta { flex-wrap:nowrap; padding:7px 8px 3px; }
+  .meta .gg { font:600 .8125rem/1.2 var(--fc); }
+  .card .pr { min-width:0; }
+  .meta2 { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:22px; padding:0 8px 8px; font:500 .8125rem/1.2 var(--fc); color:var(--muted); }
+  .meta2 .left { flex:none; }
+  .meta .gg { flex:none; padding:2px 5px; border-radius:2px; color:var(--ink);
+               background:linear-gradient(90deg, color-mix(in srgb, #ff9a00 30%, transparent) var(--p,0%), transparent var(--p,0%)), color-mix(in srgb, var(--line) 55%, transparent); }
+  .meta .gg.own { color:var(--accent); }
+  .meta2 .hint { min-width:0; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sect { margin-top:26px; }
+  .sect h3 { font-size:1rem; }
+  /* Leiste mit Filter-Knopf */
+  .bar { flex-wrap:nowrap; }
+  .bar #listSeg { flex:1 1 auto; min-width:0; }
+  .bar .tools { flex:none; flex-wrap:nowrap; }
+  .search input { width:200px; }
+  .fwrap { position:relative; }
+  .fbtn { display:inline-flex; align-items:center; gap:7px; cursor:pointer; padding:6px 12px; border:1px solid var(--line); border-radius:2px;
+          background:var(--surface); color:var(--ink); font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .fbtn svg { width:15px; height:15px; }
+  .fbtn:hover, .fbtn[aria-expanded="true"] { border-color:var(--ink); }
+  .fbtn.on { border-color:var(--accent); }
+  .fbtn b { background:var(--accent); color:var(--on-accent); border-radius:9px; min-width:18px; padding:2px 5px 1px; font-size:.75rem; text-align:center; }
+  .fpanel { position:absolute; right:0; top:calc(100% + 8px); z-index:20; width:min(440px, calc(100vw - 28px));
+            background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px;
+            box-shadow:0 18px 40px rgba(0,0,0,.35); padding:6px 18px 14px; }
+  .fsec { padding:12px 0; border-bottom:1px solid var(--line); }
+  .fsec .lbl { margin-bottom:9px; }
+  .fhead { display:flex; justify-content:space-between; align-items:center; }
+  .fhead .link { font-size:.75rem; }
+  .tchips { display:flex; flex-wrap:wrap; gap:6px; }
+  .tchip { cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:6px 10px 5px; border:1px solid var(--line); border-radius:2px;
+           background:transparent; color:var(--muted); font:600 .875rem/1.1 var(--fc); letter-spacing:.04em; text-decoration:line-through; }
+  .tchip b { font-weight:500; color:var(--muted); }
+  .tchip[aria-pressed="true"] { color:var(--ink); border-color:var(--ink); text-decoration:none; background:color-mix(in srgb, var(--ink) 6%, transparent); }
+  #pChips .tchip { text-decoration:none; }
+  #pChips .tchip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); background:transparent; }
+  .fsec .fld { display:block; margin-top:8px; }
+  .fsec .fld input { width:140px; }
+  .ffoot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:12px; }
+  .ffoot .link { font-size:.8125rem; }
+  @media (max-width:760px) { .bar { flex-wrap:wrap; } .search input { width:150px; } }
+  @media (prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
 </style>
 </head>
 <body>
@@ -247,6 +334,9 @@
   <header class="top">
     <div class="brand"><b>Shop Tracker</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
     <div class="topr">
+      <div class="clock" id="clock" title="Der Shop wechselt täglich um 01:00 Uhr (00:00 UTC)">
+        <span class="lbl">Nächster Reset</span><b id="reset">–</b>
+      </div>
       <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
         <button data-th="light" aria-pressed="false">Hell</button>
         <button data-th="dark" aria-pressed="false">Dunkel</button>
@@ -256,23 +346,19 @@
 
   <section class="strip" aria-label="Kennzahlen">
     <div class="first">
-      <div>
-        <div class="lbl">Gesamtwert heute</div>
-        <div class="num"><span id="v">–</span><img class="vbl" alt="V-Bucks"></div>
-        <div id="delta" class="chg">lädt …</div>
-        <div class="sm" id="euro"></div>
-      </div>
-      <div class="clock" id="clock" title="Der Shop wechselt täglich um 00:00 UTC">
-        <span class="lbl">Nächster Reset</span><b id="reset">–</b>
-      </div>
+      <div class="lbl">Gesamtwert heute</div>
+      <div class="num"><span id="v">–</span><img class="vbl" alt="V-Bucks"></div>
+      <div id="delta" class="chg">lädt …</div>
+      <div class="sm" id="euro"></div>
     </div>
     <div>
       <div class="lbl">Angebote</div>
       <div class="num2" id="cnt">–</div>
+      <div class="chips" id="cntSub"></div>
       <div class="sm" id="asOf"></div>
     </div>
     <div class="gcell">
-      <div class="lbl">Shop-Bewertung heute</div>
+      <div class="lbl">Shop-Bewertung heute <button type="button" class="link" id="rOpen" hidden>So setzt sie sich zusammen ›</button></div>
       <div class="gauge" role="img" id="gauge" aria-label="Shop-Bewertung">
         <svg viewBox="0 0 120 66" aria-hidden="true">
           <path class="gt" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"/>
@@ -284,8 +370,8 @@
     </div>
   </section>
 
-  <details class="box rating" id="rating" hidden>
-    <summary>Shop-Bewertung: So setzt sie sich zusammen</summary>
+  <dialog class="dlg ratingDlg" id="rating" aria-labelledby="ratingTitle">
+    <h2 id="ratingTitle">Shop-Bewertung</h2>
     <div class="rbody">
       <div id="rList"></div>
       <p class="rnote" id="rNote"></p>
@@ -295,8 +381,9 @@
         <input type="file" id="rFile" accept="application/json,.json" hidden>
         <span id="rCount"></span>
       </div>
+      <form method="dialog" class="dlgBtns"><button value="close" class="pri">Schließen</button></form>
     </div>
-  </details>
+  </dialog>
 
   <div class="main">
     <section class="box" aria-label="Verlauf">
@@ -317,7 +404,7 @@
     </section>
 
     <section class="box" aria-label="Kurstabelle">
-      <div class="bh"><h2>Letzte Tage</h2></div>
+      <div class="bh"><h2>Letzte Tage</h2><span class="sm" id="tblCount"></span></div>
       <div class="tblwrap">
         <table>
           <thead><tr><th>Datum</th><th>Gesamtwert</th><th>Ø</th><th>Änderung</th></tr></thead>
@@ -329,6 +416,7 @@
 
   <section id="today" hidden>
     <div class="sech"><h2 id="todayTitle">Shop-Items</h2></div>
+    <div class="bar">
     <div class="tabs" id="listSeg" role="group" aria-label="Welche Items anzeigen">
       <button data-l="shop" aria-pressed="true">Im Shop <b id="cAll"></b></button>
       <button data-l="new" aria-pressed="false">Neu <b id="cNew"></b></button>
@@ -336,18 +424,38 @@
       <button data-l="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       <button data-l="money" aria-pressed="false">Echtgeld <b id="cMoney"></b></button>
     </div>
+    <div class="tools">
+      <label class="fld search"><span class="vh">Suche</span><input id="q" type="search" placeholder="Suchen …"></label>
+      <div class="fwrap">
+        <button type="button" class="fbtn" id="fBtn" aria-expanded="false" aria-controls="fPanel">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M4.5 8h7M7 13h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Filter <b id="fBadge" hidden></b>
+        </button>
+        <div class="fpanel" id="fPanel" role="dialog" aria-label="Filter" hidden>
+          <div class="fsec" id="fView">
+            <div class="lbl">Ansicht</div>
+            <div class="tabs" id="viewSeg" role="group" aria-label="Ansicht">
+              <button data-v="shop" aria-pressed="true">Wie im Shop</button>
+              <button data-v="all" aria-pressed="false">Alles</button>
+              <button data-v="az" aria-pressed="false">A–Z</button>
+            </div>
+          </div>
+          <div class="fsec">
+            <div class="lbl fhead">Was anzeigen <span><button type="button" class="link" id="tAll">Alle</button> · <button type="button" class="link" id="tNone">Keine</button></span></div>
+            <div class="tchips" id="tChips"></div>
+          </div>
+          <div class="fsec">
+            <div class="lbl">Preis bis</div>
+            <div class="tchips" id="pChips"></div>
+            <label class="fld"><span class="vh">Max. Preis in V-Bucks</span><input id="maxp" type="number" min="0" step="100" placeholder="Eigener Wert"></label>
+          </div>
+          <div class="ffoot"><span class="fcount" id="fcount"></span><button type="button" class="link" id="fReset">Alles zurücksetzen</button></div>
+        </div>
+      </div>
+    </div>
+    </div>
     <p class="sub" id="cmp" hidden></p>
     <p class="warn" id="warn" hidden></p>
-    <div class="tools">
-      <div class="tabs" id="viewSeg" role="group" aria-label="Ansicht">
-        <button data-v="shop" aria-pressed="true">Wie im Shop</button>
-        <button data-v="all" aria-pressed="false">Alles</button>
-        <button data-v="az" aria-pressed="false">A–Z</button>
-      </div>
-      <label>Suche <input id="q" type="search" placeholder="Name"></label>
-      <label><span>Max. Preis <img class="vbl" alt="V-Bucks"></span> <input id="maxp" type="number" min="0" step="100" placeholder="z. B. 1.500"></label>
-      <span class="fcount" id="fcount"></span>
-    </div>
     <div class="grid" id="todayGrid" hidden></div>
     <div id="todaySections"></div>
   </section>
@@ -373,6 +481,7 @@
     <div class="idVote" id="idVote"></div>
     <div class="dlgBtns">
       <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg ansehen ↗</a>
+      <button type="button" id="idRate" hidden>Eigener Wert</button>
       <button value="close" class="pri">Schließen</button>
     </div>
   </form>
@@ -522,6 +631,7 @@ async function init() {
     d.textContent = 'Erster Messwert, ab morgen siehst du die Veränderung';
   }
 
+  $('tblCount').textContent = HIST.length === 1 ? '1 Tag' : HIST.length + ' Tage';
   // Kurstabelle: neueste Tage oben
   const body = $('tbl');
   for (let i = HIST.length - 1; i >= Math.max(0, HIST.length - 120); i--) {
@@ -713,7 +823,7 @@ function renderRating() {
   if (!SHOP || !SHOP.offers || !SHOP.offers.length) return;
   const r = rateShop();
   if (r.total === null) return;
-  $('rating').hidden = false;
+  $('rOpen').hidden = false;
   $('rScore').textContent = r.total;
   const gf = $('gFill');
   gf.setAttribute('class', 'gf ' + (r.total >= 65 ? 'up' : r.total < 35 ? 'down' : 'mid'));
@@ -809,6 +919,9 @@ $('rFile').addEventListener('change', async () => {
 const VOTES = [['4', '🔥'], ['3', '😍'], ['2', '😐'], ['1', '🤮'], ['0', '💩']];
 function openItem(o, kind) {
   const d = $('itemDlg');
+  itemCur = o;
+  $('idRate').hidden = !o.outfit;
+  $('idRate').textContent = typeof RATINGS[o.track] === 'number' ? 'Eigenen Wert ändern' : 'Eigenen Wert eintragen';
   $('idSection').textContent = o.section || '';
   $('idName').textContent = o.name;
   const img = $('idImg');
@@ -866,6 +979,12 @@ function openItem(o, kind) {
   if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
 }
 $('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
+let itemCur = null;
+$('idRate').addEventListener('click', () => { const o = itemCur; $('itemDlg').close(); if (o) openRate(o); });
+const openRating = () => { const d = $('rating'); if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); };
+$('rOpen').addEventListener('click', openRating);
+$('gauge').addEventListener('click', () => { if (!$('rOpen').hidden) openRating(); });
+$('rating').addEventListener('click', e => { if (e.target === $('rating')) $('rating').close(); });
 
 /* ---------- Shop ---------- */
 let view = 'shop', tab = 'shop';
@@ -952,6 +1071,10 @@ async function loadShop() {
   MONEY = Array.isArray(s.money) ? s.money : [];
   $('cAll').textContent = s.offers.length + MONEY.length;
   $('cMoney').textContent = MONEY.length;
+  const chip = (t, cls) => { const c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); c.textContent = t; return c; };
+  $('cntSub').textContent = '';
+  $('cntSub').append(chip(s.offers.filter(isNew).length + ' neu', 'up'), chip((s.removed || []).length + ' raus', 'down'));
+  if (MONEY.length) $('cntSub').append(chip(MONEY.length + ' Echtgeld'));
   $('cNew').textContent = s.offers.filter(isNew).length;
   $('cOut').textContent = (s.removed || []).length;
   $('cLeave').textContent = s.offers.filter(isLeaving).length;
@@ -974,6 +1097,78 @@ async function loadShop() {
   renderRating();
 }
 
+/* ---------- Filter: Typen an/aus, Preis, Ansicht ---------- */
+const TYPES = [
+  ['outfit', 'Skins'], ['backpack', 'Backblings'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'],
+  ['emote', 'Emotes'], ['wrap', 'Lackierungen'], ['shoes', 'Kicks'], ['companion', 'Begleiter'],
+  ['track', 'Songs'], ['instrument', 'Instrumente'], ['car', 'Autos'], ['bundle', 'Bundles'], ['other', 'Sonstiges'],
+];
+const TYPE_RX = [
+  ['outfit', /^(Character_|CID_)/i], ['pickaxe', /^Pickaxe_/i], ['glider', /^Glider_/i], ['emote', /^EID_/i],
+  ['backpack', /^(Backpack_|BID_)/i], ['wrap', /^Wrap_/i], ['shoes', /^Shoes_/i], ['companion', /^Companion_/i],
+  ['track', /^sid_placeholder/i], ['instrument', /^(Sparks_|Guitar_|Bass_|Drum|Keyboard_|Mic_)/i],
+  ['car', /^(CarBody_|CarSkin_|Wheel_|ID_DriftTrail|ID_Booster|Body_|Skin_)/i],
+];
+const typeCache = new Map();
+function typeOf(o) {
+  if (typeCache.has(o.id)) return typeCache.get(o.id);
+  const [ids, bundle] = String(o.id).split('|');
+  let t = 'other';
+  if (bundle) t = 'bundle';
+  else {
+    const list = (ids || '').split('+');
+    for (const [k, rx] of TYPE_RX) if (list.some(id => rx.test(id))) { t = k; break; }   // Reihenfolge = Vorrang (Skin vor Backbling)
+  }
+  typeCache.set(o.id, t);
+  return t;
+}
+let HIDDEN = new Set();
+try { HIDDEN = new Set(JSON.parse(localStorage.getItem('hiddenTypes') || '[]')); } catch (e) {}
+const saveHidden = () => { try { localStorage.setItem('hiddenTypes', JSON.stringify([...HIDDEN])); } catch (e) {} };
+const PRICES = [500, 800, 1200, 1500, 2000];
+
+function renderFilter(tabList) {
+  const counts = {};
+  for (const o of tabList) { const t = typeOf(o); counts[t] = (counts[t] || 0) + 1; }
+  const box = $('tChips'); box.textContent = '';
+  for (const [k, label] of TYPES) {
+    if (!counts[k] && !HIDDEN.has(k)) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tchip';
+    b.setAttribute('aria-pressed', String(!HIDDEN.has(k)));
+    b.append(document.createTextNode(label + ' '));
+    const n = document.createElement('b'); n.textContent = counts[k] || 0; b.append(n);
+    b.addEventListener('click', () => { HIDDEN.has(k) ? HIDDEN.delete(k) : HIDDEN.add(k); saveHidden(); renderToday(); });
+    box.append(b);
+  }
+  const max = parseFloat($('maxp').value);
+  const pb = $('pChips'); pb.textContent = '';
+  for (const v of [null, ...PRICES]) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tchip';
+    b.setAttribute('aria-pressed', String(v === null ? isNaN(max) : max === v));
+    b.textContent = v === null ? 'Alle' : fmt(v);
+    b.addEventListener('click', () => { $('maxp').value = v === null ? '' : v; renderToday(); });
+    pb.append(b);
+  }
+  const active = (HIDDEN.size ? 1 : 0) + (isNaN(max) ? 0 : 1);
+  $('fBadge').hidden = !active; $('fBadge').textContent = active;
+  $('fBtn').classList.toggle('on', !!active);
+}
+function setPanel(open) {
+  $('fPanel').hidden = !open; $('fBtn').setAttribute('aria-expanded', String(open));
+}
+$('fBtn').addEventListener('click', e => { e.stopPropagation(); setPanel($('fPanel').hidden); });
+$('fPanel').addEventListener('click', e => e.stopPropagation());   // Klicks im Panel lassen es offen
+document.addEventListener('click', () => { if (!$('fPanel').hidden) setPanel(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('fPanel').hidden) { setPanel(false); $('fBtn').focus(); } });
+$('tAll').addEventListener('click', () => { HIDDEN.clear(); saveHidden(); renderToday(); });
+$('tNone').addEventListener('click', () => { for (const [k] of TYPES) HIDDEN.add(k); saveHidden(); renderToday(); });
+$('fReset').addEventListener('click', () => {
+  HIDDEN.clear(); saveHidden(); $('maxp').value = ''; $('q').value = '';
+  view = 'shop'; try { localStorage.setItem('view', view); } catch (e) {}
+  $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
+  renderToday();
+});
+
 function renderToday() {
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
@@ -983,7 +1178,8 @@ function renderToday() {
     : tab === 'money' ? MONEY
     : SHOP.offers.concat(MONEY);
   const list = tabList.filter(o =>
-    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price <= max)));
+    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price <= max)) && !HIDDEN.has(typeOf(o)));
+  renderFilter(tabList);
   const extra = tab === 'new' ? list.filter(o => EXTRA.has(o.id)).length : 0;
   $('fcount').textContent = `${list.length} von ${tabList.length} Angeboten`
     + (extra ? `, davon ${extra} Bundle-Teile, die schon vorher einzeln da waren` : '');
@@ -997,14 +1193,14 @@ function renderToday() {
   cmp.hidden = !cmp.textContent;
 
   const kind = tab === 'new' ? 'new' : tab === 'out' ? 'out' : 'neutral';
-  const emptyText = tabList.length ? 'Keine Treffer für diese Filter.'
+  const emptyText = tabList.length ? 'Keine Treffer. Passe den Filter an oder setze ihn zurück.'
     : tab === 'new' ? 'Nichts Neues seit dem letzten Tag.'
     : tab === 'out' ? 'Nichts wurde entfernt.'
     : tab === 'money' ? 'Keine Echtgeld-Angebote gefunden (fortnite.gg war beim letzten Lauf nicht erreichbar).'
     : 'Heute läuft nichts aus.';
 
   // "Nicht mehr im Shop" hat keine Shop-Bereiche: immer als einfache Liste
-  $('viewSeg').hidden = tab === 'out';
+  $('fView').hidden = tab === 'out';
   const sections = view === 'shop' && tab !== 'out';
   $('todayGrid').hidden = sections;
   $('todaySections').hidden = !sections;
@@ -1096,48 +1292,31 @@ function fill(el, list, emptyText, kind) {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = o.name;
     art.append(nm);
 
+    // Zeile 1: Preis links, Bewertung rechts
     const meta = document.createElement('div'); meta.className = 'meta';
     const pr = document.createElement('span'); pr.className = 'pr';
     if (o.money) { pr.className = 'pr money'; pr.textContent = o.money === '$0' ? 'Echtgeld' : o.money; pr.title = 'Preis in echtem Geld (laut fortnite.gg)'; }
     else pr.append(vbImg('vb'), document.createTextNode(fmt(o.price)));
     meta.append(pr);
-    if (o.outfit && kind !== 'out') {
-      const r = RATINGS[o.track];
-      const rb = document.createElement('button');
-      rb.type = 'button'; rb.className = 'rate' + (typeof r === 'number' ? ' on' : '');
-      rb.textContent = typeof r === 'number' ? `★ ${fmtPct(r)}` : o.gg ? `🔥 ${Math.round(o.gg.score)}` : '★ +';
-      rb.title = typeof r === 'number' ? `Eigener Wert: ${fmtPct(r)} (klicken zum Ändern)`
-        : o.gg ? `fortnite.gg: ${fmtPct(o.gg.score)} von 100 aus ${fmt(o.gg.votes)} Stimmen (klicken für eigenen Wert)`
-        : 'Bewertung eintragen';
-      rb.addEventListener('click', ev => { ev.stopPropagation(); openRate(o); });
-      meta.append(rb);
-    } else if (o.gg && kind !== 'out') {
-      const g = document.createElement('span'); g.className = 'gg';
-      g.textContent = `🔥 ${Math.round(o.gg.score)}`;
-      g.title = `fortnite.gg: ${fmtPct(o.gg.score)} von 100 aus ${fmt(o.gg.votes)} Stimmen`;
+    const own = RATINGS[o.track];
+    if (kind !== 'out' && (typeof own === 'number' || o.gg)) {
+      const g = document.createElement('span'); g.className = 'gg' + (typeof own === 'number' ? ' own' : '');
+      const sc = typeof own === 'number' ? own : o.gg.score;
+      g.textContent = (typeof own === 'number' ? '★ ' : '🔥 ') + Math.round(sc);
+      g.title = typeof own === 'number' ? `Eigener Wert: ${fmtPct(own)}` : `fortnite.gg: ${fmtPct(o.gg.score)} von 100 aus ${fmt(o.gg.votes)} Stimmen`;
+      g.style.setProperty('--p', Math.round(sc) + '%');
       meta.append(g);
     }
-    if (kind !== 'out') {
-      const left = leftText(o.until);
-      if (left) {
-        const l = document.createElement('span'); l.className = 'left'; l.textContent = left;
-        l.title = 'Noch im Shop'; meta.append(l);
-      }
-    }
-    card.append(art, meta);
-
-    const inB = kind !== 'out' && IN_BUNDLE.get(o.id);
-    if (inB) {
-      const z = document.createElement('div'); z.className = 's';
-      z.textContent = `Auch im ${inB[0]}${inB.length > 1 ? ` (+${inB.length - 1})` : ''}`;
-      z.title = 'Einzeln kaufbar und Teil von: ' + inB.join(', ');
-      card.append(z);
-    }
+    // Zeile 2: Restzeit, bei "Neu" wann zuletzt im Shop (immer gleich hoch)
+    const m2 = document.createElement('div'); m2.className = 'meta2';
+    const parts = [];
+    if (kind !== 'out') { const left = leftText(o.until); if (left) parts.push(['left', 'noch ' + left, 'Noch im Shop']); }
     const info = seenInfo(o, kind);
-    if (info) {
-      const z = document.createElement('div'); z.className = 's'; z.textContent = info.text; z.title = info.title;
-      card.append(z);
+    if (info) parts.push(['hint', info.text, info.title]);
+    for (const [cls, text, title] of parts) {
+      const z = document.createElement('span'); z.className = cls; z.textContent = text; z.title = title; m2.append(z);
     }
+    card.append(art, meta, m2);
     frag.append(card);
   }
   el.append(frag);
