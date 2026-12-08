@@ -156,6 +156,14 @@ const ggInfo = g => ({ score: ggScore(g), votes: g.total, counts: g.counts, ggId
   if (!res.ok) throw new Error('API-Fehler: ' + res.status);
   const { data } = await res.json();
 
+  // Absicherung: Liefert die API noch den Shop vom Vortag (Lauf kurz nach dem Reset), nichts speichern.
+  // Der zweite geplante Lauf eine Stunde später holt den neuen Shop dann nach.
+  const apiDate = data && data.date ? String(data.date).slice(0, 10) : null;
+  if (apiDate && apiDate < TODAY) {
+    console.log(`Shop noch nicht aktualisiert (API-Stand ${apiDate}, heute ${TODAY}). Es wird nichts gespeichert.`);
+    return;
+  }
+
   const offers = (data.entries || []).map(toOffer);
   // in Shop-Reihenfolge bringen
   offers.sort((a, b) => b.rank - a.rank || b.prio - a.prio || b.sub - a.sub
