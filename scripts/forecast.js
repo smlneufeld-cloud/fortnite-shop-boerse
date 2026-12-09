@@ -22,10 +22,11 @@ async function getJson(url, { timeout = 60000, retries = 2, headers = {} } = {})
   for (let k = 0; k <= retries; k++) {
     try {
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeout);
-      const r = await fetch(url, { signal: ac.signal, headers: { 'Accept': 'application/json', ...headers } });
-      clearTimeout(tm);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
+      try {
+        const r = await fetch(url, { signal: ac.signal, headers: { 'Accept': 'application/json', ...headers } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } finally { clearTimeout(tm); }
     } catch (e) { err = e; if (k < retries) await new Promise(res => setTimeout(res, 2000 * (k + 1))); }
   }
   throw err;
@@ -34,7 +35,7 @@ async function getJson(url, { timeout = 60000, retries = 2, headers = {} } = {})
 /* ---------- Item-Historie (fortnite-api.com) */
 async function loadItems() {
   // responseFlags=4 = Shop-Historie mitliefern (dieselbe Option wie in scripts/update.js für /v2/shop)
-  const j = await getJson('https://fortnite-api.com/v2/cosmetics/br?responseFlags=4', { timeout: 180000 });
+  const j = await getJson('https://fortnite-api.com/v2/cosmetics/br?responseFlags=4', { timeout: 180000, retries: 1 });
   const list = j && Array.isArray(j.data) ? j.data : null;
   if (!list || list.length < 1000) throw new Error('Unerwartete Antwort der Cosmetics-API');
   const items = list.map(c => L.normItem(c, TODAY)).filter(Boolean);
@@ -206,10 +207,10 @@ function relation(st) {
   const phaseDiff = st.m14 !== null && st.m90 !== null ? st.m14 - st.m90 : 0;
   const sd365 = sdev(S.score.slice(Math.max(0, o - 364), o + 1).filter(x => x !== null)) || 25;
   const phaseT = phaseDiff / (sd365 / Math.sqrt(14));
-  const phase = phaseT >= 1.5 ? 'gut' : phaseT <= -1.5 ? 'schlecht' : 'normal';
+  const phase = phaseT >= 1.5 ? 'gut' : phaseT <= -1.5 ? 'schlecht' : phaseT >= 0.75 ? 'eher gut' : phaseT <= -0.75 ? 'eher schlecht' : 'normal';
   const wdSig = st.weekday.map((w, i) => ({ day: WD[i], eff: r1(w.eff), t: r1(w.t), used: r1(w.shrunk) }));
   const strongWd = wdSig.filter(w => w.t !== null && Math.abs(w.t) >= 2.7).sort((a, b) => Math.abs(b.eff) - Math.abs(a.eff));
-  det.historisch = `Niveau der letzten 90 Tage: ${Math.round(st.base)}. ` + (strongWd.length
+  det.historisch = `Normalniveau (60 und 180 Tage): ${Math.round(st.base)}. ` + (strongWd.length
     ? `Wiederkehrendes Wochenmuster: ${strongWd.slice(0, 2).map(w => `${w.day} ${sgn(w.eff)}`).join(', ')} Punkte. `
     : 'Kein belastbares Wochentagsmuster. ')
     + (Math.abs(st.acf[7].r) > 2 / Math.sqrt(st.acf[7].n || 1) ? `Wochenrhythmus messbar (Korrelation ${st.acf[7].r.toFixed(2).replace('.', ',')}).` : 'Kein messbarer Wochenrhythmus.');
@@ -258,9 +259,10 @@ function relation(st) {
     const running = S.num(o) >= a && S.num(o) <= b;
     const proof = (meta.recent[ev.key] || 0) >= 3 || (meta.sectionHits[ev.key] || []).length > 0;
     const yrs = Object.entries(meta.eventYears[ev.key] || {}).filter(([, n]) => n >= 3).map(([yy]) => Number(yy)).filter(yy => yy < y);
+    const hint = (meta.sectionHits[ev.key] || []).length ? `Shop-Abschnitte heute: ${meta.sectionHits[ev.key].slice(0, 3).join(', ')}` : `${meta.recent[ev.key]} passende neue Items in den letzten 3 Wochen`;
     push({ kind: 'fortnite', key: ev.key, name: ev.label, start: ds(a), end: ds(b), status: running && proof ? 'bestätigt' : 'vermutet',
-      why: running && proof ? ((meta.sectionHits[ev.key] || []).length ? `Shop-Abschnitte heute: ${meta.sectionHits[ev.key].slice(0, 3).join(', ')}` : `${meta.recent[ev.key]} passende neue Items in den letzten 3 Wochen`)
-        : `übliche Zeit, in den Vorjahren ${yrs.length ? 'nachweisbar ' + yrs.slice(-4).join(', ') : 'nicht nachweisbar'}`,
+      why: running && proof ? hint
+        : `übliche Zeit, in den Vorjahren ${yrs.length ? 'nachweisbar ' + yrs.slice(-4).join(', ') : 'nicht nachweisbar'}` + (proof ? `. Erste Hinweise: ${hint}` : ''),
       effect: stv.effect, t: stv.t, n: stv.n, relation: relation(stv) });
   }
   if (st.nextSeason !== null) push({ kind: 'fortnite', key: 'saisonstart', name: 'Neue Saison (geschätzt)', start: ds(st.nextSeason), end: ds(st.nextSeason + 6), status: 'vermutet',
@@ -287,7 +289,9 @@ function relation(st) {
   v.push(`Für ${dmy(days[0].date)} bis ${dmy(days[H - 1].date)} erwartet der Analyzer ${Math.round(total)} von 100 Punkten (${lbl}). 50 entspricht einem typischen Shop-Tag des letzten Jahres.`);
   v.push(phase === 'gut' ? `Gerade läuft eine gute Phase: Die letzten 14 Tage lagen bei ${Math.round(st.m14)} Punkten, deutlich über dem 90-Tage-Schnitt von ${Math.round(st.m90)}.`
     : phase === 'schlecht' ? `Gerade läuft eine schwache Phase: Die letzten 14 Tage lagen bei ${Math.round(st.m14)} Punkten, deutlich unter dem 90-Tage-Schnitt von ${Math.round(st.m90)}.`
-    : `Die letzten 14 Tage (${Math.round(st.m14 ?? st.base)}) liegen im normalen Bereich des 90-Tage-Schnitts (${Math.round(st.base)}).`);
+    : phase === 'eher gut' ? `Die letzten 14 Tage (${Math.round(st.m14)}) liegen etwas über dem 90-Tage-Schnitt (${Math.round(st.m90)}), eine leicht gute Phase.`
+    : phase === 'eher schlecht' ? `Die letzten 14 Tage (${Math.round(st.m14)}) liegen etwas unter dem 90-Tage-Schnitt (${Math.round(st.m90)}), eine leicht schwache Phase.`
+    : `Die letzten 14 Tage (${Math.round(st.m14 ?? st.base)}) liegen im normalen Bereich des 90-Tage-Schnitts (${Math.round(st.m90 ?? st.base)}).`);
   const ranked = fac.filter(f => f.impact !== null).sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
   const up = ranked.filter(f => f.impact >= 0.5), down = ranked.filter(f => f.impact <= -0.5);
   if (up.length) v.push(`Nach oben ziehen vor allem: ${up.slice(0, 2).map(f => `${f.label} (${sgn(f.impact)})`).join(', ')}.`);

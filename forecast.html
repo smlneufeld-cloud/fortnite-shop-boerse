@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Forecast – Shop Tracker</title>
+<script>
+/* Farbschema wie auf der Hauptseite (gleicher Speicher) */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Farben, Schriften und Bausteine wie in index.html */
+  :root {
+    color-scheme: light;
+    --bg:#E8E9EB; --surface:#FFFFFF; --line:#CBCED3; --ink:#101214; --muted:#586069;
+    --accent:#A25F00; --on-accent:#FFFFFF; --up:#0E7F48; --down:#C23A2E; --ph:#DADDE1;
+    --fc:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#0B0D0F; --surface:#13161A; --line:#272C33; --ink:#ECE9E2; --muted:#8B929C;
+    --accent:#FFB400; --on-accent:#101214; --up:#2ED47A; --down:#FF5A4D; --ph:#1D2228;
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .wrap { padding:0 clamp(14px,2vw,40px) 64px; max-width:1480px; margin:0 auto; }
+  button { font:inherit; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  a { color:var(--accent); }
+
+  .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 22px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .brand { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; }
+  .brand b { font:700 1.5rem/1 var(--fc); letter-spacing:.09em; text-transform:uppercase; }
+  .brand b::before { content:""; display:inline-block; width:1.05em; height:1.05em; vertical-align:-.12em; margin-right:10px;
+                    background:#FF8A00; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.6'/%3E%3Ccircle cx='18' cy='20' r='1.6'/%3E%3Cpath d='M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.9a1.5 1.5 0 0 0 1.5-1.1L21.5 7H6.2'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.6'/%3E%3Ccircle cx='18' cy='20' r='1.6'/%3E%3Cpath d='M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.9a1.5 1.5 0 0 0 1.5-1.1L21.5 7H6.2'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .brand b a { color:inherit; text-decoration:none; }
+  .brand span { color:var(--muted); font-size:.875rem; }
+  .topr { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:4px 20px; }
+  .tabs button, .tabs a { background:none; border:0; border-bottom:2px solid transparent; padding:5px 0; cursor:pointer; text-decoration:none;
+                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+  .tabs button:hover, .tabs a:hover { color:var(--ink); }
+  .tabs [aria-pressed="true"], .tabs [aria-current="page"] { color:var(--ink); border-bottom-color:var(--accent); }
+
+  .lbl { font:600 .75rem/1.2 var(--fc); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .sm { color:var(--muted); font-size:.875rem; margin-top:5px; }
+  .strip { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); margin-top:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:700px) { .strip { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (min-width:1100px) { .strip { grid-template-columns:1.1fr 1fr 1.2fr; } }
+  .strip > div { background:var(--surface); padding:18px 22px 20px; }
+  .num2 { font:700 clamp(1.8rem,2.7vw,2.6rem)/1.05 var(--fc); font-variant-numeric:tabular-nums; }
+  .rd { font:600 1.0625rem/1.2 var(--fc); letter-spacing:.03em; }
+  .up { color:var(--up); } .down { color:var(--down); } .mid { color:var(--accent); }
+
+  .gauge { position:relative; width:min(100%,230px); margin:4px auto 0; }
+  .gauge svg { display:block; width:100%; height:auto; overflow:visible; }
+  .gauge path { fill:none; stroke-width:11; }
+  .gauge .gt { stroke:var(--line); }
+  .gauge .gf { stroke:var(--muted); transition:stroke-dasharray .9s cubic-bezier(.2,.7,.2,1), stroke .3s; }
+  .gauge .gf.up { stroke:var(--up); } .gauge .gf.down { stroke:var(--down); } .gauge .gf.mid { stroke:var(--accent); }
+  .gnum { position:absolute; left:0; right:0; bottom:0; text-align:center; font:700 clamp(2rem,3vw,2.8rem)/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .gnum small { font-size:.4em; color:var(--muted); margin-left:.25em; letter-spacing:.04em; }
+  .gband { text-align:center; margin-top:8px; font:700 1.25rem/1 var(--fc); letter-spacing:.1em; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin-top:14px; font-size:.9375rem; }
+  .kv dt { color:var(--muted); } .kv dd { margin:0; font:600 1.0625rem/1.3 var(--fc); letter-spacing:.02em; }
+
+  .rec { font:700 clamp(1.7rem,2.6vw,2.3rem)/1.05 var(--fc); letter-spacing:.06em; margin:4px 0 8px; }
+  .recbar { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; margin:10px 0 12px; }
+  .recbar span { height:6px; background:var(--line); }
+  .recbar span.on { background:var(--accent); }
+  .recbar + .rl { display:flex; justify-content:space-between; font:600 .6875rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-top:-6px; margin-bottom:10px; }
+  .rec-why { margin:0; padding-left:18px; color:var(--muted); font-size:.875rem; }
+  .rec-why li { margin:3px 0; }
+
+  .sech { display:flex; align-items:center; gap:16px; margin:44px 0 14px; }
+  .sech h2 { font:700 1.1875rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; white-space:nowrap; }
+  .sech::after { content:""; flex:1; height:1px; background:var(--line); }
+  .box { background:var(--surface); border:1px solid var(--line); }
+  .bh { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 20px; min-height:46px; padding:6px 16px; border-bottom:1px solid var(--line); }
+  .bh h3 { font:700 .9375rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; }
+  .bb { padding:10px 12px 4px; }
+  svg.chart { width:100%; height:auto; display:block; touch-action:pan-y; font-family:var(--fc); }
+  .readout { padding:6px 16px 14px; font:600 1.0625rem/1.3 var(--fc); letter-spacing:.02em; min-height:2.2em; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 18px; padding:0 16px 14px; color:var(--muted); font:600 .8125rem/1.2 var(--fc); letter-spacing:.04em; }
+  .legend i { display:inline-block; width:14px; height:3px; vertical-align:middle; margin-right:6px; background:var(--muted); }
+  .legend i.fc { background:var(--accent); }
+  .legend i.band { height:10px; background:color-mix(in srgb, var(--accent) 22%, transparent); }
+  .two { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:1100px) { .two { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:start; } }
+
+  .segs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1px; background:var(--line); border-top:1px solid var(--line); }
+  .segs > div { background:var(--surface); padding:10px 12px 12px; }
+  .segs b { display:block; font:700 1.5rem/1 var(--fc); font-variant-numeric:tabular-nums; margin:2px 0 4px; }
+  .segs .sm { margin:0; font-size:.8125rem; }
+  @media (max-width:700px) { .segs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
+  .rbody { padding:6px 18px 12px; }
+  .rrow { display:grid; grid-template-columns:minmax(120px,210px) minmax(0,1fr) 48px; align-items:center; gap:2px 12px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .rrow:last-child { border-bottom:0; }
+  .rrow .rl { font:600 1rem/1.2 var(--fc); letter-spacing:.03em; }
+  .rrow .rl small { display:block; color:var(--muted); font-weight:500; font-size:.8125rem; letter-spacing:.02em; }
+  .rrow .rv { text-align:right; font:700 1.0625rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .rbar { height:8px; background:var(--line); position:relative; }
+  .rbar i { position:absolute; left:0; top:0; bottom:0; background:var(--accent); border-radius:0 4px 4px 0; }
+  .rbar u { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--ink); opacity:.5; text-decoration:none; }
+  .rrow .rdt { grid-column:1 / -1; color:var(--muted); font-size:.8125rem; }
+
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; padding:8px 10px; white-space:nowrap; border-bottom:1px solid var(--line); font:600 .75rem/1.2 var(--fc); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:.875rem; }
+  td.d { font:600 1rem/1.3 var(--fc); white-space:nowrap; }
+  td.n { font:600 1rem/1.3 var(--fc); letter-spacing:.02em; }
+  tr.later td { opacity:.62; }
+  .tblwrap { overflow:auto; }
+  .chip { display:inline-block; font:600 .75rem/1 var(--fc); letter-spacing:.06em; text-transform:uppercase; padding:4px 6px 3px; border:1px solid var(--line); border-radius:2px; color:var(--muted); white-space:nowrap; }
+  .chip.ok { color:var(--up); border-color:color-mix(in srgb, var(--up) 45%, transparent); }
+  .chip.sus { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); }
+  .rel.plus { color:var(--up); } .rel.minus { color:var(--down); }
+
+  .verdict { padding:16px 20px 18px; }
+  .verdict p { margin:0 0 9px; max-width:95ch; }
+  .verdict p:first-child { font:600 1.1875rem/1.35 var(--fc); letter-spacing:.02em; }
+  .mgrid { display:grid; gap:1px; background:var(--line); grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); }
+  .mgrid > div { background:var(--surface); padding:12px 16px 14px; }
+  .mgrid b { display:block; font:700 1.5rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
+  .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:95ch; }
+  .note p { margin:0 0 8px; }
+  .warn { border:1px solid var(--down); border-left-width:4px; background:var(--surface); padding:10px 14px; margin:16px 0 0; max-width:90ch; }
+  .tip { position:fixed; z-index:30; pointer-events:none; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-top:2px solid var(--accent);
+         padding:7px 10px; font:600 .9375rem/1.3 var(--fc); letter-spacing:.02em; box-shadow:0 10px 24px rgba(0,0,0,.3); max-width:260px; }
+  .tip small { display:block; color:var(--muted); font-weight:500; font-size:.8125rem; }
+  .dlg { border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:22px 24px 18px; background:var(--surface); color:var(--ink); width:min(380px, calc(100vw - 32px)); }
+  .dlg::backdrop { background:rgba(0,0,0,.55); }
+  .dlg h2 { font:700 1.25rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; margin:0 0 12px; }
+  .dlg p { margin:0 0 20px; }
+  .dlgBtns { display:flex; justify-content:flex-end; gap:10px; }
+  .dlgBtns button { cursor:pointer; padding:8px 16px; border:1px solid var(--line); border-radius:2px; background:transparent; color:var(--ink); font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .dlgBtns .pri { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  details.more > summary { cursor:pointer; color:var(--accent); font:600 .875rem/1.2 var(--fc); letter-spacing:.06em; padding:12px 16px; list-style:none; }
+  details.more > summary::-webkit-details-marker { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><b><a href="./">Shop Tracker</a></b><span>Shop Forecast: Wie gut werden die nächsten 14 Tage?</span></div>
+    <div class="topr">
+      <nav class="tabs" aria-label="Bereiche">
+        <a href="./">Shop</a>
+        <a href="forecast.html" aria-current="page">Shop Forecast</a>
+      </nav>
+      <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
+        <button data-th="light" aria-pressed="false">Hell</button>
+        <button data-th="dark" aria-pressed="false">Dunkel</button>
+      </div>
+    </div>
+  </header>
+
+  <p class="warn" id="err" hidden></p>
+  <p class="warn" id="stale" hidden></p>
+
+  <div id="app" hidden>
+  <!-- A + F: Hauptbewertung und Token-Empfehlung -->
+  <section class="strip" aria-label="Hauptbewertung">
+    <div>
+      <div class="lbl">Forecast Score · nächste 14 Tage</div>
+      <div class="gauge" role="img" id="gauge">
+        <svg viewBox="0 0 120 66" aria-hidden="true">
+          <path class="gt" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"/>
+          <path class="gf" id="gFill" d="M10 60 A50 50 0 0 1 110 60" pathLength="100" stroke-dasharray="0 100"/>
+        </svg>
+        <div class="gnum"><span id="score">–</span><small>/ 100</small></div>
+      </div>
+      <div class="gband" id="band"></div>
+    </div>
+    <div>
+      <div class="lbl">Prognosesicherheit</div>
+      <div class="num2" id="conf">–</div>
+      <div class="sm" id="confWhy"></div>
+      <dl class="kv">
+        <dt>Zeitraum</dt><dd id="period">–</dd>
+        <dt>Datenstand</dt><dd id="asOf">–</dd>
+        <dt>Heutiger Shop</dt><dd id="todayS">–</dd>
+      </dl>
+    </div>
+    <div>
+      <div class="lbl">Token-Empfehlung</div>
+      <div class="rec" id="rec">–</div>
+      <div class="recbar" id="recBar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="rl" aria-hidden="true"><span>Jetzt einlösen</span><span>Definitiv abwarten</span></div>
+      <ul class="rec-why" id="recWhy"></ul>
+    </div>
+  </section>
+
+  <!-- E: Analyzer Verdict -->
+  <div class="sech"><h2>Analyzer Verdict</h2></div>
+  <section class="box verdict" id="verdict" aria-label="Begründung"></section>
+
+  <!-- B: 14-Tage-Diagramm -->
+  <div class="sech"><h2>14-Tage-Prognose</h2></div>
+  <section class="box" aria-label="14-Tage-Diagramm">
+    <div class="bh"><h3>Erwartete Shop-Qualität pro Tag</h3><span class="sm" id="chartSub"></span></div>
+    <div class="bb"><svg class="chart" id="chart" viewBox="0 0 900 340" role="img" aria-label="Verlauf und Prognose der Shop-Qualität"></svg></div>
+    <div class="readout" id="readout" aria-live="polite"></div>
+    <div class="legend"><span><i></i>Echte Tageswerte (letzte 30 Tage)</span><span><i class="fc"></i>Prognose</span><span><i class="band"></i>Bereich, in dem 80 % der Backtest-Ergebnisse lagen</span></div>
+    <div class="segs" id="segs"></div>
+  </section>
+
+  <div class="two">
+    <!-- C: Faktor-Analyse -->
+    <div>
+      <div class="sech"><h2>Faktor-Analyse</h2></div>
+      <section class="box" aria-label="Faktoren">
+        <div class="bh"><h3>Prognose je Faktor (0–100)</h3><span class="sm" id="wInfo"></span></div>
+        <div class="rbody" id="factors"></div>
+      </section>
+    </div>
+    <!-- D: Event Calendar -->
+    <div>
+      <div class="sech"><h2>Event Calendar</h2></div>
+      <section class="box" aria-label="Kommende Events, Feiertage und Ferien">
+        <div class="bh"><h3>Die nächsten 30 Tage</h3><span class="sm">blass = nach dem Prognosezeitraum</span></div>
+        <div class="tblwrap"><table>
+          <thead><tr><th>Wann</th><th>Was</th><th>Status</th><th>Historischer Vergleich</th></tr></thead>
+          <tbody id="cal"></tbody>
+        </table></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Analyse der Zeitfenster -->
+  <div class="sech"><h2>Shop-Phasen</h2></div>
+  <section class="box" aria-label="Zeitfenster">
+    <div class="mgrid" id="windows"></div>
+    <details class="more"><summary>Wochentage und Monate ›</summary><div class="tblwrap"><table><thead><tr><th>Wochentag</th><th>Abweichung</th><th>Belastbar?</th></tr></thead><tbody id="wd"></tbody></table>
+      <table><thead><tr><th>Monat</th><th>Abweichung vom Jahresniveau</th><th>Tage</th></tr></thead><tbody id="mon"></tbody></table></div></details>
+  </section>
+
+  <!-- Backtesting -->
+  <div class="sech"><h2>Backtesting</h2></div>
+  <section class="box" aria-label="Backtesting">
+    <div class="mgrid" id="bt"></div>
+    <details class="more"><summary>Gewichte und Faktor-Güte ›</summary><div class="tblwrap"><table>
+      <thead><tr><th>Faktor</th><th>Standard</th><th>Optimiert</th><th>Aktiv</th><th>Fehler allein</th><th>Zusammenhang (r)</th></tr></thead>
+      <tbody id="wt"></tbody></table></div><p class="sm" style="padding:0 16px 14px" id="wtNote"></p></details>
+  </section>
+
+  <div class="note" id="method"></div>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+
+<dialog id="lightDlg" class="dlg" aria-labelledby="lightTitle">
+  <form method="dialog">
+    <h2 id="lightTitle">Heller Modus</h2>
+    <p>Willst du wirklich auf den hellen Modus wechseln?</p>
+    <div class="dlgBtns">
+      <button value="no" id="lightNo">Abbrechen</button>
+      <button value="yes" class="pri">Ja ich will!</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'UTC' });
+const dm = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', timeZone:'UTC' });
+const wdn = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { weekday:'short', timeZone:'UTC' });
+const n1 = x => x === null || x === undefined ? '–' : (Math.round(x * 10) / 10).toLocaleString('de-DE');
+const sg = x => { const v = Math.round(x); return (v >= 0 ? '+' : '−') + Math.abs(v); };
+const tone = s => s >= 60 ? 'up' : s < 40 ? 'down' : 'mid';
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+let FC = null;
+
+/* ---------- Farbschema (wie auf der Hauptseite) ---------- */
+function setTheme(th, save) {
+  document.documentElement.dataset.theme = th;
+  if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
+  $('themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === th)));
+  if (FC) drawChart();
+}
+$('themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.th === document.documentElement.dataset.theme) return;
+  if (b.dataset.th === 'light') { const d = $('lightDlg'); if (typeof d.showModal === 'function') { d.returnValue = ''; d.showModal(); $('lightNo').focus(); } else setTheme('light', true); }
+  else setTheme(b.dataset.th, true);
+});
+$('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
+setTheme(document.documentElement.dataset.theme, false);
+
+/* ---------- Daten laden ---------- */
+async function getJson(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+function valid(f) {
+  return f && f.status === 'ok' && typeof f.score === 'number' && Array.isArray(f.days) && f.days.length === 14
+    && Array.isArray(f.segments) && Array.isArray(f.factors) && f.period && f.today;
+}
+async function init() {
+  try { FC = await getJson('data/forecast/latest.json'); }
+  catch (e) { $('err').hidden = false; $('err').textContent = 'Die Prognose konnte nicht geladen werden. Sie entsteht beim nächsten Lauf des Workflows „Shop-Wert aktualisieren“.'; return; }
+  if (!valid(FC)) { $('err').hidden = false; $('err').textContent = FC && FC.message ? 'Noch keine Prognose: ' + FC.message : 'Die gespeicherte Prognose ist unvollständig.'; FC = null; return; }
+  let shop = null; try { shop = await getJson('data/shop.json'); } catch (e) {}
+  $('app').hidden = false;
+  const age = Math.round((Date.now() - Date.parse(FC.dataDate + 'T00:00:00Z')) / 864e5);
+  if (age >= 2) { $('stale').hidden = false; $('stale').textContent = `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`; }
+  if (FC.source && FC.source.fresh === false) { $('stale').hidden = false; $('stale').textContent = 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.'; }
+  renderMain(); renderRec(shop); renderVerdict(); drawChart(); renderSegs(); renderFactors(); renderCal(); renderWindows(); renderBacktest(); renderMethod();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 120); });
+}
+
+/* ---------- A: Hauptbewertung ---------- */
+function renderMain() {
+  const s = FC.score;
+  $('score').textContent = s;
+  $('band').textContent = FC.band; $('band').className = 'gband ' + tone(s);
+  const gf = $('gFill'); gf.setAttribute('class', 'gf ' + tone(s));
+  requestAnimationFrame(() => gf.setAttribute('stroke-dasharray', `${s} 100`));
+  $('gauge').setAttribute('aria-label', `Forecast Score ${s} von 100, ${FC.band}`);
+  $('conf').textContent = FC.confidence + ' %';
+  const c = FC.confidenceParts || {};
+  $('confWhy').textContent = c.n
+    ? `${c.hitRate} % Treffer im Backtesting (±${n1(c.tol)} Punkte, ${c.n} Prognosen) × Datenqualität ${c.quality} % × Stichprobe ${c.sample} %`
+    : 'Kein Backtesting möglich, zu wenig Historie.';
+  $('period').textContent = `${day(FC.period.from)} – ${day(FC.period.to)}`;
+  $('asOf').textContent = `Shop vom ${day(FC.dataDate)}`;
+  const t = FC.today;
+  $('todayS').textContent = `${Math.round(t.score)} / 100 · ${t.debuts} Erstauftritte, ${t.longBack} Rückkehrer nach 90+ Tagen`;
+}
+
+/* ---------- F: Token-Empfehlung (mit persönlichem Nutzen aus den eigenen Bewertungen) ---------- */
+const RECS = ['JETZT EINLÖSEN', 'EHER EINLÖSEN', 'ABWARTEN', 'DEFINITIV ABWARTEN'];
+function renderRec(shop) {
+  const c = FC.confidence / 100, today = FC.today.score;
+  // Je unsicherer die Prognose, desto mehr zählt der Normalfall (50) statt der Prognose
+  const expected = c * FC.score + (1 - c) * 50;
+  let D = expected - today;
+  const why = [];
+  why.push(`Heute ${Math.round(today)} Punkte, für die nächsten 14 Tage erwartet ${Math.round(FC.score)} (mit ${FC.confidence} % Sicherheit gewichtet: ${Math.round(expected)}).`);
+  if (FC.today.pBetter !== null) why.push(`Im letzten Jahr kam in ${FC.today.pBetter} % der Fälle innerhalb von 14 Tagen ein besserer Tag als heute.`);
+  let ratings = {};
+  try { const r = JSON.parse(localStorage.getItem('ratings') || '{}'); if (r && typeof r === 'object') ratings = r; } catch (e) {}
+  const nR = Object.keys(ratings).length;
+  if (!nR) why.push('Ohne eigene Bewertungen (★ auf der Shop-Seite) bleibt der persönliche Nutzen unberücksichtigt.');
+  else if (shop && Array.isArray(shop.offers) && shop.date === FC.dataDate) {
+    const mine = shop.offers.filter(o => typeof ratings[o.track] === 'number').map(o => ({ o, v: ratings[o.track] })).sort((a, b) => b.v - a.v);
+    const end = Date.parse(shop.date + 'T00:00:00Z') + 864e5;
+    if (mine.length && mine[0].v >= 80) {
+      D -= (mine[0].v - 70) / 2;
+      const leaving = mine[0].o.until && Date.parse(mine[0].o.until) <= end;
+      why.push(`Persönlich: „${mine[0].o.name}“ hast du mit ${n1(mine[0].v)} bewertet und es ist heute im Shop${leaving ? ', läuft aber heute aus' : ''}.`);
+      if (leaving) D -= 5;
+    } else if (mine.length) why.push(`Persönlich: Dein bestbewertetes Item im heutigen Shop hat ${n1(mine[0].v)}, das spricht nicht fürs sofortige Einlösen.`);
+    else { D += 3; why.push(`Persönlich: Keines deiner ${nR} bewerteten Items ist heute im Shop.`); }
+  }
+  const k = D >= 12 ? 3 : D >= 4 ? 2 : D > -4 ? (today >= 50 ? 1 : 2) : D > -12 ? 1 : 0;
+  $('rec').textContent = RECS[k];
+  $('rec').className = 'rec ' + (k <= 1 ? 'up' : 'mid');
+  $('recBar').querySelectorAll('span').forEach((s, i) => s.classList.toggle('on', i === k));
+  if (FC.confidence < 35) why.push('Die Prognose ist unsicher, die Empfehlung beruht deshalb vor allem auf dem heutigen Shop.');
+  $('recWhy').textContent = '';
+  for (const w of why) $('recWhy').append(el('li', null, w));
+}
+
+/* ---------- E: Verdict ---------- */
+function renderVerdict() { const v = $('verdict'); v.textContent = ''; for (const s of FC.verdict) v.append(el('p', null, s)); }
+
+/* ---------- B: Diagramm ---------- */
+function drawChart() {
+  const svg = $('chart'), cw = svg.clientWidth || 900, wide = cw > 700;
+  const W = Math.max(320, cw), Hh = wide ? 340 : 280, L = 40, R = 12, T = 14, B = 30, FS = wide ? 14 : 12;
+  svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+  const hist = (FC.history || []).slice(-30), days = FC.days;
+  const all = hist.map(h => ({ date: h[0], v: h[1], kind: 'hist' })).concat(days.map(d => ({ date: d.date, v: d.score, lo: d.lo, hi: d.hi, kind: 'fc' })));
+  const n = all.length, x = i => L + (i + 0.5) / n * (W - L - R), y = v => T + (100 - v) / 100 * (Hh - T - B);
+  const GRID = css('--line'), MUTED = css('--muted'), ACC = css('--accent'), INK = css('--ink'), SURF = css('--surface');
+  let s = '';
+  for (const g of [0, 20, 40, 60, 80, 100]) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="${GRID}" stroke-dasharray="2 5"/><text x="${L - 8}" y="${y(g) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}">${g}</text>`;
+  const i0 = hist.length;
+  s += `<line x1="${(x(i0 - 1) + x(i0)) / 2}" x2="${(x(i0 - 1) + x(i0)) / 2}" y1="${T}" y2="${Hh - B}" stroke="${MUTED}" stroke-opacity=".5"/>`;
+  s += `<text x="${(x(i0 - 1) + x(i0)) / 2 + 6}" y="${T + 12}" fill="${MUTED}" font-size="${FS}">Prognose</text>`;
+  const fc = all.slice(i0);
+  if (fc.every(p => p.lo !== null && p.hi !== null)) {
+    const up = fc.map((p, k) => `${x(i0 + k)},${y(p.hi)}`).join(' '), dn = fc.map((p, k) => `${x(i0 + k)},${y(p.lo)}`).reverse().join(' ');
+    s += `<polygon points="${up} ${dn}" fill="${ACC}" opacity=".16"/>`;
+  }
+  const hp = hist.map((h, k) => h[1] === null ? null : `${x(k)},${y(h[1])}`).filter(Boolean).join(' ');
+  if (hp) s += `<polyline points="${hp}" fill="none" stroke="${MUTED}" stroke-width="2" stroke-linejoin="round"/>`;
+  const last = hist.length && hist[hist.length - 1][1] !== null ? `${x(i0 - 1)},${y(hist[hist.length - 1][1])} ` : '';
+  s += `<polyline points="${last}${fc.map((p, k) => `${x(i0 + k)},${y(p.v)}`).join(' ')}" fill="none" stroke="${ACC}" stroke-width="2.25" stroke-linejoin="round"/>`;
+  fc.forEach((p, k) => { s += `<circle cx="${x(i0 + k)}" cy="${y(p.v)}" r="3.5" fill="${ACC}" stroke="${SURF}" stroke-width="2"/>`; });
+  const step = wide ? 4 : 7;
+  all.forEach((p, i) => { if (i % step === (n - 1) % step) s += `<text x="${x(i)}" y="${Hh - 9}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${dm(p.date)}</text>`; });
+  s += `<line id="vl" y1="${T}" y2="${Hh - B}" stroke="${INK}" stroke-opacity=".35" visibility="hidden"/>`;
+  svg.innerHTML = s;
+  const vl = svg.querySelector('#vl');
+  const show = i => {
+    const p = all[i]; vl.setAttribute('x1', x(i)); vl.setAttribute('x2', x(i)); vl.setAttribute('visibility', 'visible');
+    $('readout').textContent = p.kind === 'hist'
+      ? `${wdn(p.date)} ${day(p.date)}   echter Tageswert ${p.v === null ? '–' : Math.round(p.v)}`
+      : `${wdn(p.date)} ${day(p.date)}   Prognose ${Math.round(p.v)}` + (p.lo !== null ? ` (80 %-Bereich ${Math.round(p.lo)}–${Math.round(p.hi)})` : '');
+  };
+  svg.onpointermove = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; let b = 0, bd = 1e9; all.forEach((p, i) => { const d = Math.abs(x(i) - px); if (d < bd) { bd = d; b = i; } }); show(b); };
+  svg.onpointerleave = () => { vl.setAttribute('visibility', 'hidden'); $('readout').textContent = `Tageswert = Rang des Shops unter den 365 Tagen davor (50 = typisch). Prognose ab ${day(FC.period.from)}.`; };
+  svg.onpointerleave();
+  $('chartSub').textContent = `${day(FC.period.from)} – ${day(FC.period.to)}`;
+}
+function renderSegs() {
+  const box = $('segs'); box.textContent = '';
+  for (const sg of FC.segments) {
+    const d = el('div'); d.append(el('div', 'lbl', sg.label));
+    const b = el('b', tone(sg.score), Math.round(sg.score)); d.append(b);
+    d.append(el('p', 'sm', `${dm(sg.from)}–${dm(sg.to)} · ${sg.band}`));
+    d.append(el('p', 'sm', (sg.lo !== null ? `Bereich ${Math.round(sg.lo)}–${Math.round(sg.hi)} · ` : '') + `Sicherheit ${sg.confidence} %`));
+    box.append(d);
+  }
+}
+
+/* ---------- C: Faktoren ---------- */
+function renderFactors() {
+  const box = $('factors'); box.textContent = '';
+  const base = FC.analysis.base;
+  for (const f of FC.factors) {
+    const row = el('div', 'rrow');
+    const l = el('span', 'rl', f.label); l.append(el('small', null, `Gewicht ${n1(f.weight)} % · Einfluss ${f.impact === null ? '–' : sg(f.impact)}`));
+    const bar = el('div', 'rbar'); const fill = el('i'); fill.style.width = (f.score === null ? 0 : Math.max(0, Math.min(100, f.score))) + '%'; bar.append(fill);
+    const mk = el('u'); mk.style.left = `calc(${base}% - 1px)`; mk.title = 'Normalniveau (90 Tage)'; bar.append(mk);
+    const v = el('span', 'rv', f.score === null ? '–' : Math.round(f.score));
+    row.append(l, bar, v, el('span', 'rdt', f.detail));
+    box.append(row);
+  }
+  const w = FC.backtest && FC.backtest.weights;
+  $('wInfo').textContent = w ? (w.usedOptimized ? 'Gewichte per Backtesting optimiert' : 'Standardgewichte (Optimierung brachte keinen Vorteil)') : '';
+}
+
+/* ---------- D: Kalender ---------- */
+function renderCal() {
+  const tb = $('cal'); tb.textContent = '';
+  if (!FC.calendar.length) { const tr = el('tr'); const td = el('td', null, 'Keine Events, Feiertage oder Ferien in den nächsten 30 Tagen.'); td.colSpan = 4; tr.append(td); tb.append(tr); return; }
+  const kind = { fortnite: 'Fortnite', feiertag: 'Feiertag', ferien: 'Ferien' };
+  for (const c of FC.calendar) {
+    const tr = el('tr', c.inForecast ? '' : 'later');
+    tr.append(el('td', 'd', c.start === c.end ? dm(c.start) : `${dm(c.start)}–${dm(c.end)}`));
+    const what = el('td', 'n', c.name); what.append(el('div', 'sm', kind[c.kind] + ' · ' + c.why)); tr.append(what);
+    const st = el('td'); st.append(el('span', 'chip ' + (c.status === 'bestätigt' ? 'ok' : 'sus'), c.status)); tr.append(st);
+    tr.append(el('td', 'rel ' + (c.relation ? c.relation.key : ''), c.relation ? c.relation.text : '–'));
+    tb.append(tr);
+  }
+}
+
+/* ---------- Zeitfenster ---------- */
+function renderWindows() {
+  const a = FC.analysis, box = $('windows'); box.textContent = '';
+  const ph = { gut: 'Gute Phase', 'eher gut': 'Leicht gute Phase', schlecht: 'Schwache Phase', 'eher schlecht': 'Leicht schwache Phase', normal: 'Normale Phase' }[a.phase] || a.phase;
+  const p = el('div'); p.append(el('div', 'lbl', 'Aktuell')); p.append(el('b', /gut/.test(a.phase) ? 'up' : /schlecht/.test(a.phase) ? 'down' : '', ph));
+  p.append(el('div', 'sm', `14 Tage ${sg(a.phaseDiff)} gegenüber 90 Tagen`)); box.append(p);
+  for (const w of a.windows) {
+    const d = el('div'); d.append(el('div', 'lbl', `Letzte ${w.days} Tage`)); d.append(el('b', tone(w.mean), n1(w.mean)));
+    d.append(el('div', 'sm', `${w.top} % Top-Shops (80+), ${w.weak} % schwach (unter 20)`)); box.append(d);
+  }
+  const t = el('div'); t.append(el('div', 'lbl', 'Top-Shops')); t.append(el('b', null, a.topGap ? `alle ${n1(a.topGap)} Tage` : '–'));
+  t.append(el('div', 'sm', `${a.topCount365} Tage mit 80+ im letzten Jahr`)); box.append(t);
+  const wd = $('wd'); wd.textContent = '';
+  for (const w of a.weekday) { const tr = el('tr'); tr.append(el('td', 'd', w.day), el('td', 'n', w.eff === null ? '–' : sg(w.eff)), el('td', null, w.t !== null && Math.abs(w.t) >= 2.7 ? 'ja, fließt ein' : 'nein, zählt nicht')); wd.append(tr); }
+  const mo = $('mon'); mo.textContent = '';
+  for (const m of a.monthProfile) { const tr = el('tr'); tr.append(el('td', 'd', m.month), el('td', 'n', m.dev === null ? '–' : sg(m.dev)), el('td', null, m.n)); mo.append(tr); }
+}
+
+/* ---------- Backtesting ---------- */
+function renderBacktest() {
+  const b = FC.backtest, box = $('bt'); box.textContent = '';
+  const tile = (l, v, s, cls) => { const d = el('div'); d.append(el('div', 'lbl', l), el('b', cls || '', v)); if (s) d.append(el('div', 'sm', s)); box.append(d); };
+  if (!b || b.insufficient) { tile('Backtesting', 'zu wenig Daten', 'Es braucht mindestens zwei Jahre bewertete Shop-Tage.'); return; }
+  tile('Prognosen geprüft', b.nEval, `${day(b.from)} – ${day(b.to)}, alle ${b.step} Tage`);
+  tile('Ø Abweichung', n1(b.mae) + ' Pkt', '14-Tage-Wert, Analyzer');
+  tile('Ø Abweichung einfach', n1(b.maeNaive) + ' Pkt', '90-Tage-Schnitt fortgeschrieben', b.mae < b.maeNaive ? '' : 'down');
+  tile('Treffer', Math.round(b.hitRate * 100) + ' %', `höchstens ±${n1(b.tol)} Punkte daneben`);
+  tile('Richtige Stufe', Math.round(b.catHit * 100) + ' %', 'SCHLECHT … EXCELLENT richtig');
+  if (FC.live && FC.live.n) tile('Echte Prognosen', n1(FC.live.mae) + ' Pkt', `Ø Abweichung von ${FC.live.n} gespeicherten Prognosen`);
+  else tile('Echte Prognosen', '–', 'werden ab jetzt täglich gespeichert und nach 14 Tagen geprüft');
+  const wt = $('wt'); wt.textContent = '';
+  for (const f of FC.factors) {
+    const bf = f.backtest || {}, tr = el('tr');
+    tr.append(el('td', 'n', f.label), el('td', null, n1(f.defaultWeight) + ' %'), el('td', null, f.optimizedWeight === null ? '–' : n1(f.optimizedWeight) + ' %'),
+      el('td', null, n1(f.weight) + ' %'), el('td', null, bf.mae === undefined ? '–' : n1(bf.mae) + ' Pkt'), el('td', null, bf.corr === null || bf.corr === undefined ? '–' : n1(bf.corr)));
+    wt.append(tr);
+  }
+  const w = b.weights;
+  $('wtNote').textContent = `Optimiert wird auf den ersten ${w.nTrain} Prognosen und geprüft auf den späteren ${w.nValid}. Fehler im Prüfzeitraum: Standard ${n1(w.validMae.default)}, optimiert ${n1(w.validMae.optimized)} Punkte. `
+    + (w.usedOptimized ? 'Die optimierten Gewichte waren besser und werden verwendet.' : 'Die optimierten Gewichte waren nicht besser, deshalb gelten die Standardgewichte.')
+    + ' Die Standardgewichte stehen in data/forecast/config.json und lassen sich dort ändern.';
+}
+
+function renderMethod() {
+  const m = FC.method || {}, box = $('method'); box.textContent = '';
+  const ps = [
+    `So entsteht der Tageswert: Für jeden Tag seit ${m.scoredSince ? day(m.scoredSince) : '–'} wird aus der Shop-Historie aller Items (fortnite-api.com) rekonstruiert, was an dem Tag neu in den Shop kam. Die ${m.topK} wertvollsten Neuzugänge zählen: Skins mehr als Sprays, lange Pausen und Erstauftritte mehr als kurze Wiederholungen, Kollaborationen und Icon-Serie mehr. Der Tageswert ist der Rang dieses Shops unter den 365 Tagen davor (50 = typisch, 80+ = Top 20 %).`,
+    'Jeder Faktor sagt diesen Tageswert für die nächsten 14 Tage voraus und sieht dabei nur Daten bis zum Prognosetag. Events, Ferien und Feiertage zählen nur so stark, wie der Unterschied in den Vorjahren statistisch belegt ist. Ohne belegten Zusammenhang bleiben sie neutral.',
+    `Der 14-Tage-Wert gewichtet nahe Tage stärker (Tag 1 = 1,00 bis Tag 14 = ${m.horizonWeights ? n1(m.horizonWeights[13]) : '–'}). Die Prognosesicherheit kommt aus dem Backtesting: Wie oft lag der Analyzer mit genau dieser Rechnung in der Vergangenheit nah genug am echten Wert, verrechnet mit Datenmenge und Datenqualität.`,
+    'Eigene Rechnung, keine offizielle Wertung und keine Garantie. Kommende Kooperationen kennt der Analyzer erst, wenn sie in data/forecast/config.json eingetragen sind. Ferien: OpenHolidays API, Feiertage USA/GB: Nager.Date. Inoffizielles Fan-Projekt, nicht von Epic Games.',
+  ];
+  for (const p of ps) box.append(el('p', null, p));
+}
+
+init();
+</script>
+</body>
+</html>

@@ -282,8 +282,9 @@ function windowEffect(S, o, wins) {
 function buildModel(S, o, ctx) {
   const sc = S.score;
   const m = k => S.meanR(o - k + 1, o, o);
-  const m90 = m(90) ?? m(30) ?? 50, base = m90;
-  const out = { base, m7: m(7), m14: m(14), m30: m(30), m90: m(90), m365: m(365) };
+  // Normalniveau: Mittel aus 60- und 180-Tage-Schnitt (im Backtesting stabiler als ein einzelnes Fenster)
+  const m90 = m(90) ?? m(30) ?? 50, base = 0.5 * (m(60) ?? m90) + 0.5 * (m(180) ?? m90);
+  const out = { base, naive: m90, m7: m(7), m14: m(14), m30: m(30), m90: m(90), m365: m(365) };
 
   // --- Faktor 1: Historische Shop-Muster (Wochentage, Wiederholungen, Niveau der letzten 90 Tage)
   const yr = []; for (let i = Math.max(0, o - 363); i <= o; i++) if (sc[i] !== null) yr.push([i, sc[i]]);
@@ -414,7 +415,7 @@ function backtest(S, ctx, cfg) {
       for (const f of FACTORS) fp[f.key].push(p[f.key]);
     }
     if (actual.filter(x => x !== null).length < 10) continue;
-    rows.push({ o, actual, fp, naive: mod.stats.base });
+    rows.push({ o, actual, fp, naive: mod.stats.naive });
   }
   if (rows.length < 20) return { n: rows.length, insufficient: true };
 
