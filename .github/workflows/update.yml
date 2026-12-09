@@ -18,6 +18,11 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/update.js
+      # Shop Forecast Analyzer: läuft einmal pro Tag (der zweite Lauf erkennt das und ruft keine API auf).
+      # Ein Fehler hier hält das Speichern der Shop-Daten nicht auf.
+      - name: Shop-Prognose berechnen
+        run: node scripts/forecast.js
+        continue-on-error: true
       - name: Änderungen speichern
         run: |
           git config user.name "github-actions"

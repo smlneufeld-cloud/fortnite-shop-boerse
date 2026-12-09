@@ -348,6 +348,9 @@
   .hdates span.now { color:var(--accent); border-color:var(--accent); }
   @media (max-width:760px) { .bar { flex-wrap:wrap; } .search input { width:150px; } }
   @media (prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
+  /* Link zum Shop Forecast */
+  .fclink { font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--accent); text-decoration:none; white-space:nowrap; }
+  .fclink:hover { text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -355,6 +358,7 @@
   <header class="top">
     <div class="brand"><b>Shop Tracker</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
     <div class="topr">
+      <a class="fclink" href="forecast.html">Shop Forecast ›</a>
       <div class="clock" id="clock" title="Der Shop wechselt täglich um 01:00 Uhr (00:00 UTC)">
         <span class="lbl">Nächster Reset</span><b id="reset">–</b>
       </div>
