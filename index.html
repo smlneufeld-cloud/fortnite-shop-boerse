@@ -964,6 +964,7 @@ function openItem(o, kind) {
   if (o.image) { img.src = o.image; img.alt = o.name; img.onerror = () => { img.hidden = true; $('idPh').hidden = false; }; }
   const pr = $('idPrice'); pr.textContent = '';
   if (o.money) pr.textContent = o.money === '$0' ? 'Echtgeld' : o.money;
+  else if (o.price === null) pr.textContent = 'Preis unbekannt';
   else pr.append(vbImg(), document.createTextNode(fmt(o.price)));
 
   const meta = [];
@@ -1049,13 +1050,13 @@ $('rating').addEventListener('click', e => { if (e.target === $('rating')) $('ra
 
 /* ---------- Shop-Historie + Comeback-Tracker ---------- */
 let HDAYS = [], HDAY = null, HMIN = 14;
-const HCACHE = new Map();
+const HCACHE = new Map(), RECON = new Set();
 const HMINS = [14, 30, 90, 180, 365];
 try { const m = Number(localStorage.getItem('hMin')); if (HMINS.includes(m)) HMIN = m; } catch (e) {}
 
 // Archiv-Eintrag in ein Angebot zurückverwandeln, wie es die Kacheln kennen
 const fromSlim = (r, img) => ({
-  id: r.id, name: r.n, price: r.p, section: r.s, track: r.k, money: r.m || null,
+  id: r.id, name: r.n, price: r.p ?? null, section: r.s, track: r.k, money: r.m || null,
   image: r.i ? (/^https?:/.test(r.i) ? r.i : img + r.i) : null,
   pause: 'pz' in r ? r.pz : undefined, prevShop: r.pv || null, back: r.bk || null, histCount: r.hc || 0,
   gg: r.g ? { score: r.g[0], votes: r.g[1] } : null, outfit: !!r.o, collab: !!r.c, wasNew: !!r.nw,
@@ -1068,7 +1069,7 @@ async function loadDay(d) {
   else {
     try {
       const r = await fetch(`data/days/${d}.json`, { cache: 'no-store' });
-      if (r.ok) { const j = await r.json(); list = (j.offers || []).map(x => fromSlim(x, j.img || '')); }
+      if (r.ok) { const j = await r.json(); list = (j.offers || []).map(x => fromSlim(x, j.img || '')); if (j.reconstructed) RECON.add(d); }
     } catch (e) {}
   }
   if (list) HCACHE.set(d, list);
@@ -1130,7 +1131,7 @@ async function renderCb(q, max) {
   if (my !== cbToken || tab !== 'cb') return;
   const all = (list || []).filter(o => isComeback(o, HDAY)).sort((a, b) => b.pause - a.pause);
   const shown = all.filter(o =>
-    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price <= max)) && !HIDDEN.has(typeOf(o)));
+    (!q || o.name.toLowerCase().includes(q)) && (isNaN(max) || (!o.money && o.price !== null && o.price <= max)) && !HIDDEN.has(typeOf(o)));
   renderFilter(all);
   $('fcount').textContent = `${shown.length} von ${all.length} Comebacks`;
 
@@ -1142,6 +1143,7 @@ async function renderCb(q, max) {
     add(`${fmt(shown.length)} Comebacks nach mindestens ${HMIN === 365 ? 'einem Jahr' : HMIN + ' Tagen'}`);
     if (shown[0]) { add(', am längsten weg: '); add(`${shown[0].name} (${fmt(shown[0].pause)} Tage)`, true); }
     add('.');
+    if (RECON.has(HDAY)) add(' Dieser Tag liegt vor dem Start des Trackers und ist aus der Shop-Historie der Items nachgebaut: Preise nur, wo das Angebot später selbst erfasst wurde, ohne Bundles und Bewertungen.');
   }
   fill($('todayGrid'), shown,
     all.length ? 'Keine Treffer. Passe den Filter an oder setze ihn zurück.' : `An diesem Tag war nichts zurück, das mindestens ${HMIN === 365 ? 'ein Jahr' : HMIN + ' Tage'} weg war.`,
@@ -1476,6 +1478,7 @@ function fill(el, list, emptyText, kind) {
     const meta = document.createElement('div'); meta.className = 'meta';
     const pr = document.createElement('span'); pr.className = 'pr';
     if (o.money) { pr.className = 'pr money'; pr.textContent = o.money === '$0' ? 'Echtgeld' : o.money; pr.title = 'Preis in echtem Geld (laut fortnite.gg)'; }
+    else if (o.price === null) { pr.className = 'pr money'; pr.textContent = 'Preis ?'; pr.title = 'Preis unbekannt: Tag aus der Item-Historie nachgebaut'; }
     else pr.append(vbImg('vb'), document.createTextNode(fmt(o.price)));
     meta.append(pr);
     const own = RATINGS[o.track];
