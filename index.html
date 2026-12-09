@@ -81,7 +81,7 @@
   .bh h2 { font:700 1rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; }
   .rd { font:600 1.0625rem/1 var(--fc); letter-spacing:.03em; min-height:1em; }
   .rd.up { color:var(--up); } .rd.down { color:var(--down); }
-  .bb { padding:10px 12px 0; }
+  .bb { padding:0; background:#0F4068; }
   svg { width:100%; height:auto; display:block; touch-action:pan-y; font-family:var(--fc); }
   .readout { padding:6px 16px 14px; font:600 1.0625rem/1.3 var(--fc); letter-spacing:.02em; min-height:2.2em; }
 
@@ -420,7 +420,6 @@
     .seg button { padding:5px 8px; }
     .seg button span { display:none; }
     .bh { padding:8px 12px; }
-    .bb { padding:8px 6px 0; }
   }
 
   /* ===== Feinschliff ===== */
@@ -902,12 +901,11 @@ function draw() {
   const wide = cw > 700;
   const W = Math.max(300, cw), H = cw > 900 ? 440 : wide ? 390 : 320;
   const L = 12, R = wide ? 92 : 70, T = 16, B = 30, FS = wide ? 13 : 12;
-  const VOL = Math.round((H - T - B) * 0.16);          // Band unten für die Zahl der Angebote
-  const PB = H - B - VOL - 10;                          // Unterkante des Kursbereichs
+  const PB = H - B;                                     // Unterkante des Kursbereichs
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-
-  const UP = css('--up'), DOWN = css('--down'), GRID = css('--line'), MUTED = css('--muted'), INK = css('--ink'),
-        SURF = css('--surface'), ACC = css('--accent');
+  // Look wie ein klassischer Börsen-Chart: dunkelblaue Fläche, feines Quadratraster, hellgrüne und rote Kerzen
+  const BG = '#0F4068', GRID = 'rgba(255,255,255,.13)', MUTED = 'rgba(222,236,250,.72)', INK = '#FFFFFF',
+        SURF = '#0B2F4D', UP = '#A6F06C', DOWN = '#FF5B57', ACC = css('--accent');
   const colOf = k => k.dir > 0 ? UP : k.dir < 0 ? DOWN : MUTED;
 
   let lo = Math.min(...h.map(k => line ? k.c : Math.min(k.l, k.o ?? k.l)));
@@ -919,7 +917,7 @@ function draw() {
   const step = plotW / n;
   const x = i => L + step * (i + 0.5);
   const y = v => T + (hi - v) / (hi - lo) * (PB - T);
-  const bw = Math.max(3, Math.min(46, step * 0.62));
+  const bw = Math.max(3, Math.min(wide ? 72 : 44, step * 0.68));
 
   // Veränderung über den gewählten Zeitraum (vom Eröffnungskurs der ersten Kerze, sonst vom ersten Schluss)
   const first = h[0].o ?? h[0].c, lastC = h[n - 1].c, up = lastC >= first;
@@ -929,45 +927,38 @@ function draw() {
     rd.textContent = `${up ? '▲' : '▼'} ${pctText((lastC - first) / first * 100)} im Zeitraum`;
   } else { rd.className = 'rd'; rd.textContent = ''; }
 
-  let s = '';
-  // Raster + Preisachse rechts
+  let s = `<rect width="${W}" height="${H}" fill="${BG}"/>`;
+  // Quadratraster über die ganze Fläche
+  const cell = wide ? 38 : 32;
+  for (let gx = cell / 2; gx < W; gx += cell) s += `<line x1="${gx}" x2="${gx}" y1="0" y2="${H}" stroke="${GRID}"/>`;
+  for (let gy = cell / 2; gy < H; gy += cell) s += `<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="${GRID}"/>`;
+  // Preisachse rechts (nur Zahlen, keine zusätzlichen Linien)
   const lastY = y(h[n - 1].c);
   for (const v of niceTicks(lo, hi, H > 340 ? 5 : 4)) {
-    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}" stroke-dasharray="2 5"/>`;
-    if (Math.abs(y(v) - lastY) > 18) s += `<text x="${W - R + 10}" y="${y(v) + 4}" fill="${MUTED}" font-size="${FS}" letter-spacing=".02em">${fmtAxis(v)}</text>`;
+    if (Math.abs(y(v) - lastY) > 18 && y(v) > T && y(v) < PB) s += `<text x="${W - R + 10}" y="${y(v) + 4}" fill="${MUTED}" font-size="${FS}" letter-spacing=".02em">${fmtAxis(v)}</text>`;
   }
-  // Volumen-Band: Angebote pro Tag
-  const vmax = Math.max(...h.map(k => k.offers), 1);
-  s += `<text x="${W - R + 10}" y="${H - B - VOL + 10}" fill="${MUTED}" font-size="${FS - 1}">Angebote</text>`;
-  h.forEach((k, i) => {
-    const vh = Math.max(2, k.offers / vmax * VOL);
-    s += `<rect x="${x(i) - bw / 2}" y="${H - B - vh}" width="${bw}" height="${vh}" fill="${colOf(k)}" opacity=".28"/>`;
-  });
-  s += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="${GRID}"/>`;
-
   if (line) {
     const pts = h.map((k, i) => `${x(i)},${y(k.c)}`).join(' ');
     const col = up ? UP : DOWN;
-    if (n > 1) s += `<polygon points="${x(0)},${PB} ${pts} ${x(n - 1)},${PB}" fill="${col}" opacity=".1"/>`
-                 + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.25" stroke-linejoin="round"/>`;
+    if (n > 1) s += `<polygon points="${x(0)},${PB} ${pts} ${x(n - 1)},${PB}" fill="${col}" opacity=".14"/>`
+                 + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
     h.forEach((k, i) => { s += `<circle cx="${x(i)}" cy="${y(k.c)}" r="${n > 40 ? 0 : 3}" fill="${col}"/>`; });
   } else {
     h.forEach((k, i) => {
       const c = colOf(k), cx = Math.round(x(i)) + .5;
-      s += `<line x1="${cx}" x2="${cx}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${c}" stroke-width="${bw > 14 ? 2 : 1.25}"/>`;
+      s += `<line x1="${cx}" x2="${cx}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${c}" stroke-width="${bw > 30 ? 2.5 : bw > 12 ? 2 : 1.25}"/>`;
       if (k.o === null) {   // erster Tag: kein Vortag, nur ein Strich auf dem Schlusskurs
         s += `<rect x="${x(i) - bw / 2}" y="${y(k.c) - 1.5}" width="${bw}" height="3" fill="${c}"/>`;
       } else {
         const top = y(Math.max(k.o, k.c)), bh = Math.max(2, Math.abs(y(k.o) - y(k.c)));
-        s += `<rect x="${x(i) - bw / 2}" y="${top}" width="${bw}" height="${bh}" rx="${bw > 10 ? 2 : 0}" fill="${c}"/>`;
+        s += `<rect x="${x(i) - bw / 2}" y="${top}" width="${bw}" height="${bh}" rx="${bw > 10 ? 3 : 1}" fill="${c}"/>`;
       }
     });
   }
-  // Letzter Kurs: gestrichelte Linie mit Preisschild an der Achse
+  // Letzter Kurs: Preisschild an der Achse
   const lc = h[n - 1], lcol = line ? (up ? UP : DOWN) : colOf(lc), ly = y(lc.c);
-  s += `<line x1="${L}" x2="${W - R}" y1="${ly}" y2="${ly}" stroke="${lcol}" stroke-dasharray="4 4" stroke-opacity=".7"/>`
-     + `<rect x="${W - R + 2}" y="${ly - 11}" width="${R - 4}" height="22" rx="3" fill="${lcol}"/>`
-     + `<text x="${W - R + 10}" y="${ly + 4.5}" fill="${SURF}" font-size="${FS}" font-weight="700">${fmtAxis(lc.c)}</text>`;
+  s += `<rect x="${W - R + 2}" y="${ly - 11}" width="${R - 4}" height="22" rx="3" fill="${lcol}"/>`
+     + `<text x="${W - R + 10}" y="${ly + 4.5}" fill="#0B2F4D" font-size="${FS}" font-weight="700">${fmtAxis(lc.c)}</text>`;
 
   // Datumsachse: höchstens so viele Beschriftungen, wie Platz ist, ohne doppelte
   const maxLab = Math.max(2, Math.floor(plotW / (wide ? 86 : 64)));
@@ -979,7 +970,7 @@ function draw() {
 
   // Fadenkreuz (wird beim Zeigen nur verschoben, nicht neu gezeichnet)
   s += `<g id="xh" pointer-events="none">`
-     + `<rect id="xhBand" y="${T}" height="${H - B - T}" fill="${INK}" opacity=".05"/>`
+     + `<rect id="xhBand" y="0" height="${H}" fill="${INK}" opacity=".07"/>`
      + `<line id="xhV" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".35" stroke-dasharray="3 3"/>`
      + `<line id="xhH" x1="${L}" x2="${W - R}" stroke="${INK}" stroke-opacity=".35" stroke-dasharray="3 3"/>`
      + `<rect id="xhTag" x="${W - R + 2}" width="${R - 4}" height="22" rx="3" fill="${INK}"/>`
