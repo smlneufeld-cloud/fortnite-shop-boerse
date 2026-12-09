@@ -368,14 +368,33 @@
   .menu .mlink span { color:var(--accent); }
   /* Handy: Menüknopf immer oben rechts, auch wenn der Kopf umbricht */
   @media (max-width:760px) {
-    .top { position:relative; padding-right:52px; }
-    .menuWrap { position:absolute; top:12px; right:0; }
+    .top { padding-right:calc(var(--gut) + 52px); }
+    .menuWrap { position:absolute; top:12px; right:var(--gut); transition:top .25s ease; }
+    .top.big .menuWrap { top:24px; }
   }
+
+  /* Kopfzeile: oben groß, beim Runterscrollen schrumpft sie auf Normalgröße und bleibt oben stehen */
+  .wrap { --gut:clamp(14px,2vw,40px); }
+  .top { position:sticky; top:0; z-index:40; background:var(--bg); margin:0 calc(-1 * var(--gut));
+         padding:14px var(--gut); transition:padding .25s ease; }
+  .top .brand b, .top .brand span, .top .clock, .top .clock b, .top .menuBtn {
+         transition:font-size .25s ease, padding .25s ease, width .25s ease, height .25s ease; }
+  .top.big { padding-top:28px; padding-bottom:28px; }
+  .top.big .brand b { font-size:2.4rem; }
+  .top.big .brand span { font-size:1rem; }
+  .top.big .clock { padding:10px 18px; }
+  .top.big .clock b { font-size:2rem; }
+  .top.big .menuBtn { width:48px; height:48px; }
+  @media (max-width:760px) {
+    .top.big { padding-top:24px; padding-bottom:20px; }
+    .top.big .brand b { font-size:1.9rem; }
+  }
+  @media (prefers-reduced-motion:reduce) { .top, .top * { transition:none !important; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header class="top big">
     <div class="brand"><b>Shop Tracker</b><span>Gesamtwert des Fortnite-Item-Shops, täglich festgehalten</span></div>
     <div class="topr">
       <div class="clock" id="clock" title="Der Shop wechselt täglich um 01:00 Uhr (00:00 UTC)">
@@ -643,6 +662,20 @@ function askLight() {
 $('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
 $('lightDlg').addEventListener('click', e => { if (e.target === $('lightDlg')) $('lightDlg').close('no'); });
 setTheme(document.documentElement.dataset.theme, false);
+
+/* ---------- Kopfzeile groß/klein beim Scrollen ---------- */
+(function () {
+  const top = document.querySelector('.top');
+  let big = true;
+  function upd() {
+    const y = window.scrollY;
+    // Abstand zwischen den Schwellen, damit nichts hin- und herspringt
+    const next = big ? y < 60 : y < 8;
+    if (next !== big) { big = next; top.classList.toggle('big', big); }
+  }
+  addEventListener('scroll', upd, { passive:true });
+  upd();
+})();
 
 /* ---------- Menü oben rechts ---------- */
 (function () {
