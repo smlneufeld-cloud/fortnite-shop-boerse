@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '10 0 * * *'   # kurz nach dem Shop-Reset (00:00 UTC = 01:00 Uhr deutscher Zeit)
     - cron: '10 1 * * *'   # Absicherung eine Stunde später, falls der erste Lauf zu früh war
+    - cron: '10 7,13,19 * * *'   # Messungen über den Tag: ändert Epic den Shop tagsüber, zeigt der Kerzen-Chart das als Docht
   workflow_dispatch:
 
 permissions:
