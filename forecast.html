@@ -135,9 +135,6 @@
   .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:95ch; }
   .note p { margin:0 0 8px; }
   .warn { border:1px solid var(--down); border-left-width:4px; background:var(--surface); padding:10px 14px; margin:16px 0 0; max-width:90ch; }
-  .tip { position:fixed; z-index:30; pointer-events:none; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-top:2px solid var(--accent);
-         padding:7px 10px; font:600 .9375rem/1.3 var(--fc); letter-spacing:.02em; box-shadow:0 10px 24px rgba(0,0,0,.3); max-width:260px; }
-  .tip small { display:block; color:var(--muted); font-weight:500; font-size:.8125rem; }
   .dlg { border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:22px 24px 18px; background:var(--surface); color:var(--ink); width:min(380px, calc(100vw - 32px)); }
   .dlg::backdrop { background:rgba(0,0,0,.55); }
   .dlg h2 { font:700 1.25rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; margin:0 0 12px; }
@@ -258,8 +255,6 @@
   </div>
 </div>
 
-<div class="tip" id="tip" hidden></div>
-
 <dialog id="lightDlg" class="dlg" aria-labelledby="lightTitle">
   <form method="dialog">
     <h2 id="lightTitle">Heller Modus</h2>
@@ -272,18 +267,40 @@
 </dialog>
 
 <script>
+/* ---------- Hilfen ---------- */
 const $ = id => document.getElementById(id);
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const day = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'UTC' });
-const dm = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', timeZone:'UTC' });
-const wdn = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { weekday:'short', timeZone:'UTC' });
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const asDate = d => new Date(d + 'T00:00:00Z');
+const day = d => asDate(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
+const dm = d => asDate(d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+const weekday = d => asDate(d).toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'UTC' });
 const n1 = x => x === null || x === undefined ? '–' : (Math.round(x * 10) / 10).toLocaleString('de-DE');
 const sg = x => { const v = Math.round(x); return (v >= 0 ? '+' : '−') + Math.abs(v); };
 const tone = s => s >= 60 ? 'up' : s < 40 ? 'down' : 'mid';
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-let FC = null;
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+// Kachel: Überschrift, großer Wert, kleine Zeile darunter
+function tile(box, label, value, sub, cls) {
+  const d = el('div');
+  d.append(el('div', 'lbl', label), el('b', cls || '', value));
+  if (sub) d.append(el('div', 'sm', sub));
+  box.append(d);
+}
+// Tabellenzeile aus Zellen [Text, Klasse]
+function tableRow(cells, cls) {
+  const tr = el('tr', cls);
+  for (const [text, c] of cells) tr.append(el('td', c || null, text));
+  return tr;
+}
+function showWarning(id, text) { $(id).hidden = false; $(id).textContent = text; }
 
-/* ---------- Farbschema (wie auf der Hauptseite) ---------- */
+let FC = null;     // Inhalt von data/forecast/latest.json
+
+/* ---------- Farbschema (wie auf der Hauptseite, Hell nur nach Bestätigung) ---------- */
 function setTheme(th, save) {
   document.documentElement.dataset.theme = th;
   if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
@@ -291,40 +308,57 @@ function setTheme(th, save) {
   if (FC) drawChart();
 }
 $('themeSeg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.dataset.th === document.documentElement.dataset.theme) return;
-  if (b.dataset.th === 'light') { const d = $('lightDlg'); if (typeof d.showModal === 'function') { d.returnValue = ''; d.showModal(); $('lightNo').focus(); } else setTheme('light', true); }
-  else setTheme(b.dataset.th, true);
+  const b = e.target.closest('button');
+  if (!b || b.dataset.th === document.documentElement.dataset.theme) return;
+  if (b.dataset.th !== 'light') return setTheme(b.dataset.th, true);
+  const d = $('lightDlg');
+  if (typeof d.showModal !== 'function') return setTheme('light', true);
+  d.returnValue = ''; d.showModal(); $('lightNo').focus();
 });
 $('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
 setTheme(document.documentElement.dataset.theme, false);
 
 /* ---------- Daten laden ---------- */
-async function getJson(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
-function valid(f) {
-  return f && f.status === 'ok' && typeof f.score === 'number' && Array.isArray(f.days) && f.days.length === 14
-    && Array.isArray(f.segments) && Array.isArray(f.factors) && f.period && f.today;
+async function getJson(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
 }
+const isValid = f => f && f.status === 'ok' && typeof f.score === 'number' && Array.isArray(f.days) && f.days.length === 14
+  && Array.isArray(f.segments) && Array.isArray(f.factors) && f.period && f.today;
+
 async function init() {
   try { FC = await getJson('data/forecast/latest.json'); }
-  catch (e) { $('err').hidden = false; $('err').textContent = 'Die Prognose konnte nicht geladen werden. Sie entsteht beim nächsten Lauf des Workflows „Shop-Wert aktualisieren“.'; return; }
-  if (!valid(FC)) { $('err').hidden = false; $('err').textContent = FC && FC.message ? 'Noch keine Prognose: ' + FC.message : 'Die gespeicherte Prognose ist unvollständig.'; FC = null; return; }
-  let shop = null; try { shop = await getJson('data/shop.json'); } catch (e) {}
+  catch (e) { return showWarning('err', 'Die Prognose konnte nicht geladen werden. Sie entsteht beim nächsten Lauf des Workflows „Shop-Wert aktualisieren“.'); }
+  if (!isValid(FC)) {
+    showWarning('err', FC && FC.message ? 'Noch keine Prognose: ' + FC.message : 'Die gespeicherte Prognose ist unvollständig.');
+    FC = null; return;
+  }
+  let shop = null;
+  try { shop = await getJson('data/shop.json'); } catch (e) {}
   $('app').hidden = false;
-  const age = Math.round((Date.now() - Date.parse(FC.dataDate + 'T00:00:00Z')) / 864e5);
-  if (age >= 2) { $('stale').hidden = false; $('stale').textContent = `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`; }
-  if (FC.source && FC.source.fresh === false) { $('stale').hidden = false; $('stale').textContent = 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.'; }
-  renderMain(); renderRec(shop); renderVerdict(); drawChart(); renderSegs(); renderFactors(); renderCal(); renderWindows(); renderBacktest(); renderMethod();
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 120); });
+
+  const age = Math.round((Date.now() - asDate(FC.dataDate).getTime()) / 864e5);
+  if (age >= 2) showWarning('stale', `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`);
+  if (FC.source && FC.source.fresh === false) showWarning('stale', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.');
+
+  renderMain(); renderRecommendation(shop); renderVerdict(); drawChart(); renderSegments();
+  renderFactors(); renderCalendar(); renderPhases(); renderBacktest(); renderMethod();
+  let timer;
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawChart, 120); });
 }
 
 /* ---------- A: Hauptbewertung ---------- */
 function renderMain() {
   const s = FC.score;
   $('score').textContent = s;
-  $('band').textContent = FC.band; $('band').className = 'gband ' + tone(s);
-  const gf = $('gFill'); gf.setAttribute('class', 'gf ' + tone(s));
-  requestAnimationFrame(() => gf.setAttribute('stroke-dasharray', `${s} 100`));
+  $('band').textContent = FC.band;
+  $('band').className = 'gband ' + tone(s);
+  const fill = $('gFill');
+  fill.setAttribute('class', 'gf ' + tone(s));
+  requestAnimationFrame(() => fill.setAttribute('stroke-dasharray', `${s} 100`));
   $('gauge').setAttribute('aria-label', `Forecast Score ${s} von 100, ${FC.band}`);
+
   $('conf').textContent = FC.confidence + ' %';
   const c = FC.confidenceParts || {};
   $('confWhy').textContent = c.n
@@ -336,178 +370,229 @@ function renderMain() {
   $('todayS').textContent = `${Math.round(t.score)} / 100 · ${t.debuts} Erstauftritte, ${t.longBack} Rückkehrer nach 90+ Tagen`;
 }
 
-/* ---------- F: Token-Empfehlung (mit persönlichem Nutzen aus den eigenen Bewertungen) ---------- */
+/* ---------- F: Token-Empfehlung ----------
+   D = erwarteter Wert der nächsten 14 Tage minus heutiger Shop. Je unsicherer die Prognose, desto mehr zählt der
+   Normalfall (50) statt der Prognose. Eigene ★-Bewertungen von der Shop-Seite verschieben D (persönlicher Nutzen). */
 const RECS = ['JETZT EINLÖSEN', 'EHER EINLÖSEN', 'ABWARTEN', 'DEFINITIV ABWARTEN'];
-function renderRec(shop) {
+
+function loadRatings() {
+  try { const r = JSON.parse(localStorage.getItem('ratings') || '{}'); if (r && typeof r === 'object') return r; } catch (e) {}
+  return {};
+}
+// Persönlicher Nutzen: Verschiebung von D und eine Erklärung
+function personalShift(shop, ratings) {
+  const count = Object.keys(ratings).length;
+  if (!count) return { shift: 0, why: 'Ohne eigene Bewertungen (★ auf der Shop-Seite) bleibt der persönliche Nutzen unberücksichtigt.' };
+  if (!shop || !Array.isArray(shop.offers) || shop.date !== FC.dataDate) return { shift: 0, why: null };
+  const mine = shop.offers.filter(o => typeof ratings[o.track] === 'number')
+    .map(o => ({ o, v: ratings[o.track] })).sort((a, b) => b.v - a.v);
+  if (!mine.length) return { shift: 3, why: `Persönlich: Keines deiner ${count} bewerteten Items ist heute im Shop.` };
+  const best = mine[0];
+  if (best.v < 80) return { shift: 0, why: `Persönlich: Dein bestbewertetes Item im heutigen Shop hat ${n1(best.v)}, das spricht nicht fürs sofortige Einlösen.` };
+  const leaving = best.o.until && Date.parse(best.o.until) <= asDate(shop.date).getTime() + 864e5;
+  return {
+    shift: -(best.v - 70) / 2 - (leaving ? 5 : 0),
+    why: `Persönlich: „${best.o.name}“ hast du mit ${n1(best.v)} bewertet und es ist heute im Shop${leaving ? ', läuft aber heute aus' : ''}.`,
+  };
+}
+function recommendationIndex(D, today) {
+  if (D >= 12) return 3;
+  if (D >= 4) return 2;
+  if (D > -4) return today >= 50 ? 1 : 2;
+  return D > -12 ? 1 : 0;
+}
+function renderRecommendation(shop) {
   const c = FC.confidence / 100, today = FC.today.score;
-  // Je unsicherer die Prognose, desto mehr zählt der Normalfall (50) statt der Prognose
   const expected = c * FC.score + (1 - c) * 50;
-  let D = expected - today;
-  const why = [];
-  why.push(`Heute ${Math.round(today)} Punkte, für die nächsten 14 Tage erwartet ${Math.round(FC.score)} (mit ${FC.confidence} % Sicherheit gewichtet: ${Math.round(expected)}).`);
+  const personal = personalShift(shop, loadRatings());
+  const D = expected - today + personal.shift;
+
+  const why = [`Heute ${Math.round(today)} Punkte, für die nächsten 14 Tage erwartet ${Math.round(FC.score)} (mit ${FC.confidence} % Sicherheit gewichtet: ${Math.round(expected)}).`];
   if (FC.today.pBetter !== null) why.push(`Im letzten Jahr kam in ${FC.today.pBetter} % der Fälle innerhalb von 14 Tagen ein besserer Tag als heute.`);
-  let ratings = {};
-  try { const r = JSON.parse(localStorage.getItem('ratings') || '{}'); if (r && typeof r === 'object') ratings = r; } catch (e) {}
-  const nR = Object.keys(ratings).length;
-  if (!nR) why.push('Ohne eigene Bewertungen (★ auf der Shop-Seite) bleibt der persönliche Nutzen unberücksichtigt.');
-  else if (shop && Array.isArray(shop.offers) && shop.date === FC.dataDate) {
-    const mine = shop.offers.filter(o => typeof ratings[o.track] === 'number').map(o => ({ o, v: ratings[o.track] })).sort((a, b) => b.v - a.v);
-    const end = Date.parse(shop.date + 'T00:00:00Z') + 864e5;
-    if (mine.length && mine[0].v >= 80) {
-      D -= (mine[0].v - 70) / 2;
-      const leaving = mine[0].o.until && Date.parse(mine[0].o.until) <= end;
-      why.push(`Persönlich: „${mine[0].o.name}“ hast du mit ${n1(mine[0].v)} bewertet und es ist heute im Shop${leaving ? ', läuft aber heute aus' : ''}.`);
-      if (leaving) D -= 5;
-    } else if (mine.length) why.push(`Persönlich: Dein bestbewertetes Item im heutigen Shop hat ${n1(mine[0].v)}, das spricht nicht fürs sofortige Einlösen.`);
-    else { D += 3; why.push(`Persönlich: Keines deiner ${nR} bewerteten Items ist heute im Shop.`); }
-  }
-  const k = D >= 12 ? 3 : D >= 4 ? 2 : D > -4 ? (today >= 50 ? 1 : 2) : D > -12 ? 1 : 0;
+  if (personal.why) why.push(personal.why);
+  if (FC.confidence < 35) why.push('Die Prognose ist unsicher, die Empfehlung beruht deshalb vor allem auf dem heutigen Shop.');
+
+  const k = recommendationIndex(D, today);
   $('rec').textContent = RECS[k];
   $('rec').className = 'rec ' + (k <= 1 ? 'up' : 'mid');
   $('recBar').querySelectorAll('span').forEach((s, i) => s.classList.toggle('on', i === k));
-  if (FC.confidence < 35) why.push('Die Prognose ist unsicher, die Empfehlung beruht deshalb vor allem auf dem heutigen Shop.');
-  $('recWhy').textContent = '';
-  for (const w of why) $('recWhy').append(el('li', null, w));
+  $('recWhy').replaceChildren(...why.map(w => el('li', null, w)));
 }
 
 /* ---------- E: Verdict ---------- */
-function renderVerdict() { const v = $('verdict'); v.textContent = ''; for (const s of FC.verdict) v.append(el('p', null, s)); }
+function renderVerdict() { $('verdict').replaceChildren(...FC.verdict.map(s => el('p', null, s))); }
 
-/* ---------- B: Diagramm ---------- */
+/* ---------- B: 14-Tage-Diagramm (letzte 30 echte Tage + Prognose mit 80-%-Bereich) ---------- */
 function drawChart() {
   const svg = $('chart'), cw = svg.clientWidth || 900, wide = cw > 700;
   const W = Math.max(320, cw), Hh = wide ? 340 : 280, L = 40, R = 12, T = 14, B = 30, FS = wide ? 14 : 12;
   svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
-  const hist = (FC.history || []).slice(-30), days = FC.days;
-  const all = hist.map(h => ({ date: h[0], v: h[1], kind: 'hist' })).concat(days.map(d => ({ date: d.date, v: d.score, lo: d.lo, hi: d.hi, kind: 'fc' })));
-  const n = all.length, x = i => L + (i + 0.5) / n * (W - L - R), y = v => T + (100 - v) / 100 * (Hh - T - B);
-  const GRID = css('--line'), MUTED = css('--muted'), ACC = css('--accent'), INK = css('--ink'), SURF = css('--surface');
+  const col = { grid: css('--line'), muted: css('--muted'), accent: css('--accent'), ink: css('--ink'), surface: css('--surface') };
+
+  const hist = (FC.history || []).slice(-30);
+  const points = hist.map(h => ({ date: h[0], v: h[1], kind: 'hist' }))
+    .concat(FC.days.map(d => ({ date: d.date, v: d.score, lo: d.lo, hi: d.hi, kind: 'fc' })));
+  const n = points.length, i0 = hist.length, fc = points.slice(i0);
+  const x = i => L + (i + 0.5) / n * (W - L - R);
+  const y = v => T + (100 - v) / 100 * (Hh - T - B);
+  const xy = (i, v) => `${x(i)},${y(v)}`;
+  const text = (tx, ty, label, anchor) => `<text x="${tx}" y="${ty}"${anchor ? ` text-anchor="${anchor}"` : ''} fill="${col.muted}" font-size="${FS}">${label}</text>`;
+
   let s = '';
-  for (const g of [0, 20, 40, 60, 80, 100]) s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="${GRID}" stroke-dasharray="2 5"/><text x="${L - 8}" y="${y(g) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}">${g}</text>`;
-  const i0 = hist.length;
-  s += `<line x1="${(x(i0 - 1) + x(i0)) / 2}" x2="${(x(i0 - 1) + x(i0)) / 2}" y1="${T}" y2="${Hh - B}" stroke="${MUTED}" stroke-opacity=".5"/>`;
-  s += `<text x="${(x(i0 - 1) + x(i0)) / 2 + 6}" y="${T + 12}" fill="${MUTED}" font-size="${FS}">Prognose</text>`;
-  const fc = all.slice(i0);
-  if (fc.every(p => p.lo !== null && p.hi !== null)) {
-    const up = fc.map((p, k) => `${x(i0 + k)},${y(p.hi)}`).join(' '), dn = fc.map((p, k) => `${x(i0 + k)},${y(p.lo)}`).reverse().join(' ');
-    s += `<polygon points="${up} ${dn}" fill="${ACC}" opacity=".16"/>`;
+  for (const g of [0, 20, 40, 60, 80, 100]) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}" stroke="${col.grid}" stroke-dasharray="2 5"/>` + text(L - 8, y(g) + 4, g, 'end');
   }
-  const hp = hist.map((h, k) => h[1] === null ? null : `${x(k)},${y(h[1])}`).filter(Boolean).join(' ');
-  if (hp) s += `<polyline points="${hp}" fill="none" stroke="${MUTED}" stroke-width="2" stroke-linejoin="round"/>`;
-  const last = hist.length && hist[hist.length - 1][1] !== null ? `${x(i0 - 1)},${y(hist[hist.length - 1][1])} ` : '';
-  s += `<polyline points="${last}${fc.map((p, k) => `${x(i0 + k)},${y(p.v)}`).join(' ')}" fill="none" stroke="${ACC}" stroke-width="2.25" stroke-linejoin="round"/>`;
-  fc.forEach((p, k) => { s += `<circle cx="${x(i0 + k)}" cy="${y(p.v)}" r="3.5" fill="${ACC}" stroke="${SURF}" stroke-width="2"/>`; });
+  // Trennlinie zwischen echten Werten und Prognose
+  const split = (x(i0 - 1) + x(i0)) / 2;
+  s += `<line x1="${split}" x2="${split}" y1="${T}" y2="${Hh - B}" stroke="${col.muted}" stroke-opacity=".5"/>` + text(split + 6, T + 12, 'Prognose');
+  if (fc.every(p => p.lo !== null && p.hi !== null)) {
+    const upper = fc.map((p, k) => xy(i0 + k, p.hi)).join(' '), lower = fc.map((p, k) => xy(i0 + k, p.lo)).reverse().join(' ');
+    s += `<polygon points="${upper} ${lower}" fill="${col.accent}" opacity=".16"/>`;
+  }
+  const histLine = hist.map((h, k) => h[1] === null ? null : xy(k, h[1])).filter(Boolean).join(' ');
+  if (histLine) s += `<polyline points="${histLine}" fill="none" stroke="${col.muted}" stroke-width="2" stroke-linejoin="round"/>`;
+  // Prognoselinie beginnt am letzten echten Wert
+  const lastHist = hist.length && hist[hist.length - 1][1] !== null ? xy(i0 - 1, hist[hist.length - 1][1]) + ' ' : '';
+  s += `<polyline points="${lastHist}${fc.map((p, k) => xy(i0 + k, p.v)).join(' ')}" fill="none" stroke="${col.accent}" stroke-width="2.25" stroke-linejoin="round"/>`;
+  fc.forEach((p, k) => { s += `<circle cx="${x(i0 + k)}" cy="${y(p.v)}" r="3.5" fill="${col.accent}" stroke="${col.surface}" stroke-width="2"/>`; });
   const step = wide ? 4 : 7;
-  all.forEach((p, i) => { if (i % step === (n - 1) % step) s += `<text x="${x(i)}" y="${Hh - 9}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${dm(p.date)}</text>`; });
-  s += `<line id="vl" y1="${T}" y2="${Hh - B}" stroke="${INK}" stroke-opacity=".35" visibility="hidden"/>`;
+  points.forEach((p, i) => { if (i % step === (n - 1) % step) s += text(x(i), Hh - 9, dm(p.date), 'middle'); });
+  s += `<line id="vl" y1="${T}" y2="${Hh - B}" stroke="${col.ink}" stroke-opacity=".35" visibility="hidden"/>`;
   svg.innerHTML = s;
+
+  // Hover: senkrechte Linie und Text unter dem Diagramm
   const vl = svg.querySelector('#vl');
   const show = i => {
-    const p = all[i]; vl.setAttribute('x1', x(i)); vl.setAttribute('x2', x(i)); vl.setAttribute('visibility', 'visible');
+    const p = points[i];
+    vl.setAttribute('x1', x(i)); vl.setAttribute('x2', x(i)); vl.setAttribute('visibility', 'visible');
     $('readout').textContent = p.kind === 'hist'
-      ? `${wdn(p.date)} ${day(p.date)}   echter Tageswert ${p.v === null ? '–' : Math.round(p.v)}`
-      : `${wdn(p.date)} ${day(p.date)}   Prognose ${Math.round(p.v)}` + (p.lo !== null ? ` (80 %-Bereich ${Math.round(p.lo)}–${Math.round(p.hi)})` : '');
+      ? `${weekday(p.date)} ${day(p.date)}   echter Tageswert ${p.v === null ? '–' : Math.round(p.v)}`
+      : `${weekday(p.date)} ${day(p.date)}   Prognose ${Math.round(p.v)}` + (p.lo !== null ? ` (80 %-Bereich ${Math.round(p.lo)}–${Math.round(p.hi)})` : '');
   };
-  svg.onpointermove = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W; let b = 0, bd = 1e9; all.forEach((p, i) => { const d = Math.abs(x(i) - px); if (d < bd) { bd = d; b = i; } }); show(b); };
-  svg.onpointerleave = () => { vl.setAttribute('visibility', 'hidden'); $('readout').textContent = `Tageswert = Rang des Shops unter den 365 Tagen davor (50 = typisch). Prognose ab ${day(FC.period.from)}.`; };
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+    let best = 0;
+    points.forEach((p, i) => { if (Math.abs(x(i) - px) < Math.abs(x(best) - px)) best = i; });
+    show(best);
+  };
+  svg.onpointerleave = () => {
+    vl.setAttribute('visibility', 'hidden');
+    $('readout').textContent = `Tageswert = Rang des Shops unter den 365 Tagen davor (50 = typisch). Prognose ab ${day(FC.period.from)}.`;
+  };
   svg.onpointerleave();
   $('chartSub').textContent = `${day(FC.period.from)} – ${day(FC.period.to)}`;
 }
-function renderSegs() {
-  const box = $('segs'); box.textContent = '';
-  for (const sg of FC.segments) {
-    const d = el('div'); d.append(el('div', 'lbl', sg.label));
-    const b = el('b', tone(sg.score), Math.round(sg.score)); d.append(b);
-    d.append(el('p', 'sm', `${dm(sg.from)}–${dm(sg.to)} · ${sg.band}`));
-    d.append(el('p', 'sm', (sg.lo !== null ? `Bereich ${Math.round(sg.lo)}–${Math.round(sg.hi)} · ` : '') + `Sicherheit ${sg.confidence} %`));
-    box.append(d);
-  }
+
+function renderSegments() {
+  $('segs').replaceChildren(...FC.segments.map(sg => {
+    const d = el('div');
+    d.append(
+      el('div', 'lbl', sg.label),
+      el('b', tone(sg.score), Math.round(sg.score)),
+      el('p', 'sm', `${dm(sg.from)}–${dm(sg.to)} · ${sg.band}`),
+      el('p', 'sm', (sg.lo !== null ? `Bereich ${Math.round(sg.lo)}–${Math.round(sg.hi)} · ` : '') + `Sicherheit ${sg.confidence} %`),
+    );
+    return d;
+  }));
 }
 
-/* ---------- C: Faktoren ---------- */
+/* ---------- C: Faktor-Analyse ---------- */
 function renderFactors() {
-  const box = $('factors'); box.textContent = '';
   const base = FC.analysis.base;
-  for (const f of FC.factors) {
+  $('factors').replaceChildren(...FC.factors.map(f => {
+    const label = el('span', 'rl', f.label);
+    label.append(el('small', null, `Gewicht ${n1(f.weight)} % · Einfluss ${f.impact === null ? '–' : sg(f.impact)}`));
+    const bar = el('div', 'rbar'), fill = el('i'), marker = el('u');
+    fill.style.width = (f.score === null ? 0 : Math.max(0, Math.min(100, f.score))) + '%';
+    marker.style.left = `calc(${base}% - 1px)`;
+    marker.title = 'Normalniveau';
+    bar.append(fill, marker);
     const row = el('div', 'rrow');
-    const l = el('span', 'rl', f.label); l.append(el('small', null, `Gewicht ${n1(f.weight)} % · Einfluss ${f.impact === null ? '–' : sg(f.impact)}`));
-    const bar = el('div', 'rbar'); const fill = el('i'); fill.style.width = (f.score === null ? 0 : Math.max(0, Math.min(100, f.score))) + '%'; bar.append(fill);
-    const mk = el('u'); mk.style.left = `calc(${base}% - 1px)`; mk.title = 'Normalniveau (90 Tage)'; bar.append(mk);
-    const v = el('span', 'rv', f.score === null ? '–' : Math.round(f.score));
-    row.append(l, bar, v, el('span', 'rdt', f.detail));
-    box.append(row);
-  }
+    row.append(label, bar, el('span', 'rv', f.score === null ? '–' : Math.round(f.score)), el('span', 'rdt', f.detail));
+    return row;
+  }));
   const w = FC.backtest && FC.backtest.weights;
-  $('wInfo').textContent = w ? (w.usedOptimized ? 'Gewichte per Backtesting optimiert' : 'Standardgewichte (Optimierung brachte keinen Vorteil)') : '';
+  $('wInfo').textContent = !w ? '' : w.usedOptimized ? 'Gewichte per Backtesting optimiert' : 'Standardgewichte (Optimierung brachte keinen Vorteil)';
 }
 
-/* ---------- D: Kalender ---------- */
-function renderCal() {
-  const tb = $('cal'); tb.textContent = '';
-  if (!FC.calendar.length) { const tr = el('tr'); const td = el('td', null, 'Keine Events, Feiertage oder Ferien in den nächsten 30 Tagen.'); td.colSpan = 4; tr.append(td); tb.append(tr); return; }
-  const kind = { fortnite: 'Fortnite', feiertag: 'Feiertag', ferien: 'Ferien' };
-  for (const c of FC.calendar) {
+/* ---------- D: Event Calendar ---------- */
+const KIND = { fortnite: 'Fortnite', feiertag: 'Feiertag', ferien: 'Ferien' };
+function renderCalendar() {
+  const tb = $('cal');
+  if (!FC.calendar.length) {
+    const td = el('td', null, 'Keine Events, Feiertage oder Ferien in den nächsten 30 Tagen.');
+    td.colSpan = 4;
+    const tr = el('tr'); tr.append(td);
+    return tb.replaceChildren(tr);
+  }
+  tb.replaceChildren(...FC.calendar.map(c => {
     const tr = el('tr', c.inForecast ? '' : 'later');
-    tr.append(el('td', 'd', c.start === c.end ? dm(c.start) : `${dm(c.start)}–${dm(c.end)}`));
-    const what = el('td', 'n', c.name); what.append(el('div', 'sm', kind[c.kind] + ' · ' + c.why)); tr.append(what);
-    const st = el('td'); st.append(el('span', 'chip ' + (c.status === 'bestätigt' ? 'ok' : 'sus'), c.status)); tr.append(st);
-    tr.append(el('td', 'rel ' + (c.relation ? c.relation.key : ''), c.relation ? c.relation.text : '–'));
-    tb.append(tr);
-  }
+    const what = el('td', 'n', c.name);
+    what.append(el('div', 'sm', KIND[c.kind] + ' · ' + c.why));
+    const status = el('td');
+    status.append(el('span', 'chip ' + (c.status === 'bestätigt' ? 'ok' : 'sus'), c.status));
+    tr.append(
+      el('td', 'd', c.start === c.end ? dm(c.start) : `${dm(c.start)}–${dm(c.end)}`), what, status,
+      el('td', 'rel ' + (c.relation ? c.relation.key : ''), c.relation ? c.relation.text : '–'),
+    );
+    return tr;
+  }));
 }
 
-/* ---------- Zeitfenster ---------- */
-function renderWindows() {
-  const a = FC.analysis, box = $('windows'); box.textContent = '';
-  const ph = { gut: 'Gute Phase', 'eher gut': 'Leicht gute Phase', schlecht: 'Schwache Phase', 'eher schlecht': 'Leicht schwache Phase', normal: 'Normale Phase' }[a.phase] || a.phase;
-  const p = el('div'); p.append(el('div', 'lbl', 'Aktuell')); p.append(el('b', /gut/.test(a.phase) ? 'up' : /schlecht/.test(a.phase) ? 'down' : '', ph));
-  p.append(el('div', 'sm', `14 Tage ${sg(a.phaseDiff)} gegenüber 90 Tagen`)); box.append(p);
-  for (const w of a.windows) {
-    const d = el('div'); d.append(el('div', 'lbl', `Letzte ${w.days} Tage`)); d.append(el('b', tone(w.mean), n1(w.mean)));
-    d.append(el('div', 'sm', `${w.top} % Top-Shops (80+), ${w.weak} % schwach (unter 20)`)); box.append(d);
-  }
-  const t = el('div'); t.append(el('div', 'lbl', 'Top-Shops')); t.append(el('b', null, a.topGap ? `alle ${n1(a.topGap)} Tage` : '–'));
-  t.append(el('div', 'sm', `${a.topCount365} Tage mit 80+ im letzten Jahr`)); box.append(t);
-  const wd = $('wd'); wd.textContent = '';
-  for (const w of a.weekday) { const tr = el('tr'); tr.append(el('td', 'd', w.day), el('td', 'n', w.eff === null ? '–' : sg(w.eff)), el('td', null, w.t !== null && Math.abs(w.t) >= 2.7 ? 'ja, fließt ein' : 'nein, zählt nicht')); wd.append(tr); }
-  const mo = $('mon'); mo.textContent = '';
-  for (const m of a.monthProfile) { const tr = el('tr'); tr.append(el('td', 'd', m.month), el('td', 'n', m.dev === null ? '–' : sg(m.dev)), el('td', null, m.n)); mo.append(tr); }
+/* ---------- Shop-Phasen: Zeitfenster, Wochentage, Monate ---------- */
+const PHASES = { gut: 'Gute Phase', 'eher gut': 'Leicht gute Phase', schlecht: 'Schwache Phase', 'eher schlecht': 'Leicht schwache Phase', normal: 'Normale Phase' };
+function renderPhases() {
+  const a = FC.analysis, box = $('windows');
+  box.textContent = '';
+  tile(box, 'Aktuell', PHASES[a.phase] || a.phase, `14 Tage ${sg(a.phaseDiff)} gegenüber 90 Tagen`,
+    /gut/.test(a.phase) ? 'up' : /schlecht/.test(a.phase) ? 'down' : '');
+  for (const w of a.windows) tile(box, `Letzte ${w.days} Tage`, n1(w.mean), `${w.top} % Top-Shops (80+), ${w.weak} % schwach (unter 20)`, tone(w.mean));
+  tile(box, 'Top-Shops', a.topGap ? `alle ${n1(a.topGap)} Tage` : '–', `${a.topCount365} Tage mit 80+ im letzten Jahr`);
+
+  $('wd').replaceChildren(...a.weekday.map(w => tableRow([
+    [w.day, 'd'], [w.eff === null ? '–' : sg(w.eff), 'n'], [w.t !== null && Math.abs(w.t) >= 2.7 ? 'ja, fließt ein' : 'nein, zählt nicht'],
+  ])));
+  $('mon').replaceChildren(...a.monthProfile.map(m => tableRow([[m.month, 'd'], [m.dev === null ? '–' : sg(m.dev), 'n'], [m.n]])));
 }
 
 /* ---------- Backtesting ---------- */
 function renderBacktest() {
-  const b = FC.backtest, box = $('bt'); box.textContent = '';
-  const tile = (l, v, s, cls) => { const d = el('div'); d.append(el('div', 'lbl', l), el('b', cls || '', v)); if (s) d.append(el('div', 'sm', s)); box.append(d); };
-  if (!b || b.insufficient) { tile('Backtesting', 'zu wenig Daten', 'Es braucht mindestens zwei Jahre bewertete Shop-Tage.'); return; }
-  tile('Prognosen geprüft', b.nEval, `${day(b.from)} – ${day(b.to)}, alle ${b.step} Tage`);
-  tile('Ø Abweichung', n1(b.mae) + ' Pkt', '14-Tage-Wert, Analyzer');
-  tile('Ø Abweichung einfach', n1(b.maeNaive) + ' Pkt', '90-Tage-Schnitt fortgeschrieben', b.mae < b.maeNaive ? '' : 'down');
-  tile('Treffer', Math.round(b.hitRate * 100) + ' %', `höchstens ±${n1(b.tol)} Punkte daneben`);
-  tile('Richtige Stufe', Math.round(b.catHit * 100) + ' %', 'SCHLECHT … EXCELLENT richtig');
-  if (FC.live && FC.live.n) tile('Echte Prognosen', n1(FC.live.mae) + ' Pkt', `Ø Abweichung von ${FC.live.n} gespeicherten Prognosen`);
-  else tile('Echte Prognosen', '–', 'werden ab jetzt täglich gespeichert und nach 14 Tagen geprüft');
-  const wt = $('wt'); wt.textContent = '';
-  for (const f of FC.factors) {
-    const bf = f.backtest || {}, tr = el('tr');
-    tr.append(el('td', 'n', f.label), el('td', null, n1(f.defaultWeight) + ' %'), el('td', null, f.optimizedWeight === null ? '–' : n1(f.optimizedWeight) + ' %'),
-      el('td', null, n1(f.weight) + ' %'), el('td', null, bf.mae === undefined ? '–' : n1(bf.mae) + ' Pkt'), el('td', null, bf.corr === null || bf.corr === undefined ? '–' : n1(bf.corr)));
-    wt.append(tr);
-  }
+  const b = FC.backtest, box = $('bt');
+  box.textContent = '';
+  if (!b || b.insufficient) return tile(box, 'Backtesting', 'zu wenig Daten', 'Es braucht mindestens zwei Jahre bewertete Shop-Tage.');
+  tile(box, 'Prognosen geprüft', b.nEval, `${day(b.from)} – ${day(b.to)}, alle ${b.step} Tage`);
+  tile(box, 'Ø Abweichung', n1(b.mae) + ' Pkt', '14-Tage-Wert, Analyzer');
+  tile(box, 'Ø Abweichung einfach', n1(b.maeNaive) + ' Pkt', '90-Tage-Schnitt fortgeschrieben', b.mae < b.maeNaive ? '' : 'down');
+  tile(box, 'Treffer', Math.round(b.hitRate * 100) + ' %', `höchstens ±${n1(b.tol)} Punkte daneben`);
+  tile(box, 'Richtige Stufe', Math.round(b.catHit * 100) + ' %', 'SCHLECHT … EXCELLENT richtig');
+  if (FC.live && FC.live.n) tile(box, 'Echte Prognosen', n1(FC.live.mae) + ' Pkt', `Ø Abweichung von ${FC.live.n} gespeicherten Prognosen`);
+  else tile(box, 'Echte Prognosen', '–', 'werden ab jetzt täglich gespeichert und nach 14 Tagen geprüft');
+
+  const pctOrDash = v => v === null ? '–' : n1(v) + ' %';
+  $('wt').replaceChildren(...FC.factors.map(f => {
+    const bf = f.backtest || {};
+    return tableRow([
+      [f.label, 'n'], [n1(f.defaultWeight) + ' %'], [pctOrDash(f.optimizedWeight)], [n1(f.weight) + ' %'],
+      [bf.mae === undefined ? '–' : n1(bf.mae) + ' Pkt'], [bf.corr === null || bf.corr === undefined ? '–' : n1(bf.corr)],
+    ]);
+  }));
   const w = b.weights;
-  $('wtNote').textContent = `Optimiert wird auf den ersten ${w.nTrain} Prognosen und geprüft auf den späteren ${w.nValid}. Fehler im Prüfzeitraum: Standard ${n1(w.validMae.default)}, optimiert ${n1(w.validMae.optimized)} Punkte. `
+  $('wtNote').textContent = `Optimiert wird auf den ersten ${w.nTrain} Prognosen und geprüft auf den späteren ${w.nValid}. `
+    + `Fehler im Prüfzeitraum: Standard ${n1(w.validMae.default)}, optimiert ${n1(w.validMae.optimized)} Punkte. `
     + (w.usedOptimized ? 'Die optimierten Gewichte waren besser und werden verwendet.' : 'Die optimierten Gewichte waren nicht besser, deshalb gelten die Standardgewichte.')
     + ' Die Standardgewichte stehen in data/forecast/config.json und lassen sich dort ändern.';
 }
 
+/* ---------- So wird gerechnet ---------- */
 function renderMethod() {
-  const m = FC.method || {}, box = $('method'); box.textContent = '';
-  const ps = [
+  const m = FC.method || {};
+  const paragraphs = [
     `So entsteht der Tageswert: Für jeden Tag seit ${m.scoredSince ? day(m.scoredSince) : '–'} wird aus der Shop-Historie aller Items (fortnite-api.com) rekonstruiert, was an dem Tag neu in den Shop kam. Die ${m.topK} wertvollsten Neuzugänge zählen: Skins mehr als Sprays, lange Pausen und Erstauftritte mehr als kurze Wiederholungen, Kollaborationen und Icon-Serie mehr. Der Tageswert ist der Rang dieses Shops unter den 365 Tagen davor (50 = typisch, 80+ = Top 20 %).`,
     'Jeder Faktor sagt diesen Tageswert für die nächsten 14 Tage voraus und sieht dabei nur Daten bis zum Prognosetag. Events, Ferien und Feiertage zählen nur so stark, wie der Unterschied in den Vorjahren statistisch belegt ist. Ohne belegten Zusammenhang bleiben sie neutral.',
     `Der 14-Tage-Wert gewichtet nahe Tage stärker (Tag 1 = 1,00 bis Tag 14 = ${m.horizonWeights ? n1(m.horizonWeights[13]) : '–'}). Die Prognosesicherheit kommt aus dem Backtesting: Wie oft lag der Analyzer mit genau dieser Rechnung in der Vergangenheit nah genug am echten Wert, verrechnet mit Datenmenge und Datenqualität.`,
     'Eigene Rechnung, keine offizielle Wertung und keine Garantie. Kommende Kooperationen kennt der Analyzer erst, wenn sie in data/forecast/config.json eingetragen sind. Ferien: OpenHolidays API, Feiertage USA/GB: Nager.Date. Inoffizielles Fan-Projekt, nicht von Epic Games.',
   ];
-  for (const p of ps) box.append(el('p', null, p));
+  $('method').replaceChildren(...paragraphs.map(p => el('p', null, p)));
 }
 
 init();

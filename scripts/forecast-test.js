@@ -3,7 +3,7 @@
 // alles nach o verändert. Die Testdaten sind zufällig erzeugt und werden nirgends angezeigt.
 'use strict';
 const assert = require('assert');
-const L = require('./forecast-lib');
+const L = require('./forecast/index');
 
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const today = '2026-12-09', T = L.dn(today);
