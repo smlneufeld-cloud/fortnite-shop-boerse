@@ -367,45 +367,21 @@
   .menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
   .menu .mlink span { color:var(--accent); }
   /* Handy: Menüknopf immer oben rechts, auch wenn der Kopf umbricht */
-  /* Kopfzeile: oben groß, beim Runterscrollen gleitet sie auf Normalgröße und bleibt oben stehen.
-     Die Höhe im Seitenfluss bleibt immer gleich (kein Umbruch, kein Springen des Inhalts).
-     Animiert wird nur transform/opacity, ausgelöst durch eine einzige Klasse .small. */
+  /* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen nach oben weg und kommt beim Hochscrollen zurück.
+     Animiert wird nur transform, ausgelöst durch eine einzige Klasse .hide. */
   .wrap { --gut:clamp(14px,2vw,40px); }
-  .top { --pt:28px; --pb:28px; --st:14px; --sb:14px;           /* groß: Abstände oben/unten, klein: --st/--sb */
-         --lift:calc(var(--pt) - var(--st));                    /* so weit rutscht der Inhalt hoch */
-         --cut:calc(var(--pt) + var(--pb) - var(--st) - var(--sb)); /* so viel Hintergrund verschwindet */
-         --ease:cubic-bezier(.22,.8,.24,1); --dur:.45s;
-         position:sticky; top:0; z-index:40; isolation:isolate; margin:0 calc(-1 * var(--gut));
-         padding:var(--pt) var(--gut) var(--pb); border-bottom:0; pointer-events:none; }
-  .top > * { pointer-events:auto; }
-  .top::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--bg); border-bottom:1px solid var(--line);
-                 transition:transform var(--dur) var(--ease); }
-  .top::after { content:""; position:absolute; left:0; right:0; bottom:0; height:18px; z-index:-2; pointer-events:none;
-                background:linear-gradient(rgba(0,0,0,.28), transparent); transform:translateY(100%); opacity:0;
-                transition:transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
-  .top .brand, .top .clock, .top .menuBtn, .top .menuWrap { transition:transform var(--dur) var(--ease); }
-  /* groß = Grundzustand */
-  .top .brand { transform-origin:left center; transform:scale(var(--bs,1.28)); }
-  .top .clock { transform-origin:right center; transform:scale(1.2); }
-  .top .menuBtn { transform-origin:right center; transform:scale(1.15); }
-  /* klein */
-  .top.small::before { transform:translateY(calc(-1 * var(--cut))); }
-  .top.small::after { transform:translateY(calc(100% - var(--cut))); opacity:1; }
-  .top.small .brand, .top.small .clock { transform:translateY(calc(-1 * var(--lift))); }
-  .top.small .menuBtn { transform:none; }
-  .top.small .topr .menuWrap { transform:translateY(calc(-1 * var(--lift))); }
-  @media (max-width:1100px) { .top .brand { --bs:1.14; } }
+  .top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
+         background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
+  .top.hide { transform:translateY(calc(-100% - 2px)); }
+  .top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
   @media (max-width:760px) {
-    .top { --pt:22px; --pb:18px; --st:12px; --sb:12px; padding-right:calc(var(--gut) + 52px); }
-    .top .brand { --bs:1.1; transform-origin:left top; }
-    .top .clock { transform-origin:left top; transform:scale(1.08); }
-    .top .menuBtn { transform-origin:right top; }
+    .top { padding-right:calc(var(--gut) + 52px); }
     .menuWrap { position:absolute; top:12px; right:var(--gut); }
-    .top .topr .menuWrap { transform:translateY(calc(var(--pt) - 12px)); }
-    .top.small .topr .menuWrap { transform:translateY(0); }
   }
-  .top.noanim::before, .top.noanim::after, .top.noanim * { transition:none !important; }
-  @media (prefers-reduced-motion:reduce) { .top::before, .top::after, .top .brand, .top .clock, .top .menuBtn, .top .menuWrap { transition:none; } }
+  .top.noanim { transition:none; }
+  /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
+  html.hdr-on .bar { top:var(--hdrH, 0px); }
+  @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
 </style>
 </head>
 <body>
@@ -679,18 +655,29 @@ $('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue ==
 $('lightDlg').addEventListener('click', e => { if (e.target === $('lightDlg')) $('lightDlg').close('no'); });
 setTheme(document.documentElement.dataset.theme, false);
 
-/* ---------- Kopfzeile groß/klein: eine Klasse, den Rest macht CSS ---------- */
+/* ---------- Kopfzeile: beim Runterscrollen weg, beim Hochscrollen wieder da ---------- */
 (function () {
   const top = document.querySelector('.top');
-  let small = null, queued = false;
+  let lastY = window.scrollY, hidden = false, queued = false;
+  const root = document.documentElement;
+  function measure() { root.style.setProperty('--hdrH', top.offsetHeight + 'px'); }
+  function set(h) {
+    if (h === hidden) return;
+    hidden = h; top.classList.toggle('hide', h); root.classList.toggle('hdr-on', !h);
+  }
+  root.classList.add('hdr-on'); measure();
+  addEventListener('resize', measure);
+  top.addEventListener('focusin', () => set(false));     // mit Tastatur hineinspringen zeigt sie
   function check() {
     queued = false;
-    const y = window.scrollY;
-    const next = small ? y > 12 : y > 48;   // zwei Schwellen, damit nichts flackert
-    if (next !== small) { small = next; top.classList.toggle('small', small); }
+    const y = Math.max(0, window.scrollY), dy = y - lastY;
+    if ((y > 4) !== top.classList.contains('lift')) top.classList.toggle('lift', y > 4);
+    if (y <= top.offsetHeight) { set(false); lastY = y; return; }    // ganz oben immer sichtbar
+    if (!document.getElementById('menu').hidden) { set(false); lastY = y; return; } // Menü offen: stehen lassen
+    if (dy > 6) { set(true); lastY = y; }        // kleine Wackler ignorieren
+    else if (dy < -6) { set(false); lastY = y; }
   }
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive:true });
-  // beim Laden ohne Animation in den richtigen Zustand
   top.classList.add('noanim'); check();
   requestAnimationFrame(() => requestAnimationFrame(() => top.classList.remove('noanim')));
 })();
