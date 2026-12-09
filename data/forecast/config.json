@@ -1,0 +1,17 @@
+{
+ "_info": "Einstellungen für den Shop Forecast Analyzer (scripts/forecast.js). Gewichte sind relative Anteile und werden automatisch auf 100 % normiert.",
+ "weights": {
+  "historisch": 30,
+  "saisonal": 20,
+  "events": 20,
+  "aktuell": 15,
+  "ferien": 10,
+  "trends": 5
+ },
+ "_optimize": "true = Gewichte per Backtesting optimieren und nur verwenden, wenn sie auf dem zurückgehaltenen Zeitraum besser sind als die Standardgewichte oben.",
+ "optimize": true,
+ "_hitTolerance": "Eine Prognose gilt im Backtesting als Treffer, wenn sie höchstens so viele Punkte (0-100) vom echten Wert abweicht. null = automatisch die halbe Streuung der echten 14-Tage-Werte.",
+ "hitTolerance": null,
+ "_events": "Bestätigte Fortnite-Events oder Kooperationen von Hand eintragen, z. B. {\"name\": \"Beispiel-Kooperation\", \"type\": \"collab\", \"start\": \"2027-01-10\", \"end\": \"2027-01-14\", \"source\": \"Link zur offiziellen Ankündigung\"}. type: collab oder event.",
+ "events": []
+}
