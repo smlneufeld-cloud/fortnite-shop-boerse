@@ -382,65 +382,6 @@
   /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
   html.hdr-on .bar { top:var(--hdrH, 0px); }
   @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
-
-  /* ===== Kurs-Chart (Kerzen) + Kursdaten ===== */
-  .bhr { display:flex; flex-wrap:wrap; align-items:center; gap:8px 22px; }
-  .seg { display:inline-flex; border:1px solid var(--line); border-radius:4px; padding:2px; gap:2px; background:var(--bg); }
-  .seg button { display:inline-flex; align-items:center; gap:6px; cursor:pointer; border:0; border-radius:3px; background:transparent;
-                color:var(--muted); padding:4px 10px 3px; font:600 .8125rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase;
-                transition:background-color .15s, color .15s; }
-  .seg button svg { width:14px; height:14px; flex:none; }
-  .seg button:hover { color:var(--ink); }
-  .seg button[aria-pressed="true"] { background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line); }
-  #svg { cursor:crosshair; user-select:none; -webkit-user-select:none; }
-  .readout { display:flex; flex-wrap:wrap; gap:6px 22px; padding:10px 16px 12px; border-top:1px solid var(--line); min-height:0; }
-  .ro { display:flex; flex-direction:column; gap:1px; min-width:0; }
-  .ro i { font:600 .6875rem/1.2 var(--fc); font-style:normal; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-  .ro b { font:700 1.0625rem/1.2 var(--fc); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .ro b.up { color:var(--up); } .ro b.down { color:var(--down); }
-  .rodate { padding-right:22px; border-right:1px solid var(--line); }
-  .cnote { margin:0; padding:0 16px 14px; color:var(--muted); font-size:.8125rem; line-height:1.45; max-width:95ch; }
-  .side { display:grid; gap:16px; align-content:start; min-width:0; }
-  .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .st { display:flex; flex-direction:column; gap:2px; padding:12px 16px; border-bottom:1px solid var(--line); min-width:0; }
-  .st:nth-child(odd) { border-right:1px solid var(--line); }
-  .st:nth-last-child(-n+2) { border-bottom:0; }
-  .st span { font:600 .6875rem/1.2 var(--fc); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-  .st b { font:700 1.375rem/1.15 var(--fc); font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .st b.up, .st em.up { color:var(--up); } .st b.down, .st em.down { color:var(--down); }
-  .st em { font-style:normal; }
-  .st small { color:var(--muted); font-size:.75rem; min-height:1em; }
-  @media (max-width:560px) {
-    .readout { gap:8px 16px; }
-    .rodate { flex-basis:100%; flex-direction:row; align-items:baseline; gap:8px; border-right:0; padding-right:0; }
-    .readout { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .rodate { grid-column:1 / -1; }
-    .rochg { grid-column:span 2; }
-    .bhr { flex-wrap:nowrap; gap:14px; width:100%; justify-content:space-between; }
-    .seg button { padding:5px 8px; }
-    .seg button span { display:none; }
-    .bh { padding:8px 12px; }
-    .bb { padding:8px 6px 0; }
-  }
-
-  /* ===== Feinschliff ===== */
-  .box, .strip, .card, .fbtn, .menuBtn, .clock, .tools input, .menu, .fpanel, .dlg { border-radius:6px; }
-  .strip { overflow:hidden; }
-  .box { overflow:hidden; }
-  .tabs button { transition:color .15s, border-color .15s; }
-  tbody tr { transition:background-color .12s; }
-  tbody tr:hover td { background:color-mix(in srgb, var(--ink) 4%, transparent); }
-  .tblwrap { scrollbar-width:thin; }
-  /* Handy: Reiter der Item-Liste als waagerechte Leiste statt drei Zeilen */
-  @media (max-width:760px) {
-    .bar #listSeg { flex:1 1 100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
-                    margin:0 calc(-1 * var(--gut)); padding:0 var(--gut); scroll-padding:0 var(--gut);
-                    -webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent); }
-    .bar #listSeg::-webkit-scrollbar { display:none; }
-    .bar .tools { flex:1 1 100%; }
-    .bar .search { flex:1; } .search input { width:100%; }
-  }
-  @media (prefers-reduced-motion:reduce) { .seg button, .tabs button, tbody tr { transition:none; } }
 </style>
 </head>
 <body>
@@ -517,29 +458,16 @@
           <button data-m="avg" aria-pressed="false">Ø pro Angebot</button>
         </div>
         <div class="rd" id="rangeDelta"></div>
-        <div class="bhr">
-        <div class="seg" id="typeSeg" role="group" aria-label="Darstellung">
-          <button data-c="candle" aria-pressed="true" title="Kerzen"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5v13M12 3v11" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="4" width="4" height="7" rx=".6" fill="currentColor"/><rect x="10" y="5.5" width="4" height="5" rx=".6" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Kerzen</span></button>
-          <button data-c="line" aria-pressed="false" title="Linie"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 12l4-4.5 3 2.5 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Linie</span></button>
-        </div>
         <div class="tabs" id="rangeSeg" role="group" aria-label="Zeitraum">
           <button data-r="7" aria-pressed="false">7 Tage</button>
           <button data-r="30" aria-pressed="false">30 Tage</button>
           <button data-r="0" aria-pressed="true">Alles</button>
         </div>
-        </div>
       </div>
       <div class="bb"><svg id="svg" viewBox="0 0 700 320" role="img" aria-label="Verlauf des Shop-Werts"></svg></div>
       <div class="readout" id="readout" aria-live="polite"></div>
-      <p class="cnote" id="cnote">Jede Kerze ist ein Tag: Eröffnung = Stand vor dem Reset (Vortag), Schluss = letzter Stand des Tages.
-        Grün = mehr V-Bucks im Shop als am Vortag, Rot = weniger. Der Docht zeigt den höchsten und tiefsten Stand, der an dem Tag gemessen wurde.</p>
     </section>
 
-    <div class="side">
-    <section class="box" aria-label="Kennzahlen zum Verlauf">
-      <div class="bh"><h2>Kursdaten</h2><span class="sm">Gesamtwert</span></div>
-      <div class="stats" id="stats"></div>
-    </section>
     <section class="box" aria-label="Kurstabelle">
       <div class="bh"><h2>Letzte Tage</h2><span class="sm" id="tblCount"></span></div>
       <div class="tblwrap">
@@ -549,7 +477,6 @@
         </table>
       </div>
     </section>
-    </div>
   </div>
 
   <section id="today" hidden>
@@ -847,210 +774,91 @@ async function init() {
   });
   let rt;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
-  $('typeSeg').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    chartType = b.dataset.c; press('typeSeg', b);
-    try { localStorage.setItem('chart', chartType); } catch (e) {}
-    draw();
-  });
-  press('typeSeg', $('typeSeg').querySelector(`[data-c="${chartType}"]`));
-  if (!HIST.some(p => (p.n || 1) > 1))
-    $('cnote').append(' Bisher wurde pro Tag nur einmal gemessen, darum reichen die Dochte noch nicht über die Kerze hinaus. Ab jetzt wird mehrmals täglich gemessen.');
   draw();
-  renderStats();
   renderRating();
 }
-
-/* ---------- Kurs-Chart: Kerzen wie bei einer Aktie ----------
-   Eine Kerze pro gespeichertem Tag. Eröffnung = Schlussstand des Vortags (der Shop vor dem Reset),
-   Schluss = letzter gemessener Stand des Tages. Hoch/Tief = höchster/niedrigster gemessener Stand
-   (inkl. Eröffnung). Gibt es nur eine Messung pro Tag, reicht der Docht nur von Eröffnung bis Schluss. */
-let chartType = (() => { try { return localStorage.getItem('chart') === 'line' ? 'line' : 'candle'; } catch (e) { return 'candle'; } })();
-function candles() {
-  const avg = metric === 'avg';
-  return HIST.map((p, i) => {
-    const c = val(p);
-    const q = HIST[i - 1];
-    const o = q ? val(q) : null;
-    const meas = avg ? [p.hiA, p.loA] : [p.hi, p.lo];
-    const pts = [c, o, ...meas].filter(v => typeof v === 'number' && isFinite(v));
-    return { p, date: p.date, o, c, h: Math.max(...pts), l: Math.min(...pts), n: p.n || 1, offers: p.offers || 0,
-             dir: o === null ? 0 : c > o ? 1 : c < o ? -1 : 0, intraday: (p.n || 1) > 1 };
-  });
-}
-// "schöne" Achsenwerte: 1, 2, 2,5 oder 5 mal eine Zehnerpotenz
-function niceTicks(lo, hi, want) {
-  const raw = (hi - lo) / Math.max(1, want);
-  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= raw) || 10 * pow;
-  const a = Math.ceil(lo / step) * step, out = [];
-  for (let v = a; v <= hi + 1e-9; v += step) out.push(v);
-  return out;
-}
-const fmtAxis = v => v >= 1e4 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' Tsd.' : fmt(v);
-const wd = d => new Date(d + 'T00:00:00Z').toLocaleDateString('de-DE', { weekday:'short', timeZone:'UTC' }).replace('.', '');
 
 function draw() {
   if (!HIST.length) return;
   const svg = $('svg');
-  const all = candles();
   const lastT = t(HIST[HIST.length - 1].date);
-  const h = range ? all.filter(k => t(k.date) >= lastT - (range - 1) * DAY_MS) : all;
-  const line = chartType === 'line';
+  const h = range ? HIST.filter(p => t(p.date) >= lastT - (range - 1) * DAY_MS) : HIST;
 
   const cw = svg.clientWidth || 700;
   const wide = cw > 700;
-  const W = Math.max(300, cw), H = cw > 900 ? 440 : wide ? 390 : 320;
-  const L = 12, R = wide ? 92 : 70, T = 16, B = 30, FS = wide ? 13 : 12;
-  const VOL = Math.round((H - T - B) * 0.16);          // Band unten für die Zahl der Angebote
-  const PB = H - B - VOL - 10;                          // Unterkante des Kursbereichs
+  const W = Math.max(300, cw), H = cw > 900 ? 430 : wide ? 380 : 300;
+  const L = wide ? 80 : 62, R = 16, T = 14, B = 32, FS = wide ? 14 : 13;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-  const UP = css('--up'), DOWN = css('--down'), GRID = css('--line'), MUTED = css('--muted'), INK = css('--ink'),
-        SURF = css('--surface'), ACC = css('--accent');
-  const colOf = k => k.dir > 0 ? UP : k.dir < 0 ? DOWN : MUTED;
+  const UP = css('--up'), DOWN = css('--down'), GRID = css('--line'), MUTED = css('--muted'), INK = css('--ink'), SURF = css('--surface');
 
-  let lo = Math.min(...h.map(k => line ? k.c : Math.min(k.l, k.o ?? k.l)));
-  let hi = Math.max(...h.map(k => line ? k.c : Math.max(k.h, k.o ?? k.h)));
-  if (lo === hi) { lo -= Math.max(1, lo * 0.02); hi += Math.max(1, hi * 0.02); }
-  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const vs = h.map(val);
+  let lo = Math.min(...vs), hi = Math.max(...vs);
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
 
-  const n = h.length, plotW = W - L - R;
-  const step = plotW / n;
-  const x = i => L + step * (i + 0.5);
-  const y = v => T + (hi - v) / (hi - lo) * (PB - T);
-  const bw = Math.max(3, Math.min(46, step * 0.62));
+  const t0 = t(h[0].date), t1 = t(h[h.length - 1].date);
+  const x = p => t1 === t0 ? L + (W - L - R) / 2 : L + (t(p.date) - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const up = vs[vs.length - 1] >= vs[0];
+  const col = up ? UP : DOWN;
 
-  // Veränderung über den gewählten Zeitraum (vom Eröffnungskurs der ersten Kerze, sonst vom ersten Schluss)
-  const first = h[0].o ?? h[0].c, lastC = h[n - 1].c, up = lastC >= first;
   const rd = $('rangeDelta');
-  if ((n > 1 || h[0].o !== null) && first > 0) {
-    rd.className = 'rd ' + (lastC === first ? '' : up ? 'up' : 'down');
-    rd.textContent = `${up ? '▲' : '▼'} ${pctText((lastC - first) / first * 100)} im Zeitraum`;
-  } else { rd.className = 'rd'; rd.textContent = ''; }
+  if (h.length > 1 && vs[0] > 0) {
+    rd.className = 'rd ' + (up ? 'up' : 'down');
+    rd.textContent = `${up ? '▲' : '▼'} ${pctText((vs[vs.length - 1] - vs[0]) / vs[0] * 100)} seit ${day(h[0].date)}`;
+  } else {
+    rd.className = 'rd'; rd.textContent = '';
+  }
 
   let s = '';
-  // Raster + Preisachse rechts
-  const lastY = y(h[n - 1].c);
-  for (const v of niceTicks(lo, hi, H > 340 ? 5 : 4)) {
-    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}" stroke-dasharray="2 5"/>`;
-    if (Math.abs(y(v) - lastY) > 18) s += `<text x="${W - R + 10}" y="${y(v) + 4}" fill="${MUTED}" font-size="${FS}" letter-spacing=".02em">${fmtAxis(v)}</text>`;
+  const ticks = H > 340 ? 6 : 4;
+  for (let k = 0; k < ticks; k++) {
+    const v = lo + (hi - lo) * k / (ticks - 1);
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${GRID}" stroke-dasharray="2 5"/>`
+       + `<text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}" letter-spacing=".02em">${fmt(v)}</text>`;
   }
-  // Volumen-Band: Angebote pro Tag
-  const vmax = Math.max(...h.map(k => k.offers), 1);
-  s += `<text x="${W - R + 10}" y="${H - B - VOL + 10}" fill="${MUTED}" font-size="${FS - 1}">Angebote</text>`;
-  h.forEach((k, i) => {
-    const vh = Math.max(2, k.offers / vmax * VOL);
-    s += `<rect x="${x(i) - bw / 2}" y="${H - B - vh}" width="${bw}" height="${vh}" fill="${colOf(k)}" opacity=".28"/>`;
-  });
-  s += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="${GRID}"/>`;
+  if (h.length > 1) {
+    const pts = h.map(p => `${x(p)},${y(val(p))}`).join(' ');
+    s += `<polygon points="${x(h[0])},${H - B} ${pts} ${x(h[h.length - 1])},${H - B}" fill="${col}" opacity=".1"/>`
+       + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.25" stroke-linejoin="round"/>`;
+  }
 
-  if (line) {
-    const pts = h.map((k, i) => `${x(i)},${y(k.c)}`).join(' ');
-    const col = up ? UP : DOWN;
-    if (n > 1) s += `<polygon points="${x(0)},${PB} ${pts} ${x(n - 1)},${PB}" fill="${col}" opacity=".1"/>`
-                 + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.25" stroke-linejoin="round"/>`;
-    h.forEach((k, i) => { s += `<circle cx="${x(i)}" cy="${y(k.c)}" r="${n > 40 ? 0 : 3}" fill="${col}"/>`; });
+  const ly = H - 10;
+  if (t1 === t0) {
+    s += `<text x="${L + (W - L - R) / 2}" y="${ly}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${day(h[0].date)}</text>`;
   } else {
-    h.forEach((k, i) => {
-      const c = colOf(k), cx = Math.round(x(i)) + .5;
-      s += `<line x1="${cx}" x2="${cx}" y1="${y(k.h)}" y2="${y(k.l)}" stroke="${c}" stroke-width="${bw > 14 ? 2 : 1.25}"/>`;
-      if (k.o === null) {   // erster Tag: kein Vortag, nur ein Strich auf dem Schlusskurs
-        s += `<rect x="${x(i) - bw / 2}" y="${y(k.c) - 1.5}" width="${bw}" height="3" fill="${c}"/>`;
-      } else {
-        const top = y(Math.max(k.o, k.c)), bh = Math.max(2, Math.abs(y(k.o) - y(k.c)));
-        s += `<rect x="${x(i) - bw / 2}" y="${top}" width="${bw}" height="${bh}" rx="${bw > 10 ? 2 : 0}" fill="${c}"/>`;
-      }
-    });
+    const n = h.length < 3 ? 2 : (cw > 900 ? 8 : wide ? 6 : 3);
+    for (let i = 0; i < n; i++) {
+      const frac = i / (n - 1);
+      const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+      const label = (i === 0 || i === n - 1) ? day((i ? h[h.length - 1] : h[0]).date) : dayShort(t0 + (t1 - t0) * frac);
+      s += `<text x="${L + (W - L - R) * frac}" y="${ly}" text-anchor="${anchor}" fill="${MUTED}" font-size="${FS}">${label}</text>`;
+    }
   }
-  // Letzter Kurs: gestrichelte Linie mit Preisschild an der Achse
-  const lc = h[n - 1], lcol = line ? (up ? UP : DOWN) : colOf(lc), ly = y(lc.c);
-  s += `<line x1="${L}" x2="${W - R}" y1="${ly}" y2="${ly}" stroke="${lcol}" stroke-dasharray="4 4" stroke-opacity=".7"/>`
-     + `<rect x="${W - R + 2}" y="${ly - 11}" width="${R - 4}" height="22" rx="3" fill="${lcol}"/>`
-     + `<text x="${W - R + 10}" y="${ly + 4.5}" fill="${SURF}" font-size="${FS}" font-weight="700">${fmtAxis(lc.c)}</text>`;
-
-  // Datumsachse: höchstens so viele Beschriftungen, wie Platz ist, ohne doppelte
-  const maxLab = Math.max(2, Math.floor(plotW / (wide ? 86 : 64)));
-  const every = Math.ceil(n / maxLab);
-  h.forEach((k, i) => {
-    if ((n - 1 - i) % every) return;
-    s += `<text x="${x(i)}" y="${H - 9}" text-anchor="middle" fill="${MUTED}" font-size="${FS}">${dayShort(t(k.date))}</text>`;
-  });
-
-  // Fadenkreuz (wird beim Zeigen nur verschoben, nicht neu gezeichnet)
-  s += `<g id="xh" pointer-events="none">`
-     + `<rect id="xhBand" y="${T}" height="${H - B - T}" fill="${INK}" opacity=".05"/>`
-     + `<line id="xhV" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".35" stroke-dasharray="3 3"/>`
-     + `<line id="xhH" x1="${L}" x2="${W - R}" stroke="${INK}" stroke-opacity=".35" stroke-dasharray="3 3"/>`
-     + `<rect id="xhTag" x="${W - R + 2}" width="${R - 4}" height="22" rx="3" fill="${INK}"/>`
-     + `<text id="xhTxt" x="${W - R + 10}" fill="${SURF}" font-size="${FS}" font-weight="700"></text></g>`;
+  s += `<line id="vl" y1="${T}" y2="${H - B}" stroke="${INK}" stroke-opacity=".4"/>`
+     + `<circle id="dot" r="4.5" fill="${col}" stroke="${SURF}" stroke-width="2"/>`;
   svg.innerHTML = s;
 
-  const g = svg.querySelector('#xh'), band = svg.querySelector('#xhBand'), vl = svg.querySelector('#xhV'),
-        hl = svg.querySelector('#xhH'), tag = svg.querySelector('#xhTag'), tagT = svg.querySelector('#xhTxt');
-  let cur = -1;
-  const show = (i, hover) => {
-    if (i === cur && hover) return;
-    cur = i;
-    const k = h[i], cx = x(i), cy = y(k.c);
-    g.style.display = hover ? '' : 'none';
-    band.setAttribute('x', cx - step / 2); band.setAttribute('width', step);
-    vl.setAttribute('x1', cx); vl.setAttribute('x2', cx);
-    hl.setAttribute('y1', cy); hl.setAttribute('y2', cy);
-    tag.setAttribute('y', cy - 11); tagT.setAttribute('y', cy + 4.5); tagT.textContent = fmtAxis(k.c);
-    readout(k);
+  const vl = svg.querySelector('#vl'), dot = svg.querySelector('#dot');
+  const show = i => {
+    const p = h[i];
+    vl.setAttribute('x1', x(p)); vl.setAttribute('x2', x(p));
+    dot.setAttribute('cx', x(p)); dot.setAttribute('cy', y(val(p)));
+    const r = $('readout'), tx = s => document.createTextNode(s);
+    r.textContent = '';
+    if (metric === 'avg') r.append(tx(`${day(p.date)}   Ø ${fmt(val(p))} `), vbImg(), tx(` pro Angebot (≈ ${eur(val(p))})`));
+    else r.append(tx(`${day(p.date)}   ${fmt(p.vbucks)} `), vbImg(), tx(` (≈ ${eur(p.vbucks)})`));
   };
-  let raf = 0, lastE = null;
   svg.onpointermove = e => {
-    lastE = e;
-    if (raf) return;
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      const r = svg.getBoundingClientRect();
-      const px = (lastE.clientX - r.left) / r.width * W;
-      show(Math.max(0, Math.min(n - 1, Math.floor((px - L) / step))), true);
-    });
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    let best = 0, bd = Infinity;
+    h.forEach((p, i) => { const dd = Math.abs(x(p) - px); if (dd < bd) { bd = dd; best = i; } });
+    show(best);
   };
-  svg.onpointerleave = () => { cancelAnimationFrame(raf); raf = 0; show(n - 1, false); };
-  show(n - 1, false);
-}
-
-// Kursdaten des gezeigten Tags unter dem Chart
-function readout(k) {
-  const r = $('readout');
-  const v = x => fmt(x);
-  const unit = metric === 'avg' ? ' Ø' : '';
-  const cell = (lbl, val, cls) => `<span class="ro${lbl === 'Änderung' ? ' rochg' : ''}"><i>${lbl}</i><b class="${cls || ''}">${val}</b></span>`;
-  let html = `<span class="ro rodate"><i>${wd(k.date)}</i><b>${day(k.date)}</b></span>`;
-  if (k.o !== null) {
-    const d = k.c - k.o, cls = d > 0 ? 'up' : d < 0 ? 'down' : '';
-    html += cell('Eröffnung', v(k.o)) + cell('Hoch', v(k.h)) + cell('Tief', v(k.l)) + cell('Schluss' + unit, v(k.c))
-          + cell('Änderung', `${d > 0 ? '▲' : d < 0 ? '▼' : '■'} ${fmt(Math.abs(d))} (${pctText(d / k.o * 100)})`, cls);
-  } else {
-    html += cell('Schluss' + unit, v(k.c)) + cell('Änderung', 'erster Tag');
-  }
-  html += cell('Angebote', k.offers) + cell('≈ Euro', eur(k.c));
-  r.innerHTML = html;
-}
-
-/* ---------- Kennzahlen rechts: Hoch, Tief, beste und schlechteste Tage ---------- */
-function renderStats() {
-  const ks = candles(), el = $('stats');
-  if (!el || !ks.length) return;
-  const by = (f, cmp) => ks.filter(f).reduce((a, k) => !a || cmp(k, a) ? k : a, null);
-  const ath = by(() => true, (a, b) => a.c > b.c), atl = by(() => true, (a, b) => a.c < b.c);
-  const moves = ks.filter(k => k.o !== null).map(k => ({ k, d: k.c - k.o, p: (k.c - k.o) / k.o * 100 }));
-  const best = moves.reduce((a, m) => !a || m.d > a.d ? m : a, null), worst = moves.reduce((a, m) => !a || m.d < a.d ? m : a, null);
-  const ups = moves.filter(m => m.d > 0).length, downs = moves.filter(m => m.d < 0).length;
-  const mean = ks.reduce((a, k) => a + k.p.vbucks, 0) / ks.length;
-  const row = (lbl, valTxt, sub, cls) => `<div class="st"><span>${lbl}</span><b class="${cls || ''}">${valTxt}</b><small>${sub || ''}</small></div>`;
-  el.innerHTML =
-      row('Höchster Stand', fmt(ath.p.vbucks), day(ath.date))
-    + row('Tiefster Stand', fmt(atl.p.vbucks), day(atl.date))
-    + row('Durchschnitt', fmt(mean), `${ks.length} ${ks.length === 1 ? 'Tag' : 'Tage'}`)
-    + row('Bester Tag', best && best.d > 0 ? `▲ ${pctText(best.p)}` : '–', best && best.d > 0 ? day(best.k.date) : '', 'up')
-    + row('Schwächster Tag', worst && worst.d < 0 ? `▼ ${pctText(worst.p)}` : '–', worst && worst.d < 0 ? day(worst.k.date) : '', 'down')
-    + row('Tage im Plus / Minus', `<em class="up">${ups}</em> / <em class="down">${downs}</em>`, '');
+  svg.onpointerleave = () => show(h.length - 1);
+  show(h.length - 1);
 }
 
 /* ---------- Shop-Bewertung (0-100) ----------

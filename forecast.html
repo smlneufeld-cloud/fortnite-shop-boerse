@@ -177,13 +177,6 @@
   /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
   html.hdr-on .bar { top:var(--hdrH, 0px); }
   @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
-
-  /* ===== Feinschliff (gleich wie Startseite) ===== */
-  .box, .strip, .menuBtn, .menu, .dlg, .warn { border-radius:6px; }
-  .box, .strip { overflow:hidden; }
-  tbody tr { transition:background-color .12s; }
-  tbody tr:hover td { background:color-mix(in srgb, var(--ink) 4%, transparent); }
-  @media (prefers-reduced-motion:reduce) { tbody tr { transition:none; } }
 </style>
 </head>
 <body>

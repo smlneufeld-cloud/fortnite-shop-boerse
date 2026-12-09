@@ -189,18 +189,8 @@ const ggInfo = g => ({ score: ggScore(g), votes: g.total, counts: g.counts, ggId
 
   // 1) Gesamtwert für den Graphen
   const history = read(HIST, []);
-  // Mehrere Läufe am Tag: "vbucks" ist immer der letzte Stand (Schlusskurs). hi/lo halten den höchsten und
-  // niedrigsten gemessenen Stand des Tages fest (für die Dochte im Kerzen-Chart), hiA/loA dasselbe für den
-  // Schnitt pro Angebot, n zählt die Messungen mit neuem Shop.
+  const point = { date, vbucks, offers: offers.length };
   const i = history.findIndex(h => h.date === date);
-  const was = i >= 0 ? history[i] : null;
-  const avg = Math.round(vbucks / offers.length);
-  const mm = (f, k, v, d) => was ? f(was[k] ?? d, v) : v;
-  const point = { date, vbucks, offers: offers.length,
-    hi: mm(Math.max, 'hi', vbucks, was && was.vbucks), lo: mm(Math.min, 'lo', vbucks, was && was.vbucks),
-    hiA: mm(Math.max, 'hiA', avg, was && Math.round(was.vbucks / (was.offers || 1))),
-    loA: mm(Math.min, 'loA', avg, was && Math.round(was.vbucks / (was.offers || 1))),
-    n: (was && was.n || (was ? 1 : 0)) + 1 };
   if (i >= 0) history[i] = point; else history.push(point);
   fs.writeFileSync(HIST, JSON.stringify(history, null, 1));
 
