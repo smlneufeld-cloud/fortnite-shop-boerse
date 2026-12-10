@@ -144,51 +144,64 @@
   .steps li.skip::before { border-style:dashed; }
   .steps li small { color:var(--muted); }
 
-  /* Abschnitte */
-  .sech { display:flex; align-items:center; gap:14px; margin:40px 0 14px; }
-  .sech h2 { font:700 1.1875rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; white-space:nowrap; }
-  .sech .n { font:700 .8125rem/1 var(--fc); color:#fff; background:linear-gradient(135deg, var(--tv), var(--tb)); border-radius:6px; padding:4px 7px 3px; }
-  .sech::after { content:""; flex:1; height:1px; background:var(--line); }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); }
-  .cardp { padding:18px 20px; }
-  .grid { display:grid; gap:12px; }
-  .g-auto { grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); }
-  #overview { grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); }
-  .kpi .lbl { hyphens:auto; overflow-wrap:break-word; }
-  .kpi { padding:16px 18px; border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); position:relative; overflow:hidden;
-         transition:transform .2s ease, border-color .2s; }
-  .kpi:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--tv) 50%, var(--line)); }
-  .kpi .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; margin-bottom:10px; color:var(--tv); background:var(--tglow); }
-  .kpi .ic svg { width:18px; height:18px; }
-  .kpi b { display:block; font:700 clamp(1.5rem,2.4vw,2rem)/1.05 var(--fc); font-variant-numeric:tabular-nums; letter-spacing:.01em; overflow-wrap:anywhere; }
-  #overview .kpi b { font-size:clamp(1.15rem,1.6vw,1.4rem); line-height:1.15; }
-  .kpi b.na { font-size:1.125rem; color:var(--muted); font-weight:600; }
-  .kpi .sm { margin-top:4px; font-size:.8125rem; }
   .notice { display:flex; gap:12px; align-items:flex-start; padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:var(--card2); font-size:.9375rem; margin:0 0 12px; }
   .notice::before { content:"i"; flex:none; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 .8125rem/1 var(--fc); color:#fff; background:var(--tb); margin-top:1px; }
   .notice.bad::before { content:"!"; background:var(--down); }
   .notice.warn::before { content:"!"; background:var(--accent); color:var(--on-accent); }
   .notice b { display:block; }
 
-  /* Statistiken */
-  .modes { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin-top:12px; }
-  .mode h3 { margin:0 0 10px; font:700 1.0625rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; }
-  .mode h3 small { color:var(--muted); font-weight:600; letter-spacing:.04em; text-transform:none; font-size:.875rem; }
-  .mrows { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 8px; }
-  .mrows div span { display:block; color:var(--muted); font-size:.75rem; font-family:var(--fc); letter-spacing:.1em; text-transform:uppercase; }
-  .mrows div b { font:700 1.25rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
-  .twin { display:flex; gap:6px; }
+  /* Profil-Layout: Kopf, Reiter, Seitenleiste + Hauptspalte */
+  .phead { display:flex; align-items:center; gap:18px; padding:20px 22px; margin-top:22px; }
+  .pav { width:72px; height:72px; flex:none; border-radius:50%; display:grid; place-items:center; color:#fff;
+         font:700 2rem/1 var(--fc); background:linear-gradient(135deg, var(--tv), var(--tb)); }
+  .pname { min-width:0; }
+  .pname h2 { margin:0; font:700 clamp(1.6rem,3.4vw,2.4rem)/1.05 var(--fc); letter-spacing:.03em; overflow-wrap:anywhere; }
+  .pmeta { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; color:var(--muted); font-size:.875rem; }
+  .pmeta span { white-space:nowrap; }
+  .pmeta b { color:var(--ink); font-weight:600; }
+  .ptabs { display:flex; align-items:center; gap:4px 22px; flex-wrap:wrap; margin:14px 0 16px; border-bottom:1px solid var(--line); }
+  .ptabs button { background:none; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; padding:10px 0; cursor:pointer; color:var(--muted);
+         font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; transition:color .2s, border-color .2s; }
+  .ptabs button:hover { color:var(--ink); }
+  .ptabs button[aria-pressed="true"] { color:var(--ink); border-bottom-color:var(--tv); }
+  .ptabs .sm { margin-left:auto; font-size:.8125rem; }
+  .playout { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); align-items:start; }
+  @media (min-width:980px) { .playout { grid-template-columns:320px minmax(0,1fr); } }
+  .pside, .pmain, #modes { display:grid; gap:14px; align-content:start; }
+  .sh { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:13px 18px; border-bottom:1px solid var(--line); }
+  .sh h3 { margin:0; font:700 1rem/1.1 var(--fc); letter-spacing:.12em; text-transform:uppercase; }
+  .sh small { color:var(--muted); font-size:.8125rem; white-space:nowrap; }
+  .kv2 { margin:0; padding:6px 18px 10px; }
+  .kv2 div { display:flex; justify-content:space-between; gap:14px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .kv2 div:last-child { border-bottom:0; }
+  .kv2 dt { color:var(--muted); font-size:.875rem; }
+  .kv2 dd { margin:0; text-align:right; font:600 1rem/1.25 var(--fc); letter-spacing:.02em; overflow-wrap:anywhere; }
+  .kv2 dd.na { color:var(--muted); font-weight:500; }
+  .ptime { padding:16px 18px 18px; }
+  .ptime b { display:block; font:700 2.2rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .ptime .sm { margin-top:6px; font-size:.8125rem; }
+  /* Stat-Karte: Kopfzeile, Reihe großer Werte, Raster kleiner Werte */
+  .big4 { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1px; background:var(--line); border-bottom:1px solid var(--line); }
+  .big4 > div { background:var(--card); padding:14px 18px 16px; }
+  .big4 span, .small > div span { display:block; color:var(--muted); font:600 .75rem/1.2 var(--fc); letter-spacing:.12em; text-transform:uppercase; }
+  .big4 b { display:block; margin-top:4px; font:700 clamp(1.5rem,2.6vw,2.1rem)/1.05 var(--fc); font-variant-numeric:tabular-nums; }
+  .small { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:12px 16px; padding:14px 18px 16px; }
+  .small > div b { display:block; margin-top:3px; font:700 1.1875rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
+  .mcard.main .sh h3 { font-size:1.125rem; }
+  .mcard.main .big4 b { font-size:clamp(1.8rem,3.2vw,2.6rem); }
+  .mcard .empty2 { padding:14px 18px; color:var(--muted); font-size:.875rem; }
+  @media (max-width:600px) {
+    .phead { padding:16px; gap:14px; }
+    .pav { width:56px; height:56px; font-size:1.6rem; }
+    .big4 { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .ptabs .sm { margin-left:0; width:100%; padding-bottom:8px; }
+  }
 
   /* sanftes Einblenden der Ergebnisse (nur opacity/transform) */
   .reveal { animation:rv .45s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes rv { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .kpi, .btnP { transition:none; } }
-  @media (max-width:600px) {
-    .g-auto { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
-    .kpi { padding:12px 13px; }
-    .kpi .ic { width:28px; height:28px; margin-bottom:8px; border-radius:8px; }
-    .kpi .lbl { font-size:.6875rem; letter-spacing:.1em; }
-  }
+  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .btnP, .ptabs button { transition:none; } }
 </style>
 </head>
 <body>
@@ -245,24 +258,32 @@
   </section>
 
   <div id="results" hidden>
-    <!-- 1 -->
-    <div class="sech"><span class="n">1</span><h2>Account Overview</h2></div>
-    <div id="acctNote"></div>
-    <div class="grid g-auto" id="overview"></div>
-
-    <!-- 3 -->
-    <div class="sech"><span class="n">2</span><h2>Fortnite Statistics</h2></div>
-    <div class="ctl">
-      <div class="chips twin" id="winSeg" role="group" aria-label="Zeitraum">
-        <button class="pill" data-w="lifetime" aria-pressed="true">Gesamt</button>
-        <button class="pill" data-w="season" aria-pressed="false">Aktuelle Saison</button>
+    <!-- Profilkopf -->
+    <section class="phead card reveal" aria-label="Profil">
+      <div class="pav" id="pAv" aria-hidden="true">?</div>
+      <div class="pname">
+        <h2 id="pName">–</h2>
+        <div class="pmeta" id="pMeta"></div>
       </div>
+    </section>
+    <!-- Reiter: Zeitraum -->
+    <nav class="ptabs" id="winSeg" aria-label="Zeitraum">
+      <button type="button" data-w="lifetime" aria-pressed="true">Gesamt</button>
+      <button type="button" data-w="season" aria-pressed="false">Aktuelle Saison</button>
       <span class="sm" id="statsSrc"></span>
+    </nav>
+    <div id="acctNote"></div>
+    <!-- Seitenleiste + Hauptspalte -->
+    <div class="playout">
+      <aside class="pside">
+        <section class="card scard" aria-labelledby="sAcc"><div class="sh"><h3 id="sAcc">Account</h3></div><dl class="kv2" id="overview"></dl></section>
+        <section class="card scard" aria-labelledby="sTime"><div class="sh"><h3 id="sTime">Spielzeit in Matches</h3></div><div id="playtime"></div></section>
+      </aside>
+      <div class="pmain">
+        <div id="statsNote"></div>
+        <div id="modes"></div>
+      </div>
     </div>
-    <div id="statsNote"></div>
-    <div class="grid g-auto" id="kpis"></div>
-    <div class="modes" id="modes"></div>
-
   </div>
 
   <div class="note">
@@ -413,28 +434,6 @@ async function search(name, platform, window) {
 }
 
 /* ---------------- Darstellung ---------------- */
-const ICONS = {
-  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-  id: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/>',
-  pad: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4M16 11h.01M18 13h.01"/>',
-  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
-  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/>',
-  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
-  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/>',
-  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
-  ratio: '<path d="M5 19L19 5M7 5a2 2 0 1 1 0 .01M17 19a2 2 0 1 1 0 .01"/>',
-  pct: '<path d="M4 20L20 4"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
-};
-function kpi(box, icon, label, value, sub) {
-  const d = el('div', 'kpi reveal');
-  const ic = el('div', 'ic');
-  ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[icon] + '</svg>';
-  d.append(ic, el('div', 'lbl', label), el('b', value == null ? 'na' : '', value == null ? 'Nicht verfügbar' : value));
-  if (sub) d.append(el('div', 'sm', sub));
-  box.append(d);
-}
 function notice(box, cls, title, text) {
   const n = el('div', 'notice ' + (cls || '')), d = el('div');
   d.append(el('b', null, title), document.createTextNode(text));
@@ -447,57 +446,81 @@ function renderAll() {
 }
 
 function renderOverview() {
-  const d = ACC.data, box = $('overview');
-  box.replaceChildren();
+  const d = ACC.data;
   $('acctNote').replaceChildren();
   if (!d) {
-    const t = ERR_TXT[ACC.err] || ERR_TXT.SOURCE_OFFLINE;
-    notice($('acctNote'), ACC.err === 'STATS_PRIVATE' || ACC.err === 'NO_STATS' ? 'warn' : 'bad', t[0], ' ' + t[1] + (ACC.err === 'STATS_PRIVATE' || ACC.err === 'NO_STATS' ? '' : ' Der Name wurde deshalb nicht geprüft.'));
+    const t = ERR_TXT[ACC.err] || ERR_TXT.SOURCE_OFFLINE, soft = ACC.err === 'STATS_PRIVATE' || ACC.err === 'NO_STATS';
+    notice($('acctNote'), soft ? 'warn' : 'bad', t[0], ' ' + t[1] + (soft ? '' : ' Der Name wurde deshalb nicht geprüft.'));
   }
+  const name = d ? d.account.name : ACC.name;
+  $('pAv').textContent = (name.match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
+  $('pName').textContent = name;
   const platName = { epic: 'Epic Games', psn: 'PlayStation', xbl: 'Xbox' }[ACC.platform];
+  const meta = $('pMeta'); meta.replaceChildren();
+  const m = (label, val) => { const sp = el('span', null, label + ' '); sp.append(el('b', null, val)); meta.append(sp); };
+  m('Suche über', platName);
+  if (d && d.battlePass) m('Battle-Pass-Level', nf(d.battlePass.level));
+  if (d) m('Aktualisiert', dTime(d.fetchedAt));
+
   const inputs = d && d.inputs && d.inputs.length ? d.inputs.map(k => ({ keyboardMouse: 'Maus & Tastatur', gamepad: 'Controller', touch: 'Touch' })[k]).join(', ') : null;
-  kpi(box, 'user', 'Epic Games Username', d ? d.account.name : ACC.name, d ? 'Gesucht: ' + ACC.query : 'Nicht bestätigt');
-  kpi(box, 'id', 'Account-ID', d ? d.account.id.slice(0, 8) + '…' : null, d ? 'Epic-Account-ID (gekürzt)' : null);
-  kpi(box, 'pad', 'Plattform / Eingabe', inputs, inputs ? 'Gespielt mit (laut Statistik) · Suche über ' + platName : 'Plattform des Accounts gibt keine Quelle preis');
-  kpi(box, 'star', 'Battle-Pass-Level', d && d.battlePass ? nf(d.battlePass.level) : null, d && d.battlePass ? 'Aktuelle Saison' + (d.battlePass.progress != null ? ' · ' + d.battlePass.progress + ' % zum nächsten' : '') : 'Kein Gesamt-Account-Level verfügbar');
-  kpi(box, 'cal', 'Account-Erstellung', null, 'Keine autorisierte Quelle liefert dieses Datum');
-  kpi(box, 'clock', 'Letzte Aktualisierung', d ? dTime(d.fetchedAt) : null, d ? (d.cached ? 'Aus dem Zwischenspeicher (max. 10 Min. alt)' : 'Gerade abgerufen') + (d.statsLastModified ? ' · Statistik-Stand ' + dDate(d.statsLastModified) : '') : null);
-  kpi(box, 'shield', 'Account-Status', d ? 'Statistiken öffentlich' : ACC.err === 'STATS_PRIVATE' ? 'Statistiken privat' : null, 'Sperr- oder Kontostatus gibt keine Quelle preis');
+  const kv = $('overview'); kv.replaceChildren();
+  const row = (k, v) => { const r = el('div'); r.append(el('dt', null, k), el('dd', v == null ? 'na' : null, v == null ? 'Nicht verfügbar' : v)); kv.append(r); };
+  row('Username', name);
+  row('Account-ID', d ? d.account.id.slice(0, 8) + '…' : null);
+  row('Eingabe', inputs);
+  row('Battle-Pass-Level', d && d.battlePass ? nf(d.battlePass.level) + (d.battlePass.progress != null ? ' (' + d.battlePass.progress + ' %)' : '') : null);
+  row('Erstellt', null);
+  row('Status', d ? 'Statistiken öffentlich' : ACC.err === 'STATS_PRIVATE' ? 'Statistiken privat' : null);
+  row('Statistik-Stand', d && d.statsLastModified ? dDate(d.statsLastModified) : null);
+  row('Abgerufen', d ? dTime(d.fetchedAt) + (d.cached ? ' (Zwischenspeicher)' : '') : null);
+}
+
+const perMatch = (a, n) => a != null && n ? nf(a / n, 2) : null;
+const hrs = mins => mins != null ? nf(mins / 60) + ' h' : null;
+// Je Modus die Platzierungen, die Fortnite dort zählt
+const TOPS = { overall: [['top3', 'Top 3'], ['top5', 'Top 5'], ['top10', 'Top 10'], ['top25', 'Top 25']], solo: [['top10', 'Top 10'], ['top25', 'Top 25']],
+  duo: [['top5', 'Top 5'], ['top12', 'Top 12']], trio: [['top3', 'Top 3'], ['top6', 'Top 6']], squad: [['top3', 'Top 3'], ['top6', 'Top 6']] };
+
+function statCard(key, title, s, main) {
+  const c = el('section', 'card mcard reveal' + (main ? ' main' : '')), h = el('div', 'sh');
+  h.append(el('h3', null, title), el('small', null, s ? nf(s.matches) + ' Matches' : 'keine Daten'));
+  c.append(h);
+  if (!s) { c.append(el('div', 'empty2', 'In diesem Modus liegen keine Statistiken vor.')); return c; }
+  const big = el('div', 'big4');
+  for (const [l, v] of [['Siege', nf(s.wins)], ['Winrate', s.winRate != null ? nf(s.winRate, key === 'overall' ? 2 : 1) + ' %' : null], ['Kills', nf(s.kills)], ['K/D', s.kd != null ? nf(s.kd, 2) : null]]) {
+    const x = el('div'); x.append(el('span', null, l), el('b', null, v ?? '–')); big.append(x);
+  }
+  const small = el('div', 'small');
+  const items = [...(TOPS[key] || []).map(([f, l]) => [l, nf(s[f])]),
+    ['Tode', nf(s.deaths)], ['Kills/Match', perMatch(s.kills, s.matches)], ['Spielzeit', hrs(s.minutesPlayed)],
+    ['Spieler überlebt', nf(s.playersOutlived)], ['Score', nf(s.score)], ['Score/Match', perMatch(s.score, s.matches)]];
+  for (const [l, v] of items) { if (v == null) continue; const x = el('div'); x.append(el('span', null, l), el('b', null, v)); small.append(x); }
+  c.append(big, small);
+  return c;
 }
 
 function renderStats() {
   document.querySelectorAll('#winSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === ACC.window)));
-  const d = ACC.data, k = $('kpis'), m = $('modes');
-  k.replaceChildren(); m.replaceChildren(); $('statsNote').replaceChildren();
+  const d = ACC.data, m = $('modes');
+  m.replaceChildren(); $('statsNote').replaceChildren();
   $('statsSrc').textContent = d ? 'Quelle: ' + d.source : '';
+  const pt = $('playtime'); pt.replaceChildren();
+  const ptBox = el('div', 'ptime');
   if (!d || !d.stats || !d.stats.overall) {
     const t = ERR_TXT[ACC.err] || ERR_TXT.SOURCE_OFFLINE;
     notice($('statsNote'), 'warn', t[0], ' ' + t[1]);
+    ptBox.append(el('b', 'na', '–'), el('div', 'sm', 'Nicht verfügbar'));
+    pt.append(ptBox);
     return;
   }
   const o = d.stats.overall;
-  const hours = o.minutesPlayed != null ? nf(o.minutesPlayed / 60) + ' Std.' : null;
-  kpi(k, 'play', 'Gespielte Matches', nf(o.matches));
-  kpi(k, 'trophy', 'Gesamtsiege', nf(o.wins), o.top10 != null ? 'Top 10: ' + nf(o.top10) : null);
-  kpi(k, 'target', 'Kills', nf(o.kills), o.deaths != null ? 'Tode: ' + nf(o.deaths) : null);
-  kpi(k, 'ratio', 'K/D', o.kd != null ? nf(o.kd, 2) : null);
-  kpi(k, 'pct', 'Winrate', o.winRate != null ? nf(o.winRate, 2) + ' %' : null);
-  kpi(k, 'clock', 'Spielzeit in Matches', hours, hours ? 'Nur Battle Royale/Zero Build, Zeit im Match, ohne Lobby, Kreativ, LEGO, Festival und Racing' : 'Von der Quelle nicht geliefert');
+  ptBox.append(el('b', null, o.minutesPlayed != null ? nf(o.minutesPlayed / 60) + ' Std.' : '–'),
+    el('div', 'sm', 'Nur Battle Royale/Zero Build, Zeit im Match. Ohne Lobby, Kreativ, LEGO, Festival und Racing.'));
+  pt.append(ptBox);
+  m.append(statCard('overall', ACC.window === 'season' ? 'Aktuelle Saison' : 'Gesamt', o, true));
   for (const [key, title] of [['solo', 'Solo'], ['duo', 'Duo'], ['trio', 'Trio'], ['squad', 'Squad']]) {
-    const s = d.stats[key];
-    if (!s && key === 'trio') continue;
-    const c = el('div', 'card cardp mode reveal'), h = el('h3', null, title);
-    h.append(el('small', null, s ? nf(s.matches) + ' Matches' : 'keine Daten'));
-    c.append(h);
-    if (s) {
-      const g = el('div', 'mrows');
-      for (const [l, v] of [['Siege', nf(s.wins)], ['Kills', nf(s.kills)], ['K/D', s.kd != null ? nf(s.kd, 2) : '–'],
-        ['Winrate', s.winRate != null ? nf(s.winRate, 1) + ' %' : '–'], ['Tode', nf(s.deaths) ?? '–'], ['Spielzeit', s.minutesPlayed != null ? nf(s.minutesPlayed / 60) + ' h' : '–']]) {
-        const x = el('div'); x.append(el('span', null, l), el('b', null, v ?? '–')); g.append(x);
-      }
-      c.append(g);
-    }
-    m.append(c);
+    if (!d.stats[key] && key === 'trio') continue;
+    m.append(statCard(key, title, d.stats[key], false));
   }
 }
 
