@@ -289,8 +289,12 @@
                   border:0; z-index:2; background:#000; pointer-events:none; opacity:0; transition:opacity .4s ease; }
   .stage iframe.on { opacity:1; }
   /* Eigenes 3D-Dreh-Video (aus den Spieldateien gerendert): ganze Figur sichtbar, Ränder im selben Blau */
-  .stage video.turn { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; z-index:2; pointer-events:none;
-                      background:radial-gradient(ellipse 60% 70% at 50% 42%, #2a8ff0, #0c45b3 85%); opacity:0; transition:opacity .4s ease; }
+  .stage video.turn { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%; z-index:2; pointer-events:none;
+                      background:#1f7ee8; opacity:0; transition:opacity .4s ease; }
+  /* Breite, flache Bühne (Handy): ganze Figur zeigen statt Kopf/Füße abzuschneiden */
+  @media (max-aspect-ratio:1/1) and (max-width:760px) { .stage video.turn { object-fit:contain; } }
+  /* Mit Dreh-Video: kein Item-Bild und keine Streifen dahinter */
+  .stage.hasTurn .tilt, .stage.hasTurn .floor, .stage.hasTurn::after { display:none; }
   .stage video.turn.on { opacity:1; }
   .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
                   background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
@@ -2022,11 +2026,12 @@ function startTurn(file) {
   v.className = 'turn'; v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
   v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto';
   v.addEventListener('playing', () => v.classList.add('on'), { once: true });
-  v.src = file; st.append(v);
+  v.src = file; st.append(v); st.classList.add('hasTurn');
   const p = v.play(); if (p && p.catch) p.catch(() => {});
 }
 function stopVideo() {
   const tv = $('idStage').querySelector('video.turn'); if (tv) { tv.pause(); tv.removeAttribute('src'); tv.load(); tv.remove(); }
+  $('idStage').classList.remove('hasTurn');
   const f = $('idStage').querySelector('iframe'); if (f) f.remove();
   $('idVidBtn').textContent = '▶ Video';
 }
@@ -2194,7 +2199,6 @@ async function loadDetail({ offer, cos }) {
     // Eigenes 3D-Dreh-Video wie auf fortnite.gg: startet sofort, stumm, in Schleife
     startTurn('turntables/' + encodeURIComponent(turnId) + '.mp4');
     $('id3d').href = $('idLink').href; $('id3d').hidden = false;
-    if (vid) { $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false; }
   } else if (vid) {
     $('idVidBtn').dataset.v = vid; $('idVidBtn').hidden = false;
     $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false;
