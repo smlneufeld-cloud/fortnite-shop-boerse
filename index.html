@@ -237,12 +237,21 @@
   /* Detailfenster pro Item, Bewertung wie auf fortnite.gg */
   .card { cursor:pointer; }
   .card:hover { border-color:var(--muted); }
-  .itemDlg { width:min(560px, calc(100vw - 32px)); }
   /* Große Ansicht (Alle Items): Bild in der Seltenheitsfarbe, schwenkt sanft hin und her und folgt der Maus.
      Nur transform/opacity, damit nichts ruckelt. */
-  .itemDlg.big { width:min(620px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); }
-  .itemDlg.big .idArt { display:none; }
-  .stage { position:relative; height:min(440px, 52dvh); margin:-22px -24px 18px; overflow:hidden; perspective:900px;
+  /* Popup: Bild groß links über die volle Höhe, alle Infos rechts (am Handy untereinander) */
+  .itemDlg { width:min(1000px, calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:0; overflow:hidden; }
+  .itemDlg form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); height:min(660px, calc(100dvh - 32px)); }
+  .itemDlg .idArt { display:none; }
+  .idInfo { min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px 26px 18px; display:flex; flex-direction:column; }
+  .idInfo .dlgBtns { margin-top:auto; padding-top:6px; }
+  .idInfo .idTop { margin-bottom:16px; }
+  @media (max-width:760px) {
+    .itemDlg { overflow-y:auto; }
+    .itemDlg form { grid-template-columns:minmax(0,1fr); grid-template-rows:min(46dvh, 400px) auto; height:auto; }
+    .idInfo { overflow:visible; padding:18px 18px 16px; }
+  }
+  .stage { position:relative; min-height:0; overflow:hidden; perspective:900px;
            background:radial-gradient(ellipse 70% 75% at 50% 42%, color-mix(in srgb, var(--rc, #888) 70%, #fff 8%), color-mix(in srgb, var(--rc, #888) 35%, #07090c) 70%, #07090c);
            touch-action:pan-y; cursor:grab; }
   .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
@@ -597,10 +606,11 @@
 
 <dialog id="itemDlg" class="dlg itemDlg" aria-labelledby="idName">
   <form method="dialog">
-    <div class="stage" id="idStage" hidden>
+    <div class="stage" id="idStage">
       <div class="tilt" id="idTilt"><div class="spin"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div></div>
       <i class="floor"></i>
     </div>
+    <div class="idInfo">
     <div class="idTop">
       <div class="idArt"><img id="idImg" alt="" referrerpolicy="no-referrer"><div class="ph" id="idPh"></div></div>
       <div class="idHead">
@@ -616,6 +626,7 @@
       <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg ansehen ↗</a>
       <button type="button" id="idRate" hidden>Eigener Wert</button>
       <button value="close" class="pri">Schließen</button>
+    </div>
     </div>
   </form>
 </dialog>
@@ -1093,7 +1104,8 @@ $('rFile').addEventListener('change', async () => {
 const VOTES = [['4', '🔥'], ['3', '😍'], ['2', '😐'], ['1', '🤮'], ['0', '💩']];
 function openItem(o, kind) {
   const d = $('itemDlg');
-  d.classList.remove('big'); $('idStage').hidden = true;
+  // Großes Bild links: das Shop-Bild des Angebots, Hintergrund in der Farbe des Shop-Bereichs
+  showStage(o.image ? [o.image] : [], o.color || css('--accent'), o.name);
   itemCur = o;
   $('idRate').hidden = !o.outfit;
   $('idPrice').hidden = false; $('idVote').hidden = false;
@@ -1179,6 +1191,7 @@ function openItem(o, kind) {
     : 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + o.name);
   d.returnValue = '';
   if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  d.scrollTop = 0; d.querySelector('.idInfo').scrollTop = 0;   // oben anfangen (Bild zuerst), auch am Handy
 }
 $('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
 let itemCur = null;
@@ -1849,14 +1862,11 @@ function cosCards(list) {
   return frag;
 }
 // Großes Bild: zuerst das "featured"-Bild (ganze Figur), sonst das Icon, sonst das kleine Icon
-function showStage(c, rar) {
-  const d = $('itemDlg'), st = $('idStage'), big = $('idBig');
-  const base = 'https://fortnite-api.com/images/cosmetics/br/' + c.id.toLowerCase() + '/';
-  const srcs = c.img === 0 ? [] : c.img ? [c.img] : [base + 'featured.png', base + 'icon.png', base + 'smallicon.png'];
-  d.classList.add('big'); st.hidden = false;
-  st.style.setProperty('--rc', rar.c);
+function showStage(srcs, color, alt) {
+  const st = $('idStage'), big = $('idBig');
+  st.style.setProperty('--rc', color);
   $('idTilt').style.transform = '';
-  big.classList.remove('on'); big.alt = c.n;
+  big.classList.remove('on'); big.alt = alt;
   let k = 0;
   const next = () => { if (k < srcs.length) big.src = srcs[k++]; else { big.removeAttribute('src'); } };
   big.onload = () => big.classList.add('on');
@@ -1876,7 +1886,6 @@ function showStage(c, rar) {
   });
   st.addEventListener('pointerleave', () => { rx = ry = 0; if (!raf) raf = requestAnimationFrame(apply); });
 })();
-$('itemDlg').addEventListener('close', () => { $('itemDlg').classList.remove('big'); $('idStage').hidden = true; });
 
 function openCos(c) {
   const d = $('itemDlg'); itemCur = null;
@@ -1887,7 +1896,8 @@ function openCos(c) {
   const img = $('idImg'), src = aImg(c);
   img.hidden = !src; $('idPh').hidden = !!src;
   if (src) { img.src = src; img.alt = c.n; img.onerror = () => { img.hidden = true; $('idPh').hidden = false; }; }
-  showStage(c, rar);
+  const base = 'https://fortnite-api.com/images/cosmetics/br/' + c.id.toLowerCase() + '/';
+  showStage(c.img === 0 ? [] : c.img ? [c.img] : [base + 'featured.png', base + 'icon.png', base + 'smallicon.png'], rar.c, c.n);
   $('idPrice').hidden = true;
   const meta = [];
   if (c.e) meta.push('Englisch: ' + c.e);
@@ -1914,6 +1924,7 @@ function openCos(c) {
   $('idLink').href = 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + (c.e || c.n));
   d.returnValue = '';
   if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  d.scrollTop = 0; d.querySelector('.idInfo').scrollTop = 0;
 }
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
