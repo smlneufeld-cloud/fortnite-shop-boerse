@@ -2,7 +2,7 @@
 // Jeder der sechs Faktoren sagt den Tages-Score für einen Zieltag t (Tagnummer) voraus und sieht dabei NUR Scores
 // bis einschließlich o. Die Faktoren werden später mit den Gewichten gemischt (util.combine).
 'use strict';
-const { dn, ds, wday, yearOf, mean, sdev, clamp, H } = require('./util');
+const { dn, wday, yearOf, mean, sdev, clamp, H } = require('./util');
 const { FN_EVENTS, EVENT_MIN_ITEMS, inWindow } = require('./calendar');
 const { shrinkF, shrinkStats, featureEffect, windowEffect } = require('./effects');
 

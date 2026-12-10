@@ -1,5 +1,6 @@
 // Gemeinsame Bausteine: Datumsrechnung, Statistik, Konstanten des Forecasts.
 'use strict';
+const { isDate } = require('../lib/common');
 
 /* ---------- Datum: Tage werden intern als Tagnummer (Tage seit 1970-01-01, UTC) gerechnet */
 const DAY = 864e5;
@@ -8,7 +9,7 @@ const ds = n => new Date(n * DAY).toISOString().slice(0, 10);                   
 const wday = n => (n + 4) % 7;                                                              // 0 = Sonntag
 const yearOf = n => Number(ds(n).slice(0, 4));
 const monthOf = n => Number(ds(n).slice(5, 7));
-const isDate = s => /^\d{4}-\d\d-\d\d$/.test(s || '');
+const dmy = d => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };   // "2026-12-09" -> "09.12.2026"
 
 /* ---------- Statistik */
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -88,7 +89,7 @@ function wMean(arr) {
 }
 
 module.exports = {
-  DAY, dn, ds, wday, yearOf, monthOf, isDate,
+  DAY, dn, ds, dmy, wday, yearOf, monthOf, isDate,
   mean, sdev, clamp, r1, pct, share, quantile, correlation,
   FACTORS, DEFAULT_WEIGHTS, H, SEGMENTS, HW, BANDS, band,
   combine, normW, segMean, wMean,
