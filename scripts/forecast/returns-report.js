@@ -73,7 +73,7 @@ function backtestReturns(items, T) {
   return {
     cutoffs: cuts.length, from: ds(cuts[0]), to: ds(cuts[cuts.length - 1]),
     horizons,
-    topWeek: tw.n ? { size: TOP_WEEK, hits: Math.round(tw.hit / tw.n * 10) / 10, random: Math.round(tw.exp / tw.n * 10) / 10 } : null,
+    topWeek: tw.n ? { size: TOP_WEEK, lift: tw.exp ? Math.round(tw.hit / tw.exp * 100) / 100 : null, hits: Math.round(tw.hit / tw.n * 10) / 10, random: Math.round(tw.exp / tw.n * 10) / 10 } : null,
     topMonth: tm.n ? { size: TOP_MONTH, hits: Math.round(tm.hit / tm.n * 10) / 10, random: Math.round(tm.exp / tm.n * 10) / 10 } : null,
     date: dErr.length ? {
       n: dErr.length, medianErr: med(dErr), within7: pc(w7 / dErr.length), within14: pc(w14 / dErr.length), inRange: pc(inRange / dErr.length),
@@ -86,7 +86,7 @@ function backtestReturns(items, T) {
 function levelOf(bt) {
   const s30 = bt.horizons[30] ? bt.horizons[30].skill : 0;
   const tw = bt.topWeek;
-  const lift = !tw ? 1 : tw.random > 0 ? tw.hits / tw.random : tw.hits > 0 ? Infinity : 1;   // Zufall gerundet 0: jeder Treffer zählt
+  const lift = !tw ? 1 : tw.lift !== null && tw.lift !== undefined ? tw.lift : tw.hits > 0 ? Infinity : 1;   // ungerundet; Zufall 0: jeder Treffer zählt
   if (s30 >= 25 && lift >= 5) return 'HOCH';
   if (s30 >= 12 && lift >= 3) return 'ORDENTLICH';
   if (s30 >= 4 && lift >= 2) return 'MÄSSIG';

@@ -64,7 +64,7 @@ function runReturns(source) {
     for (const it of items) T = Math.max(T, it.st[it.st.length - 1].e);   // letzter Tag mit Shop-Daten
     const t0 = Date.now();
     const bt = backtestReturns(items, T);
-    const out = buildReturns(items, meta, T, bt, { api: source.api, stints: file.generated, fresh: !!source.fresh });
+    const out = buildReturns(items, meta, T, bt, { api: source.api, stints: file.generated, fresh: !!source.fresh && file.generated === TODAY });
     write(FILES.returns, out);
     const b30 = bt.horizons[30];
     console.log(`Rückkehr-Prognose ${out.dataDate}: ${out.listed} Items, Verlässlichkeit ${out.level}` +

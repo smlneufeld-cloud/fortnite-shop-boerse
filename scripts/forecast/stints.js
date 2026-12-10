@@ -15,7 +15,7 @@ function buildStints(items, today) {
     if (!it.id || !it.dates || !it.dates.length) continue;
     const arr = [];
     let s = null, prev = null;
-    for (const d of it.dates) {
+    for (const d of [...new Set(it.dates)].sort()) {
       const n = dn(d);
       if (prev !== null && n - prev <= 1) { prev = n; continue; }
       if (s !== null) arr.push(s - base, prev - s + 1);

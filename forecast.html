@@ -1119,6 +1119,9 @@ async function initReturns() {
     x.over = x.ng >= 2 && x.tg && x.g > 1.5 * x.tg;
     x.unsure = x.ng < 2 || x.d === null || x.hi === null || x.hi - x.lo > 120;
   }
+  const retAge = Math.round((Date.now() - asDate(RET.dataDate).getTime()) / DAY_MS);
+  if (retAge >= STALE_AFTER_DAYS) showWarning('retErr', `Die Rückkehr-Prognose basiert auf dem Shop vom ${day(RET.dataDate)} und ist ${retAge} Tage alt.`);
+  else if (RET.source && RET.source.fresh === false) showWarning('retErr', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, die Rückkehr-Prognose nutzt den gespeicherten Stand.');
   renderReturnsHead();
   renderReturnsAcc();
   $('retApp').hidden = false;
