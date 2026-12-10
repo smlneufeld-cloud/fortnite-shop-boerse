@@ -31,6 +31,13 @@ export function normalizeStats(data, q) {
     const lm = all[k] && all[k].lastModified;
     if (lm && (!lastModified || lm > lastModified)) lastModified = lm;
   }
+  // Dieselben Modi je Eingabegerät (nur Geräte, für die die Quelle Daten liefert)
+  const modes = src => ({
+    overall: normMode(src.overall), solo: normMode(src.solo), duo: normMode(src.duo),
+    trio: normMode(src.trio), squad: normMode(src.squad), ltm: normMode(src.ltm),
+  });
+  const byInput = {};
+  for (const k of inputs) byInput[k] = modes(s[k]);
   return {
     account: { id: String(data.account.id), name: String(data.account.name || q.name) },
     platform: q.platform,
@@ -38,10 +45,8 @@ export function normalizeStats(data, q) {
     battlePass: data.battlePass && num(data.battlePass.level) != null
       ? { level: data.battlePass.level, progress: num(data.battlePass.progress) } : null,
     inputs,
-    stats: {
-      overall: normMode(all.overall), solo: normMode(all.solo), duo: normMode(all.duo),
-      trio: normMode(all.trio), squad: normMode(all.squad), ltm: normMode(all.ltm),
-    },
+    stats: modes(all),
+    byInput,
     statsLastModified: lastModified,
   };
 }

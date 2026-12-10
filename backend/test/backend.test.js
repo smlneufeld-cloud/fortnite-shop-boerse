@@ -34,6 +34,8 @@ test('Suche liefert normalisierte Statistiken und sendet den Key nur serverseiti
   assert.equal(j.stats.overall.matches, 300);
   assert.equal(j.stats.trio, null);
   assert.deepEqual(j.inputs, ['keyboardMouse']);
+  assert.equal(j.byInput.keyboardMouse.overall.matches, 100);
+  assert.equal(j.byInput.gamepad, undefined);
   assert.equal(j.cached, false);
   assert.ok(!JSON.stringify(j).includes('test-key'), 'Key darf nie in der Antwort stehen');
   assert.equal(calls[0].init.headers.Authorization, 'test-key');

@@ -155,7 +155,7 @@
   .phead { display:flex; align-items:center; gap:18px; padding:20px 22px; margin-top:22px; }
   .pav { width:72px; height:72px; flex:none; border-radius:50%; display:grid; place-items:center; color:#fff;
          font:700 2rem/1 var(--fc); background:linear-gradient(135deg, var(--tv), var(--tb)); }
-  .pname { min-width:0; }
+  .pname { min-width:0; flex:1 1 0; }
   .pname h2 { margin:0; font:700 clamp(1.6rem,3.4vw,2.4rem)/1.05 var(--fc); letter-spacing:.03em; overflow-wrap:anywhere; }
   .pmeta { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; color:var(--muted); font-size:.875rem; }
   .pmeta span { white-space:nowrap; }
@@ -165,10 +165,33 @@
          font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; transition:color .2s, border-color .2s; }
   .ptabs button:hover { color:var(--ink); }
   .ptabs button[aria-pressed="true"] { color:var(--ink); border-bottom-color:var(--tv); }
-  .ptabs .sm { margin-left:auto; font-size:.8125rem; }
+  .inseg { margin-left:auto; display:flex; flex-wrap:wrap; gap:6px; padding:6px 0; }
+  .inseg button { border:1px solid var(--line); background:transparent; border-radius:999px; padding:5px 12px; margin:0; cursor:pointer; color:var(--muted);
+         font:500 .8125rem/1.2 "Barlow",sans-serif; letter-spacing:0; text-transform:none; transition:border-color .2s, color .2s; }
+  .inseg button:hover { color:var(--ink); border-color:var(--tv); }
+  .inseg button[aria-pressed="true"] { color:#fff; border-color:transparent; background:linear-gradient(135deg, var(--tv), var(--tb)); }
+  .inseg button:disabled { opacity:.4; cursor:default; }
+  .pact { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .ibtn { display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px; border-radius:10px; border:1px solid var(--line); background:var(--card2); cursor:pointer;
+          font:600 .875rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; transition:border-color .2s, color .2s; }
+  .ibtn svg { width:17px; height:17px; fill:none; }
+  .ibtn:hover { border-color:var(--tv); color:var(--tv); }
+  .ibtn[aria-pressed="true"] { color:#E8B400; border-color:color-mix(in srgb, #E8B400 55%, var(--line)); }
+  .ibtn[aria-pressed="true"] svg { fill:currentColor; }
+  .bp { padding:14px 18px 18px; }
+  .bp b { font:700 2.2rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .bp .bar { height:8px; border-radius:99px; background:var(--line); overflow:hidden; margin:10px 0 6px; }
+  .bp .bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--tv), var(--tb)); transform-origin:left; transform:scaleX(0); transition:transform .7s cubic-bezier(.2,.7,.2,1); }
+  .dev { padding:6px 18px 12px; }
+  .dev .sm { font-size:.8125rem; margin:8px 0 4px; }
+  .dev .d { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:.9375rem; }
+  .dev .d:last-child { border-bottom:0; }
+  .dev .d b { font:700 1rem/1.2 var(--fc); font-variant-numeric:tabular-nums; }
+  .dev .d b.up { color:var(--up); } .dev .d b.down { color:var(--down); }
+  #statsSrc { margin:2px 2px 0; font-size:.8125rem; }
   .playout { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); align-items:start; }
   @media (min-width:980px) { .playout { grid-template-columns:320px minmax(0,1fr); } }
-  .pside, .pmain, #modes { display:grid; gap:14px; align-content:start; }
+  .pside, .pmain, #modes { display:grid; gap:14px; align-content:start; grid-template-columns:minmax(0,1fr); }
   .sh { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:13px 18px; border-bottom:1px solid var(--line); }
   .sh h3 { margin:0; font:700 1rem/1.1 var(--fc); letter-spacing:.12em; text-transform:uppercase; }
   .sh small { color:var(--muted); font-size:.8125rem; white-space:nowrap; }
@@ -195,13 +218,15 @@
     .phead { padding:16px; gap:14px; }
     .pav { width:56px; height:56px; font-size:1.6rem; }
     .big4 { grid-template-columns:repeat(2, minmax(0,1fr)); }
-    .ptabs .sm { margin-left:0; width:100%; padding-bottom:8px; }
+    .inseg { margin-left:0; width:100%; padding:2px 0 10px; }
+    .phead { flex-wrap:wrap; }
+    .pact { margin-left:0; width:100%; justify-content:flex-start; }
   }
 
   /* sanftes Einblenden der Ergebnisse (nur opacity/transform) */
   .reveal { animation:rv .45s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes rv { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .btnP, .ptabs button { transition:none; } }
+  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .btnP, .ptabs button, .bp .bar i { transition:none; } }
 </style>
 </head>
 <body>
@@ -245,6 +270,7 @@
       <button class="btnP" id="go" type="submit">Search</button>
     </form>
     <p class="ferr" id="ferr" role="alert"></p>
+    <div class="recent" id="favs" hidden></div>
     <div class="recent" id="recent" hidden></div>
   </section>
 
@@ -265,23 +291,34 @@
         <h2 id="pName">–</h2>
         <div class="pmeta" id="pMeta"></div>
       </div>
+      <div class="pact">
+        <button class="ibtn" id="favBtn" type="button" aria-pressed="false" title="Zu Favoriten hinzufügen">
+          <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>
+          <span>Favorit</span></button>
+        <button class="ibtn" id="shareBtn" type="button" title="Link zu diesem Profil kopieren">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+          <span id="shareTxt">Teilen</span></button>
+      </div>
     </section>
     <!-- Reiter: Zeitraum -->
     <nav class="ptabs" id="winSeg" aria-label="Zeitraum">
       <button type="button" data-w="lifetime" aria-pressed="true">Gesamt</button>
       <button type="button" data-w="season" aria-pressed="false">Aktuelle Saison</button>
-      <span class="sm" id="statsSrc"></span>
+      <div class="inseg" id="inSeg" role="group" aria-label="Eingabegerät"></div>
     </nav>
     <div id="acctNote"></div>
     <!-- Seitenleiste + Hauptspalte -->
     <div class="playout">
       <aside class="pside">
         <section class="card scard" aria-labelledby="sAcc"><div class="sh"><h3 id="sAcc">Account</h3></div><dl class="kv2" id="overview"></dl></section>
+        <section class="card scard" aria-labelledby="sBp" id="bpCard" hidden><div class="sh"><h3 id="sBp">Battle Pass</h3><small>Aktuelle Saison</small></div><div class="bp" id="bp"></div></section>
         <section class="card scard" aria-labelledby="sTime"><div class="sh"><h3 id="sTime">Spielzeit in Matches</h3></div><div id="playtime"></div></section>
+        <section class="card scard" aria-labelledby="sDev"><div class="sh"><h3 id="sDev">Entwicklung</h3></div><div id="dev"></div></section>
       </aside>
       <div class="pmain">
         <div id="statsNote"></div>
         <div id="modes"></div>
+        <p class="sm" id="statsSrc"></p>
       </div>
     </div>
   </div>
@@ -335,7 +372,7 @@ const ERR_TXT = {
 const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} ._\-]{1,31}$/u;
 const cleanName = s => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
 
-/* ---------------- Store: alles Lokale an einer Stelle (später: Favoriten, Vergleich) ---------------- */
+/* ---------------- Store: alles Lokale an einer Stelle (Suchverlauf, Favoriten, Entwicklung) ---------------- */
 const Store = {
   get(k, d) { try { const v = localStorage.getItem('tracker:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('tracker:' + k, JSON.stringify(v)); } catch {} },
@@ -343,6 +380,24 @@ const Store = {
     const h = Store.get('history', []).filter(x => !(x.name.toLowerCase() === a.name.toLowerCase() && x.platform === a.platform));
     h.unshift({ name: a.name, platform: a.platform, at: new Date().toISOString() });
     Store.set('history', h.slice(0, 8));
+  },
+  favKey: a => a.platform + ':' + a.name.toLowerCase(),
+  favs() { return Store.get('favorites', []); },
+  isFav(a) { return Store.favs().some(x => Store.favKey(x) === Store.favKey(a)); },
+  toggleFav(a) {
+    const f = Store.favs().filter(x => Store.favKey(x) !== Store.favKey(a));
+    if (f.length === Store.favs().length) f.unshift({ name: a.name, platform: a.platform });
+    Store.set('favorites', f.slice(0, 12));
+  },
+  // Ein Stand pro Account und Tag (Gesamtwerte, alle Eingabegeräte) für "Entwicklung"
+  snapshot(accId, o) {
+    const k = 'snap:' + accId, list = Store.get(k, []), today = new Date().toISOString().slice(0, 10);
+    const prev = [...list].reverse().find(x => x.t.slice(0, 10) < today) || (list[0] && Date.now() - Date.parse(list[0].t) > 600000 ? list[0] : null);
+    const cur = { t: new Date().toISOString(), m: o.matches, w: o.wins, k: o.kills, d: o.deaths, min: o.minutesPlayed };
+    const keep = list.filter(x => x.t.slice(0, 10) < today);
+    keep.push(list.find(x => x.t.slice(0, 10) === today) || cur);   // erster Stand des Tages bleibt
+    Store.set(k, keep.slice(-120));
+    return { prev, cur };
   },
 };
 
@@ -373,6 +428,7 @@ const Api = {
 /* ---------------- Zustand ---------------- */
 let ACC = null;           // { name, query, platform, window, data (Backend-Antwort oder null), err }
 let busy = false, ctrl = null;
+let INPUT = 'all';        // all | keyboardMouse | gamepad | touch
 
 /* ---------------- Ladeanzeige ---------------- */
 const Steps = {
@@ -417,6 +473,7 @@ async function search(name, platform, window) {
       return;
     }
     const shownName = res.ok ? res.account.name : name;
+    if (!ACC || ACC.name.toLowerCase() !== shownName.toLowerCase() || ACC.platform !== platform) INPUT = 'all';
     ACC = { name: shownName, query: name, platform, window, data: res.ok ? res : null, err: code };
     $('loader').classList.add('done');
     Store.addHistory({ name: shownName, platform });
@@ -442,7 +499,7 @@ function notice(box, cls, title, text) {
 
 function renderAll() {
   $('results').hidden = false;
-  renderOverview(); renderStats();
+  renderOverview(); renderInputs(); renderStats(); renderDev();
 }
 
 function renderOverview() {
@@ -473,7 +530,77 @@ function renderOverview() {
   row('Status', d ? 'Statistiken öffentlich' : ACC.err === 'STATS_PRIVATE' ? 'Statistiken privat' : null);
   row('Statistik-Stand', d && d.statsLastModified ? dDate(d.statsLastModified) : null);
   row('Abgerufen', d ? dTime(d.fetchedAt) + (d.cached ? ' (Zwischenspeicher)' : '') : null);
+
+  const fav = Store.isFav({ name, platform: ACC.platform });
+  $('favBtn').setAttribute('aria-pressed', String(fav));
+  $('favBtn').title = fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen';
+  $('shareTxt').textContent = 'Teilen';
+
+  const bp = d && d.battlePass;
+  $('bpCard').hidden = !bp;
+  if (bp) {
+    const box = $('bp'), bar = el('div', 'bar'), i = el('i');
+    bar.append(i);
+    box.replaceChildren(el('div', 'lbl', 'Level'), el('b', null, nf(bp.level)), bar,
+      el('div', 'sm', bp.progress != null ? bp.progress + ' % bis Level ' + nf(bp.level + 1) : 'Fortschritt nicht verfügbar'));
+    requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = `scaleX(${Math.min(1, (bp.progress || 0) / 100)})`; }));
+  }
 }
+
+const INPUT_TXT = [['all', 'Alle Eingaben'], ['keyboardMouse', 'Maus & Tastatur'], ['gamepad', 'Controller'], ['touch', 'Touch']];
+function renderInputs() {
+  const box = $('inSeg'), d = ACC.data;
+  box.replaceChildren();
+  if (!d || !d.stats || !d.stats.overall) return;
+  for (const [k, l] of INPUT_TXT) {
+    const has = k === 'all' || (d.byInput && d.byInput[k]);
+    const b = el('button', null, l); b.type = 'button'; b.dataset.i = k;
+    b.setAttribute('aria-pressed', String(k === INPUT));
+    if (!has) { b.disabled = true; b.title = 'Keine Statistiken mit diesem Eingabegerät'; }
+    box.append(b);
+  }
+}
+$('inSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || b.dataset.i === INPUT) return;
+  INPUT = b.dataset.i;
+  $('inSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  renderStats();
+});
+
+function renderDev() {
+  const box = $('dev'), d = ACC.data;
+  box.replaceChildren();
+  const wrap = el('div', 'dev');
+  box.append(wrap);
+  if (!d || !d.stats || !d.stats.overall) { wrap.append(el('p', 'sm', 'Nicht verfügbar, solange keine Statistiken geladen sind.')); return; }
+  if (ACC.window !== 'lifetime') { wrap.append(el('p', 'sm', 'Die Entwicklung wird mit den Gesamtwerten berechnet. Wechsle auf „Gesamt“.')); return; }
+  const { prev, cur } = Store.snapshot(d.account.id, d.stats.overall);
+  if (!prev) { wrap.append(el('p', 'sm', 'Erste Suche nach diesem Account in diesem Browser. Ab der nächsten Suche (z. B. morgen) siehst du hier, was sich seitdem verändert hat. Die Stände werden nur in deinem Browser gespeichert.')); return; }
+  wrap.append(el('p', 'sm', 'Seit deiner Suche am ' + dTime(prev.t) + ' (in diesem Browser gespeichert):'));
+  const diff = (a, b) => a != null && b != null ? a - b : null;
+  const kdNow = cur.d ? cur.k / cur.d : null, kdPrev = prev.d ? prev.k / prev.d : null;
+  const rows = [['Matches', diff(cur.m, prev.m), 0], ['Siege', diff(cur.w, prev.w), 0], ['Kills', diff(cur.k, prev.k), 0],
+    ['Spielzeit', diff(cur.min, prev.min) != null ? diff(cur.min, prev.min) / 60 : null, 1, ' h'], ['K/D', diff(kdNow, kdPrev), 2]];
+  for (const [l, v, dec, unit] of rows) {
+    const r = el('div', 'd'), b = el('b', v > 0 ? 'up' : v < 0 && l === 'K/D' ? 'down' : null, v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '±') + nf(Math.abs(v), dec) + (unit || ''));
+    r.append(el('span', null, l), b); wrap.append(r);
+  }
+}
+
+$('favBtn').addEventListener('click', () => {
+  if (!ACC) return;
+  const a = { name: ACC.data ? ACC.data.account.name : ACC.name, platform: ACC.platform };
+  Store.toggleFav(a);
+  const on = Store.isFav(a);
+  $('favBtn').setAttribute('aria-pressed', String(on));
+  $('favBtn').title = on ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen';
+  renderRecent();
+});
+$('shareBtn').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(location.href); $('shareTxt').textContent = 'Link kopiert'; }
+  catch { $('shareTxt').textContent = 'Kopieren nicht möglich'; }
+  setTimeout(() => { $('shareTxt').textContent = 'Teilen'; }, 2000);
+});
 
 const perMatch = (a, n) => a != null && n ? nf(a / n, 2) : null;
 const hrs = mins => mins != null ? nf(mins / 60) + ' h' : null;
@@ -500,7 +627,7 @@ function statCard(key, title, s, main) {
 }
 
 function renderStats() {
-  document.querySelectorAll('#winSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === ACC.window)));
+  document.querySelectorAll('#winSeg button[data-w]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === ACC.window)));
   const d = ACC.data, m = $('modes');
   m.replaceChildren(); $('statsNote').replaceChildren();
   $('statsSrc').textContent = d ? 'Quelle: ' + d.source : '';
@@ -513,14 +640,17 @@ function renderStats() {
     pt.append(ptBox);
     return;
   }
-  const o = d.stats.overall;
+  const src = INPUT === 'all' ? d.stats : (d.byInput && d.byInput[INPUT]) || {};
+  const o = src.overall;
+  if (!o) { notice($('statsNote'), 'warn', 'Keine Daten', ' Mit diesem Eingabegerät gibt es keine Statistiken.'); pt.append(ptBox); return; }
   ptBox.append(el('b', null, o.minutesPlayed != null ? nf(o.minutesPlayed / 60) + ' Std.' : '–'),
     el('div', 'sm', 'Nur Battle Royale/Zero Build, Zeit im Match. Ohne Lobby, Kreativ, LEGO, Festival und Racing.'));
   pt.append(ptBox);
-  m.append(statCard('overall', ACC.window === 'season' ? 'Aktuelle Saison' : 'Gesamt', o, true));
-  for (const [key, title] of [['solo', 'Solo'], ['duo', 'Duo'], ['trio', 'Trio'], ['squad', 'Squad']]) {
-    if (!d.stats[key] && key === 'trio') continue;
-    m.append(statCard(key, title, d.stats[key], false));
+  const inTxt = INPUT === 'all' ? '' : ' · ' + INPUT_TXT.find(x => x[0] === INPUT)[1];
+  m.append(statCard('overall', (ACC.window === 'season' ? 'Aktuelle Saison' : 'Gesamt') + inTxt, o, true));
+  for (const [key, title] of [['solo', 'Solo'], ['duo', 'Duo'], ['trio', 'Trio'], ['squad', 'Squad'], ['ltm', 'Sonstige Modi']]) {
+    if (!src[key] && (key === 'trio' || key === 'ltm')) continue;
+    m.append(statCard(key, title, src[key], false));
   }
 }
 
@@ -528,10 +658,20 @@ function renderStats() {
 $('sform').addEventListener('submit', e => { e.preventDefault(); search($('q').value, $('plat').value, 'lifetime'); });
 $('q').addEventListener('input', () => { if ($('ferr').textContent) showFormError(''); });
 $('winSeg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || !ACC || b.dataset.w === ACC.window) return;
+  const b = e.target.closest('button[data-w]'); if (!b || !ACC || b.dataset.w === ACC.window) return;
   search(ACC.query || ACC.name, ACC.platform, b.dataset.w);
 });
 function renderRecent() {
+  const fv = Store.favs(), fb = $('favs');
+  fb.replaceChildren(); fb.hidden = !fv.length;
+  if (fv.length) {
+    fb.append(el('span', 'sm', '★ Favoriten:'));
+    for (const x of fv) {
+      const b = el('button', 'pill', x.name + (x.platform !== 'epic' ? ' (' + { psn: 'PS', xbl: 'Xbox' }[x.platform] + ')' : '')); b.type = 'button';
+      b.addEventListener('click', () => { $('q').value = x.name; $('plat').value = x.platform; search(x.name, x.platform, 'lifetime'); });
+      fb.append(b);
+    }
+  }
   const h = Store.get('history', []), box = $('recent');
   box.replaceChildren();
   if (!h.length) { box.hidden = true; return; }
