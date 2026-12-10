@@ -101,7 +101,7 @@
   .segs > div { background:var(--surface); padding:10px 12px 12px; }
   .segs b { display:block; font:700 1.5rem/1 var(--fc); font-variant-numeric:tabular-nums; margin:2px 0 4px; }
   .segs .sm { margin:0; font-size:.8125rem; }
-  @media (max-width:700px) { .segs { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:700px) { .segs { grid-template-columns:repeat(2,minmax(0,1fr)); } .segs > div:last-child:nth-child(odd) { grid-column:1 / -1; } }
 
   .rbody { padding:6px 18px 12px; }
   .rrow { display:grid; grid-template-columns:minmax(120px,210px) minmax(0,1fr) 48px; align-items:center; gap:2px 12px; padding:9px 0; border-bottom:1px solid var(--line); }
@@ -166,6 +166,83 @@
   .acc.vis .rbar.grow i { transform:scaleX(1); }
   .rrow.thin { opacity:.62; }
   @media (prefers-reduced-motion:reduce) { .rbar.grow i { transition:none; } }
+
+  /* ---------- Übersichtlicheres Layout (Dezember 2026) ---------- */
+  .loading { color:var(--muted); font:600 1rem/1.2 var(--fc); letter-spacing:.06em; padding:28px 0; }
+  section[id], .sech[id] { scroll-margin-top:calc(var(--hdrH, 0px) + 12px); }
+  .jump { display:flex; gap:4px 20px; overflow-x:auto; padding:12px 0 2px; scrollbar-width:none; }
+  .jump::-webkit-scrollbar { display:none; }
+  .jump a { flex:none; color:var(--muted); text-decoration:none; padding:5px 0; border-bottom:2px solid transparent;
+            font:600 .875rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .jump a:hover { color:var(--ink); border-bottom-color:var(--accent); }
+  .strip { margin-top:12px; }
+  .lead { margin:12px 0 0; text-align:center; color:var(--muted); font-size:.875rem; }
+  .confrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+
+  /* Badges: kleine Kennzeichen wie "Bester Tag", "Event", "unsicher" */
+  .badge { display:inline-block; font:600 .6875rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; font-style:normal;
+           padding:3px 5px 2px; border:1px solid var(--line); border-radius:2px; color:var(--muted); white-space:nowrap; }
+  .badge.best { color:var(--up); border-color:color-mix(in srgb, var(--up) 50%, transparent); }
+  .badge.ev { color:var(--accent); border-color:color-mix(in srgb, var(--accent) 50%, transparent); }
+  .badge.warn2 { color:var(--down); border-color:color-mix(in srgb, var(--down) 50%, transparent); }
+  .badge.fer { color:var(--ink); }
+
+  .hl { border:1px solid var(--line); border-top:0; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  @media (min-width:900px) { .hl { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .hl b { font-size:1.375rem; }
+  .key { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin-top:10px; color:var(--muted); font-size:.8125rem; }
+  .key span { display:inline-flex; align-items:center; gap:6px; }
+  .sw { display:inline-block; width:10px; height:10px; background:var(--muted); }
+  .sw.up { background:var(--up); } .sw.mid { background:var(--accent); } .sw.down { background:var(--down); }
+  .sech { margin-top:36px; }
+
+  /* Tageskarten */
+  /* Rasterlinien über die Ränder der Karten, damit eine halbe letzte Zeile keine graue Lücke zeigt */
+  .days { display:grid; margin-right:-1px; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); }
+  .daysBox { overflow:hidden; }
+  @media (min-width:1000px) { .days { grid-template-columns:repeat(7,minmax(0,1fr)); } }
+  .day { all:unset; box-sizing:border-box; display:flex; flex-direction:column; gap:4px; padding:10px 12px 12px; background:var(--surface);
+         cursor:pointer; min-height:104px; position:relative; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .day:hover { background:color-mix(in srgb, var(--surface) 90%, var(--accent)); }
+  .day:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .day[aria-expanded="true"] { box-shadow:inset 0 -3px 0 var(--accent); }
+  .day .dd { font:600 .8125rem/1.1 var(--fc); letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .day .dv { font:700 1.75rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .day .db { height:4px; background:var(--line); }
+  .day .db i { display:block; height:100%; background:currentColor; }
+  .day .bd { display:flex; flex-wrap:wrap; gap:3px; margin-top:2px; }
+  .daydt { padding:0 16px; }
+  .daydt:not(:empty) { padding:14px 16px 16px; border-bottom:1px solid var(--line); }
+  .daydt h4 { margin:0 0 4px; font:700 1.0625rem/1.2 var(--fc); letter-spacing:.06em; text-transform:uppercase; }
+  .daydt p { margin:0 0 8px; color:var(--muted); font-size:.875rem; }
+  .dfac { display:grid; gap:6px 18px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:700px) { .dfac { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .dfac .rrow { grid-template-columns:minmax(0,1fr) 70px 30px; padding:4px 0; border:0; }
+  .dfac .rl { font-size:.875rem; }
+
+  details.fold > summary { border-bottom:1px solid var(--line); }
+  details.more > summary span { display:inline-block; transition:transform .2s; }
+  details.fold[open] > summary span { transform:rotate(90deg); }
+  .bh .tabs { gap:4px 16px; }
+  .tgl { cursor:pointer; background:none; border:0; padding:4px 0; color:var(--accent); font:600 .875rem/1.2 var(--fc); letter-spacing:.06em; }
+  #factors .rdt { display:none; }
+  #factors.dt .rdt { display:block; }
+  .sm.pad { padding:0 16px 14px; margin:0; }
+  .box.sub { margin-top:12px; }
+  details.more .note { margin:0; padding:0 16px 8px; }
+  .two { align-items:start; }
+  .verdict p:first-child { font-size:1.125rem; }
+
+  /* Kalender auf dem Handy als gestapelte Karten statt breiter Tabelle */
+  @media (max-width:700px) {
+    table.cal thead { display:none; }
+    table.cal tr { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; padding:10px 12px; border-bottom:1px solid var(--line); }
+    table.cal td { border:0; padding:0; }
+    table.cal td.n { grid-column:2; grid-row:1; }
+    table.cal td:nth-child(3) { grid-column:2; }
+    table.cal td.rel { grid-column:2; font-size:.8125rem; }
+    table.cal td[colspan] { grid-column:1 / -1; }
+  }
 </style>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -192,12 +269,18 @@
     </div>
   </header>
 
+  <p class="loading" id="loading" role="status">Prognose wird geladen …</p>
   <p class="warn" id="err" hidden></p>
   <p class="warn" id="stale" hidden></p>
 
   <div id="app" hidden>
-  <!-- A + F: Hauptbewertung und Token-Empfehlung -->
-  <section class="strip" aria-label="Hauptbewertung">
+  <!-- Sprungleiste zu den Abschnitten -->
+  <nav class="jump" aria-label="Abschnitte">
+    <a href="#ueberblick">Überblick</a><a href="#tage">14 Tage</a><a href="#events">Events</a><a href="#warum">Warum?</a><a href="#treffsicherheit">Verlässlichkeit</a><a href="#rueckblick">Rückblick</a>
+  </nav>
+
+  <!-- 1. Auf einen Blick: Score, Token-Empfehlung, Sicherheit -->
+  <section class="strip" id="ueberblick" aria-label="Auf einen Blick">
     <div>
       <div class="lbl">Forecast Score · nächste 14 Tage</div>
       <div class="gauge" role="img" id="gauge">
@@ -208,17 +291,7 @@
         <div class="gnum"><span id="score">–</span><small>/ 100</small></div>
       </div>
       <div class="gband" id="band"></div>
-    </div>
-    <div>
-      <div class="lbl">Prognosesicherheit</div>
-      <div class="num2" id="conf">–</div>
-      <div class="sm" id="confWhy"></div>
-      <div class="sm"><a href="#treffsicherheit">Wie genau war der Forecast bisher? ›</a></div>
-      <dl class="kv">
-        <dt>Zeitraum</dt><dd id="period">–</dd>
-        <dt>Datenstand</dt><dd id="asOf">–</dd>
-        <dt>Heutiger Shop</dt><dd id="todayS">–</dd>
-      </dl>
+      <p class="lead" id="lead"></p>
     </div>
     <div>
       <div class="lbl">Token-Empfehlung</div>
@@ -227,30 +300,76 @@
       <div class="rl" aria-hidden="true"><span>Jetzt einlösen</span><span>Definitiv abwarten</span></div>
       <ul class="rec-why" id="recWhy"></ul>
     </div>
+    <div>
+      <div class="lbl">Prognosesicherheit</div>
+      <div class="confrow"><span class="num2" id="conf">–</span><span class="badge" id="confBadge" hidden></span></div>
+      <div class="sm" id="confWhy"></div>
+      <div class="sm"><a href="#treffsicherheit">Wie genau war der Forecast bisher? ›</a></div>
+      <dl class="kv">
+        <dt>Zeitraum</dt><dd id="period">–</dd>
+        <dt>Datenstand</dt><dd id="asOf">–</dd>
+        <dt>Heutiger Shop</dt><dd id="todayS">–</dd>
+      </dl>
+    </div>
   </section>
+  <div class="mgrid hl" id="highlights" aria-label="Wichtigste Tage"></div>
+  <div class="key" aria-label="Legende">
+    <span><i class="sw up"></i>60+ gut</span><span><i class="sw mid"></i>40–59 mittel</span><span><i class="sw down"></i>unter 40 schwach</span>
+    <span>50 = typischer Shop-Tag des letzten Jahres</span>
+    <span><em class="badge best">Bester Tag</em> höchster Wert der 14 Tage</span>
+    <span><em class="badge ev">Event</em> Fortnite-Event läuft</span>
+    <span><em class="badge fer">Ferien</em> Ferien oder Feiertag</span>
+  </div>
 
-  <!-- E: Analyzer Verdict -->
-  <div class="sech"><h2>Analyzer Verdict</h2></div>
-  <section class="box verdict" id="verdict" aria-label="Begründung"></section>
-
-  <!-- B: 14-Tage-Diagramm -->
-  <div class="sech"><h2>14-Tage-Prognose</h2></div>
-  <section class="box" aria-label="14-Tage-Diagramm">
+  <!-- 2. Die nächsten 14 Tage: Tageskarten, Diagramm, Abschnitte -->
+  <div class="sech" id="tage"><h2>Die nächsten 14 Tage</h2></div>
+  <section class="box daysBox" aria-label="14-Tage-Prognose">
     <div class="bh"><h3>Erwartete Shop-Qualität pro Tag</h3><span class="sm" id="chartSub"></span></div>
-    <div class="bb"><svg class="chart" id="chart" viewBox="0 0 900 340" role="img" aria-label="Verlauf und Prognose der Shop-Qualität"></svg></div>
-    <div class="readout" id="readout" aria-live="polite"></div>
-    <div class="legend"><span><i></i>Echte Tageswerte (letzte 30 Tage)</span><span><i class="fc"></i>Prognose</span><span><i class="band"></i>Bereich, in dem 80 % der Backtest-Ergebnisse lagen</span></div>
+    <div class="days" id="days" role="list"></div>
+    <div class="daydt" id="dayDt" aria-live="polite"></div>
+    <details class="more fold" id="chartFold" open><summary>Verlauf als Diagramm <span>›</span></summary>
+      <div class="bb"><svg class="chart" id="chart" viewBox="0 0 900 340" role="img" aria-label="Verlauf und Prognose der Shop-Qualität"></svg></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+      <div class="legend"><span><i></i>Echte Tageswerte (letzte 30 Tage)</span><span><i class="fc"></i>Prognose</span><span><i class="band"></i>Bereich, in dem 80 % der Backtest-Ergebnisse lagen</span></div>
+    </details>
     <div class="segs" id="segs"></div>
   </section>
 
-  <!-- Treffsicherheit: Wie genau war der Analyzer bisher? -->
-  <div class="sech" id="treffsicherheit"><h2>Treffsicherheit</h2></div>
+  <!-- 3. Was steht an: Events, Feiertage, Ferien -->
+  <div class="sech" id="events"><h2>Was steht an</h2></div>
+  <section class="box" aria-label="Kommende Events, Feiertage und Ferien">
+    <div class="bh"><h3>Die nächsten 30 Tage</h3>
+      <div class="tabs" id="calFilter" role="group" aria-label="Filter">
+        <button data-k="" aria-pressed="true">Alle</button><button data-k="fortnite" aria-pressed="false">Fortnite</button><button data-k="feiertag" aria-pressed="false">Feiertage</button><button data-k="ferien" aria-pressed="false">Ferien</button>
+      </div>
+    </div>
+    <div class="tblwrap"><table class="cal">
+      <thead><tr><th>Wann</th><th>Was</th><th>Status</th><th>Historischer Vergleich</th></tr></thead>
+      <tbody id="cal"></tbody>
+    </table></div>
+    <p class="sm pad">Blass = nach dem Prognosezeitraum. <span class="chip ok">bestätigt</span> fester Termin, <span class="chip sus">vermutet</span> aus den Vorjahren geschätzt.</p>
+  </section>
+
+  <!-- 4. Warum: Begründung und Faktoren -->
+  <div class="sech" id="warum"><h2>Warum dieser Wert?</h2></div>
+  <div class="two">
+    <section class="box verdict" id="verdict" aria-label="Begründung"></section>
+    <section class="box" id="factorBox" aria-label="Faktoren">
+      <div class="bh"><h3>Prognose je Faktor (0–100)</h3><button class="tgl" id="factorTgl" type="button" aria-expanded="false" aria-controls="factors">Details zeigen</button></div>
+      <div class="rbody" id="factors"></div>
+      <p class="sm pad"><span id="wInfo"></span> Strich im Balken = Normalniveau.</p>
+    </section>
+  </div>
+
+  <!-- 5. Wie verlässlich: Treffsicherheit und Backtesting -->
+  <div class="sech" id="treffsicherheit"><h2>Wie verlässlich?</h2></div>
   <section class="box acc" id="acc" aria-label="Wie genau ist der Forecast?">
     <div class="acchead">
       <div><div class="lbl">Verlässlichkeit</div><div class="num2" id="accLevel">–</div><div class="sm" id="accBasis"></div></div>
       <div id="accSum"></div>
     </div>
     <div class="mgrid" id="accTiles"></div>
+    <details class="more" id="accMore"><summary>Alle Auswertungen zur Treffsicherheit ›</summary>
     <div class="agrid">
       <div><div class="bh"><h3>Treffer nach Prognose-Stufe</h3></div><div class="rbody" id="accBand"></div><p class="sm pad" id="accBandNote"></p></div>
       <div><div class="bh"><h3>Treffer nach Abstand</h3></div><div class="rbody" id="accHor"></div><p class="sm pad" id="accHorNote"></p></div>
@@ -259,48 +378,27 @@
       <div><div class="bh"><h3>Über die Zeit</h3></div><div class="rbody" id="accYear"></div><p class="sm pad" id="accYearNote"></p></div>
       <div><div class="bh"><h3>Echte Prognosen</h3></div><div class="rbody" id="accLive"></div><p class="sm pad" id="accLiveNote"></p></div>
     </div>
+    </details>
+  </section>
+  <section class="box sub" aria-label="Backtesting">
+    <details class="more"><summary>Backtesting: Kennzahlen, Gewichte und Faktor-Güte ›</summary>
+    <div class="mgrid" id="bt"></div>
+    <div class="tblwrap"><table>
+      <thead><tr><th>Faktor</th><th>Standard</th><th>Optimiert</th><th>Aktiv</th><th>Fehler allein</th><th>Zusammenhang (r)</th></tr></thead>
+      <tbody id="wt"></tbody></table></div><p class="sm pad" id="wtNote"></p></details>
   </section>
 
-  <div class="two">
-    <!-- C: Faktor-Analyse -->
-    <div>
-      <div class="sech"><h2>Faktor-Analyse</h2></div>
-      <section class="box" aria-label="Faktoren">
-        <div class="bh"><h3>Prognose je Faktor (0–100)</h3><span class="sm" id="wInfo"></span></div>
-        <div class="rbody" id="factors"></div>
-      </section>
-    </div>
-    <!-- D: Event Calendar -->
-    <div>
-      <div class="sech"><h2>Event Calendar</h2></div>
-      <section class="box" aria-label="Kommende Events, Feiertage und Ferien">
-        <div class="bh"><h3>Die nächsten 30 Tage</h3><span class="sm">blass = nach dem Prognosezeitraum</span></div>
-        <div class="tblwrap"><table>
-          <thead><tr><th>Wann</th><th>Was</th><th>Status</th><th>Historischer Vergleich</th></tr></thead>
-          <tbody id="cal"></tbody>
-        </table></div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Analyse der Zeitfenster -->
-  <div class="sech"><h2>Shop-Phasen</h2></div>
-  <section class="box" aria-label="Zeitfenster">
+  <!-- 6. Rückblick: Shop-Phasen, Wochentage, Monate, Methode -->
+  <div class="sech" id="rueckblick"><h2>Rückblick</h2></div>
+  <section class="box" aria-label="Shop-Phasen">
+    <div class="bh"><h3>Shop-Phasen</h3></div>
     <div class="mgrid" id="windows"></div>
     <details class="more"><summary>Wochentage und Monate ›</summary><div class="tblwrap"><table><thead><tr><th>Wochentag</th><th>Abweichung</th><th>Belastbar?</th></tr></thead><tbody id="wd"></tbody></table>
       <table><thead><tr><th>Monat</th><th>Abweichung vom Jahresniveau</th><th>Tage</th></tr></thead><tbody id="mon"></tbody></table></div></details>
   </section>
-
-  <!-- Backtesting -->
-  <div class="sech"><h2>Backtesting</h2></div>
-  <section class="box" aria-label="Backtesting">
-    <div class="mgrid" id="bt"></div>
-    <details class="more"><summary>Gewichte und Faktor-Güte ›</summary><div class="tblwrap"><table>
-      <thead><tr><th>Faktor</th><th>Standard</th><th>Optimiert</th><th>Aktiv</th><th>Fehler allein</th><th>Zusammenhang (r)</th></tr></thead>
-      <tbody id="wt"></tbody></table></div><p class="sm" style="padding:0 16px 14px" id="wtNote"></p></details>
+  <section class="box sub" aria-label="So wird gerechnet">
+    <details class="more"><summary>So wird gerechnet ›</summary><div class="note" id="method"></div></details>
   </section>
-
-  <div class="note" id="method"></div>
   </div>
 </div>
 
@@ -372,7 +470,8 @@ const DAY_MS = 864e5;
 
 async function init() {
   try { FC = await getJson('data/forecast/latest.json'); }
-  catch (e) { return showWarning('err', 'Die Prognose konnte nicht geladen werden. Sie entsteht beim nächsten Lauf des Workflows „Shop-Wert aktualisieren“.'); }
+  catch (e) { $('loading').hidden = true; return showWarning('err', 'Die Prognose konnte nicht geladen werden. Sie entsteht beim nächsten Lauf des Workflows „Shop-Wert aktualisieren“.'); }
+  $('loading').hidden = true;
   if (!isValid(FC)) {
     showWarning('err', FC && FC.message ? 'Noch keine Prognose: ' + FC.message : 'Die gespeicherte Prognose ist unvollständig.');
     FC = null; return;
@@ -385,8 +484,10 @@ async function init() {
   if (age >= STALE_AFTER_DAYS) addWarning('stale', `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`);
   if (FC.source && FC.source.fresh === false) addWarning('stale', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.');
 
-  renderMain(); renderRecommendation(shop); renderVerdict(); drawChart(); renderSegments(); renderAccuracy();
+  renderMain(); renderRecommendation(shop); renderVerdict(); renderHighlights(); renderDays(); drawChart(); renderSegments(); renderAccuracy();
   renderFactors(); renderCalendar(); renderPhases(); renderBacktest(); renderMethod();
+  // Diagramm misst seine Breite beim Zeichnen: nach dem Aufklappen neu zeichnen
+  $('chartFold').addEventListener('toggle', () => { if ($('chartFold').open) drawChart(); });
   let timer;
   addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawChart, 120); });
 }
@@ -411,6 +512,70 @@ function renderMain() {
   $('asOf').textContent = `Shop vom ${day(FC.dataDate)}`;
   const t = FC.today;
   $('todayS').textContent = `${Math.round(t.score)} / 100 · ${t.debuts} Erstauftritte, ${t.longBack} Rückkehrer nach 90+ Tagen`;
+  // Kurzfazit unter dem Score und ein Hinweis, wenn die Prognose unsicher ist (nur Anzeige, gleiche Zahlen)
+  $('lead').textContent = `${day(FC.period.from)} – ${day(FC.period.to)}. 50 = typischer Shop-Tag. Eigene Skala, nicht die Shop-Bewertung der Startseite.`;
+  const cb = $('confBadge');
+  if (FC.confidence < 35) { cb.hidden = false; cb.className = 'badge warn2'; cb.textContent = 'sehr unsicher'; }
+  else if (FC.confidence < 60) { cb.hidden = false; cb.className = 'badge ev'; cb.textContent = 'unsicher'; }
+}
+
+/* ---------- Wichtigste Tage auf einen Blick (Auswahl aus FC.days, keine neue Rechnung) ---------- */
+const NAMES = () => Object.fromEntries((FC.calendar || []).map(c => [c.key, c.name]));
+const KINDS = () => Object.fromEntries((FC.calendar || []).map(c => [c.key, c.kind]));
+function renderHighlights() {
+  const box = $('highlights'), d = FC.days;
+  box.textContent = '';
+  const best = d.reduce((a, b) => b.score > a.score ? b : a), worst = d.reduce((a, b) => b.score < a.score ? b : a);
+  tile(box, 'Bester Tag', `${weekday(best.date)} ${dm(best.date)}`, `Prognose ${Math.round(best.score)}`, tone(best.score));
+  tile(box, 'Schwächster Tag', `${weekday(worst.date)} ${dm(worst.date)}`, `Prognose ${Math.round(worst.score)}`, tone(worst.score));
+  tile(box, 'Heute', `${Math.round(FC.today.score)} / 100`, `Shop vom ${dm(FC.dataDate)}`, tone(FC.today.score));
+  const cal = FC.calendar || [], next = cal.find(c => c.kind === 'fortnite') || cal[0];
+  if (next) tile(box, 'Nächstes Event', next.name, `${next.start === next.end ? dm(next.start) : dm(next.start) + '–' + dm(next.end)} · ${next.status}`);
+  else tile(box, 'Nächstes Event', '–', 'keins in den nächsten 30 Tagen');
+}
+
+/* ---------- Tageskarten: alle 14 Prognosetage einzeln, antippen zeigt Details ---------- */
+let openDay = -1;
+function renderDays() {
+  const names = NAMES(), maxScore = Math.max(...FC.days.map(d => d.score));
+  $('days').replaceChildren(...FC.days.map((d, i) => {
+    const b = el('button', 'day');
+    b.type = 'button'; b.setAttribute('role', 'listitem'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'dayDt');
+    b.setAttribute('aria-label', `${weekday(d.date)} ${day(d.date)}: Prognose ${Math.round(d.score)}`);
+    const bar = el('div', 'db'), fill = el('i', tone(d.score));
+    fill.style.width = Math.max(0, Math.min(100, d.score)) + '%';
+    bar.append(fill);
+    const badges = el('div', 'bd');
+    if (d.score === maxScore) badges.append(el('em', 'badge best', 'Bester Tag'));
+    if ((d.events || []).length) badges.append(el('em', 'badge ev', (d.events || []).map(k => names[k] || 'Event').join(', ')));
+    if ((d.ferien || []).length) badges.append(el('em', 'badge fer', (d.ferien || []).some(k => KINDS()[k] === 'feiertag') ? 'Feiertag' : 'Ferien'));
+    b.append(el('span', 'dd', `${weekday(d.date)} ${dm(d.date)}`), el('span', 'dv ' + tone(d.score), Math.round(d.score)), bar, badges);
+    b.onclick = () => showDay(i === openDay ? -1 : i);
+    return b;
+  }));
+}
+function showDay(i) {
+  openDay = i;
+  $('days').querySelectorAll('.day').forEach((b, k) => b.setAttribute('aria-expanded', String(k === i)));
+  const box = $('dayDt');
+  if (i < 0) return box.replaceChildren();
+  const d = FC.days[i], names = NAMES(), labels = Object.fromEntries(FC.factors.map(f => [f.key, f.label]));
+  const parts = [`Prognose ${Math.round(d.score)} von 100`];
+  if (d.lo !== null && d.hi !== null) parts.push(`80 %-Bereich ${Math.round(d.lo)}–${Math.round(d.hi)}`);
+  const extra = [...(d.events || []), ...(d.ferien || [])].map(k => names[k] || k);
+  const fac = el('div', 'dfac');
+  for (const [k, v] of Object.entries(d.factors || {})) {
+    const row = el('div', 'rrow'), bar = el('div', 'rbar'), fill = el('i');
+    fill.style.width = Math.max(0, Math.min(100, v)) + '%';
+    bar.append(fill);
+    row.append(el('span', 'rl', labels[k] || k), bar, el('span', 'rv', Math.round(v)));
+    fac.append(row);
+  }
+  box.replaceChildren(
+    el('h4', null, `${weekday(d.date)} ${day(d.date)}`),
+    el('p', null, parts.join(' · ') + (extra.length ? ' · Im Kalender: ' + extra.join(', ') : '')),
+    el('div', 'lbl', 'Was die einzelnen Faktoren für diesen Tag erwarten'), fac,
+  );
 }
 
 /* ---------- F: Token-Empfehlung ----------
@@ -554,6 +719,11 @@ function renderFactors() {
     row.append(label, bar, el('span', 'rv', f.score === null ? '–' : Math.round(f.score)), el('span', 'rdt', f.detail));
     return row;
   }));
+  $('factorTgl').onclick = () => {
+    const on = $('factors').classList.toggle('dt');
+    $('factorTgl').setAttribute('aria-expanded', String(on));
+    $('factorTgl').textContent = on ? 'Details ausblenden' : 'Details zeigen';
+  };
   const w = FC.backtest && FC.backtest.weights;
   $('wInfo').textContent = !w ? '' : w.usedOptimized ? 'Gewichte per Backtesting optimiert' : 'Standardgewichte (Optimierung brachte keinen Vorteil)';
 }
@@ -570,6 +740,7 @@ function renderCalendar() {
   }
   tb.replaceChildren(...FC.calendar.map(c => {
     const tr = el('tr', c.inForecast ? '' : 'later');
+    tr.dataset.k = c.kind;
     const what = el('td', 'n', c.name);
     what.append(el('div', 'sm', KIND[c.kind] + ' · ' + c.why));
     const status = el('td');
@@ -580,6 +751,16 @@ function renderCalendar() {
     );
     return tr;
   }));
+  // Filter nach Art (nur Anzeige)
+  const btns = $('calFilter').querySelectorAll('button');
+  btns.forEach(b => b.onclick = () => {
+    btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    let shown = 0;
+    tb.querySelectorAll('tr[data-k]').forEach(tr => { tr.hidden = !!b.dataset.k && tr.dataset.k !== b.dataset.k; if (!tr.hidden) shown++; });
+    let empty = tb.querySelector('tr.empty');
+    if (!shown && !empty) { empty = el('tr', 'empty'); const td = el('td', null, 'Nichts in dieser Kategorie in den nächsten 30 Tagen.'); td.colSpan = 4; empty.append(td); tb.append(empty); }
+    if (empty) empty.hidden = shown > 0;
+  });
 }
 
 /* ---------- Shop-Phasen: Zeitfenster, Wochentage, Monate ---------- */
@@ -622,6 +803,7 @@ function renderAccuracy() {
     $('accLevel').textContent = 'offen';
     $('accSum').replaceChildren(...((a && a.summary) || ['Noch keine Auswertung vorhanden.']).map(t => el('p', null, t)));
     sec.querySelector('.agrid').hidden = true;
+    $('accMore').hidden = true;
     return;
   }
   $('accLevel').textContent = a.level;
@@ -692,11 +874,12 @@ function renderAccuracy() {
   }
 
   // Balken erst animieren, wenn der Abschnitt ins Bild kommt
+  // (die Balken liegen jetzt im Aufklapp-Bereich: beobachtet wird dieser, damit sie beim Aufklappen wachsen)
   if (!('IntersectionObserver' in window)) return sec.classList.add('vis');
   const io = new IntersectionObserver(es => {
     if (es.some(e => e.isIntersecting)) { requestAnimationFrame(() => sec.classList.add('vis')); io.disconnect(); }
-  }, { threshold: 0.15 });
-  io.observe(sec);
+  }, { threshold: 0.05 });
+  io.observe(sec.querySelector('.agrid'));
 }
 
 /* ---------- Backtesting ---------- */
