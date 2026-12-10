@@ -285,7 +285,7 @@
             background:rgba(0,0,0,.62); color:#fff; font:700 .875rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
   .vidBtn:hover { background:rgba(0,0,0,.8); }
   /* Offizielles Showcase-Video (YouTube): füllt die volle Höhe, Seiten werden abgeschnitten, Figur bleibt in der Mitte */
-  .stage iframe { position:absolute; top:0; left:50%; height:100%; width:auto; aspect-ratio:16/9; transform:translateX(-50%) scale(1.02);
+  .stage iframe { position:absolute; top:0; left:50%; height:100%; width:auto; aspect-ratio:16/9; transform:translateX(-50%) scale(1.2);
                   border:0; z-index:2; background:#000; pointer-events:none; opacity:0; transition:opacity .4s ease; }
   .stage iframe.on { opacity:1; }
   .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
@@ -2013,11 +2013,26 @@ function startVideo() {
   if (!vid || st.querySelector('iframe')) return;
   const f = document.createElement('iframe');
   f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&mute=1&loop=1&playlist=' + encodeURIComponent(vid)
-    + '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3';
+    + '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
   f.allow = 'autoplay; encrypted-media'; f.title = 'Showcase-Video'; f.tabIndex = -1;
-  f.addEventListener('load', () => setTimeout(() => f.classList.add('on'), 300));
+  // Erst einblenden, wenn das Video wirklich läuft (kein Vorschaubild, kein Titel-Einblender);
+  // spätestens nach 4 s trotzdem zeigen, damit man sieht, falls der Browser es blockt
+  const send = msg => { try { f.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (e) {} };
+  f.addEventListener('load', () => {
+    send({ event: 'listening', id: 1, channel: 'widget' });
+    send({ event: 'command', func: 'mute', args: [] });
+    send({ event: 'command', func: 'playVideo', args: [] });
+  });
+  f._fallback = setTimeout(() => f.classList.add('on'), 4000);
   st.append(f); $('idVidBtn').textContent = '✕ Bild';
 }
+window.addEventListener('message', e => {
+  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+  const f = $('idStage').querySelector('iframe'); if (!f || e.source !== f.contentWindow) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+  const st = d && d.info && d.info.playerState;
+  if (st === 1) { clearTimeout(f._fallback); setTimeout(() => f.classList.add('on'), 250); }
+});
 // Knopf wechselt zwischen Video und Bild
 $('idVidBtn').addEventListener('click', () => { if ($('idStage').querySelector('iframe')) stopVideo(); else startVideo(); });
 $('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
