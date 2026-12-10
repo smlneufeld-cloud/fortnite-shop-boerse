@@ -145,38 +145,6 @@
   details.more > summary { cursor:pointer; color:var(--accent); font:600 .875rem/1.2 var(--fc); letter-spacing:.06em; padding:12px 16px; list-style:none; }
   details.more > summary::-webkit-details-marker { display:none; }
 
-  /* Menü oben rechts (drei Striche) */
-  .menuWrap { position:relative; }
-  .menuBtn { display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer; background:transparent;
-             border:1px solid var(--line); border-radius:2px; color:var(--ink); }
-  .menuBtn:hover, .menuBtn[aria-expanded="true"] { border-color:var(--accent); }
-  .menuBtn svg { width:20px; height:20px; display:block; }
-  .menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:220px; background:var(--surface);
-          border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:6px 0;
-          box-shadow:0 10px 28px rgba(0,0,0,.25); }
-  .menu .lbl { padding:10px 16px 2px; margin:0; }
-  .menu .tabs { padding:0 16px 8px; }
-  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
-  .menu .mlink { display:flex; justify-content:space-between; gap:12px; padding:10px 16px; text-decoration:none; color:var(--ink);
-                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
-  .menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
-  .menu .mlink span { color:var(--accent); }
-  /* Handy: Menüknopf immer oben rechts, auch wenn der Kopf umbricht */
-  /* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen nach oben weg und kommt beim Hochscrollen zurück.
-     Animiert wird nur transform, ausgelöst durch eine einzige Klasse .hide. */
-  .wrap { --gut:clamp(14px,2vw,40px); }
-  .top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
-         background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
-  .top.hide { transform:translateY(calc(-100% - 2px)); }
-  .top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
-  @media (max-width:760px) {
-    .top { padding-right:calc(var(--gut) + 52px); }
-    .menuWrap { position:absolute; top:12px; right:var(--gut); }
-  }
-  .top.noanim { transition:none; }
-  /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
-  html.hdr-on .bar { top:var(--hdrH, 0px); }
-  @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
   /* Treffsicherheit: Balken wachsen beim ersten Sichtbarwerden von links (nur transform, ruckelfrei) */
   #treffsicherheit { scroll-margin-top:calc(var(--hdrH, 0px) + 12px); }
   .acchead { display:grid; gap:6px 28px; padding:16px 20px 18px; grid-template-columns:minmax(0,1fr); border-bottom:1px solid var(--line); }
@@ -199,6 +167,7 @@
   .rrow.thin { opacity:.62; }
   @media (prefers-reduced-motion:reduce) { .rbar.grow i { transition:none; } }
 </style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <div class="wrap">
@@ -346,6 +315,7 @@
   </form>
 </dialog>
 
+<script src="assets/site.js"></script>
 <script>
 /* ---------- Hilfen ---------- */
 const $ = id => document.getElementById(id);
@@ -377,67 +347,15 @@ function tableRow(cells, cls) {
   return tr;
 }
 function showWarning(id, text) { $(id).hidden = false; $(id).textContent = text; }
+// Weiteren Hinweis an eine schon sichtbare Warnung anhängen (statt ihn zu überschreiben)
+function addWarning(id, text) { showWarning(id, $(id).textContent ? $(id).textContent + ' ' + text : text); }
 
 let FC = null;     // Inhalt von data/forecast/latest.json
 
-/* ---------- Farbschema (wie auf der Hauptseite, Hell nur nach Bestätigung) ---------- */
-function setTheme(th, save) {
-  document.documentElement.dataset.theme = th;
-  if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
-  $('themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === th)));
-  if (FC) drawChart();
-}
-$('themeSeg').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b || b.dataset.th === document.documentElement.dataset.theme) return;
-  if (b.dataset.th !== 'light') return setTheme(b.dataset.th, true);
-  const d = $('lightDlg');
-  if (typeof d.showModal !== 'function') return setTheme('light', true);
-  d.returnValue = ''; d.showModal(); $('lightNo').focus();
-});
-$('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
-setTheme(document.documentElement.dataset.theme, false);
-
-/* ---------- Kopfzeile: beim Runterscrollen weg, beim Hochscrollen wieder da ---------- */
-(function () {
-  const top = document.querySelector('.top');
-  let lastY = window.scrollY, hidden = false, queued = false;
-  const root = document.documentElement;
-  function measure() { root.style.setProperty('--hdrH', top.offsetHeight + 'px'); }
-  function set(h) {
-    if (h === hidden) return;
-    hidden = h; top.classList.toggle('hide', h); root.classList.toggle('hdr-on', !h);
-  }
-  root.classList.add('hdr-on'); measure();
-  addEventListener('resize', measure);
-  top.addEventListener('focusin', () => set(false));     // mit Tastatur hineinspringen zeigt sie
-  function check() {
-    queued = false;
-    const y = Math.max(0, window.scrollY), dy = y - lastY;
-    if ((y > 4) !== top.classList.contains('lift')) top.classList.toggle('lift', y > 4);
-    if (y <= top.offsetHeight) { set(false); lastY = y; return; }    // ganz oben immer sichtbar
-    if (!document.getElementById('menu').hidden) { set(false); lastY = y; return; } // Menü offen: stehen lassen
-    if (dy > 6) { set(true); lastY = y; }        // kleine Wackler ignorieren
-    else if (dy < -6) { set(false); lastY = y; }
-  }
-  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive:true });
-  top.classList.add('noanim'); check();
-  requestAnimationFrame(() => requestAnimationFrame(() => top.classList.remove('noanim')));
-})();
-
-/* ---------- Menü oben rechts ---------- */
-(function () {
-  const btn = $('menuBtn'), menu = $('menu');
-  function setOpen(open) {
-    menu.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-  }
-  btn.addEventListener('click', () => setOpen(menu.hidden));
-  // Nach Wahl des Designs schließen (Hell fragt danach noch per Dialog nach)
-  $('themeSeg').addEventListener('click', e => { if (e.target.closest('button')) setOpen(false); });
-  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuWrap')) setOpen(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
-})();
+/* ---------- Farbschema, Kopfzeile, Menü (gemeinsam: assets/site.js) ---------- */
+Site.initTheme({ onChange: () => { if (FC) drawChart(); } });
+Site.initHeader();
+Site.initMenu();
 
 /* ---------- Daten laden ---------- */
 async function getJson(url) {
@@ -447,6 +365,10 @@ async function getJson(url) {
 }
 const isValid = f => f && f.status === 'ok' && typeof f.score === 'number' && Array.isArray(f.days) && f.days.length === 14
   && Array.isArray(f.segments) && Array.isArray(f.factors) && f.period && f.today;
+
+const STALE_AFTER_DAYS = 2;      // ab diesem Alter der Prognose erscheint ein Hinweis
+const WEEKDAY_SHOWN = 2.7;      // ab diesem |t| gilt ein Wochentagsmuster als belastbar (wie scripts/forecast/model.js)
+const DAY_MS = 864e5;
 
 async function init() {
   try { FC = await getJson('data/forecast/latest.json'); }
@@ -459,9 +381,9 @@ async function init() {
   try { shop = await getJson('data/shop.json'); } catch (e) {}
   $('app').hidden = false;
 
-  const age = Math.round((Date.now() - asDate(FC.dataDate).getTime()) / 864e5);
-  if (age >= 2) showWarning('stale', `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`);
-  if (FC.source && FC.source.fresh === false) showWarning('stale', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.');
+  const age = Math.round((Date.now() - asDate(FC.dataDate).getTime()) / DAY_MS);
+  if (age >= STALE_AFTER_DAYS) addWarning('stale', `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`);
+  if (FC.source && FC.source.fresh === false) addWarning('stale', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.');
 
   renderMain(); renderRecommendation(shop); renderVerdict(); drawChart(); renderSegments(); renderAccuracy();
   renderFactors(); renderCalendar(); renderPhases(); renderBacktest(); renderMethod();
@@ -510,7 +432,7 @@ function personalShift(shop, ratings) {
   if (!mine.length) return { shift: 3, why: `Persönlich: Keines deiner ${count} bewerteten Items ist heute im Shop.` };
   const best = mine[0];
   if (best.v < 80) return { shift: 0, why: `Persönlich: Dein bestbewertetes Item im heutigen Shop hat ${n1(best.v)}, das spricht nicht fürs sofortige Einlösen.` };
-  const leaving = best.o.until && Date.parse(best.o.until) <= asDate(shop.date).getTime() + 864e5;
+  const leaving = best.o.until && Date.parse(best.o.until) <= asDate(shop.date).getTime() + DAY_MS;
   return {
     shift: -(best.v - 70) / 2 - (leaving ? 5 : 0),
     why: `Persönlich: „${best.o.name}“ hast du mit ${n1(best.v)} bewertet und es ist heute im Shop${leaving ? ', läuft aber heute aus' : ''}.`,
@@ -671,7 +593,7 @@ function renderPhases() {
   tile(box, 'Top-Shops', a.topGap ? `alle ${n1(a.topGap)} Tage` : '–', `${a.topCount365} Tage mit 80+ im letzten Jahr`);
 
   $('wd').replaceChildren(...a.weekday.map(w => tableRow([
-    [w.day, 'd'], [w.eff === null ? '–' : sg(w.eff), 'n'], [w.t !== null && Math.abs(w.t) >= 2.7 ? 'ja, fließt ein' : 'nein, zählt nicht'],
+    [w.day, 'd'], [w.eff === null ? '–' : sg(w.eff), 'n'], [w.t !== null && Math.abs(w.t) >= WEEKDAY_SHOWN ? 'ja, fließt ein' : 'nein, zählt nicht'],
   ])));
   $('mon').replaceChildren(...a.monthProfile.map(m => tableRow([[m.month, 'd'], [m.dev === null ? '–' : sg(m.dev), 'n'], [m.n]])));
 }
@@ -762,7 +684,7 @@ function renderAccuracy() {
     $('accLiveNote').textContent = `Die echten Prognosen lagen im Schnitt ${n1(L.mae)} Punkte daneben (Backtesting: ${n1(a.mae)}).`
       + (L.n < 10 ? ' Das sind noch zu wenige für ein sicheres Urteil.' : '') + ' Strich = Trefferquote im Backtesting.';
   } else if (L.since && L.nextCheck) {
-    const done = Math.max(0, Math.min(14, Math.round((asDate(FC.dataDate) - asDate(L.since)) / 864e5)));
+    const done = Math.max(0, Math.min(14, Math.round((asDate(FC.dataDate) - asDate(L.since)) / DAY_MS)));
     barRow(lBox, 'Bis zur ersten Prüfung', `gespeichert seit ${day(L.since)}`, done / 14 * 100, { text: `${done}/14` });
     $('accLiveNote').textContent = `Jede Prognose wird täglich gespeichert und nach 14 Tagen mit dem echten Shop verglichen. Die erste ist am ${day(L.nextCheck)} fällig. Bis dahin beruhen alle Zahlen hier auf dem Backtesting.`;
   } else {
@@ -785,8 +707,9 @@ function renderBacktest() {
   tile(box, 'Prognosen geprüft', b.nEval, `${day(b.from)} – ${day(b.to)}, alle ${b.step} Tage`);
   tile(box, 'Ø Abweichung', n1(b.mae) + ' Pkt', '14-Tage-Wert, Analyzer');
   tile(box, 'Ø Abweichung einfach', n1(b.maeNaive) + ' Pkt', '90-Tage-Schnitt fortgeschrieben', b.mae < b.maeNaive ? '' : 'down');
-  tile(box, 'Treffer', Math.round(b.hitRate * 100) + ' %', `höchstens ±${n1(b.tol)} Punkte daneben`);
-  tile(box, 'Richtige Stufe', Math.round(b.catHit * 100) + ' %', 'SCHLECHT … EXCELLENT richtig');
+  const share = x => x === null || x === undefined ? '–' : Math.round(x * 100) + ' %';   // fehlender Wert ist nicht 0 %
+  tile(box, 'Treffer', share(b.hitRate), `höchstens ±${n1(b.tol)} Punkte daneben`);
+  tile(box, 'Richtige Stufe', share(b.catHit), 'SCHLECHT … EXCELLENT richtig');
   if (FC.live && FC.live.n) tile(box, 'Echte Prognosen', n1(FC.live.mae) + ' Pkt', `Ø Abweichung von ${FC.live.n} gespeicherten Prognosen`);
   else tile(box, 'Echte Prognosen', '–', 'werden ab jetzt täglich gespeichert und nach 14 Tagen geprüft');
 
