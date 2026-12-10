@@ -1,0 +1,14 @@
+# Cloudflare Worker für den Fortnite Account Tracker.
+# Der API-Key wird NICHT hier eingetragen, sondern als Secret:  npx wrangler secret put FORTNITE_API_KEY
+# (oder automatisch über .github/workflows/deploy-backend.yml aus dem GitHub-Secret FORTNITE_API_KEY).
+name = "fortnite-account-tracker"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# Seiten, die das Backend aufrufen dürfen (CORS), durch Komma getrennt
+ALLOWED_ORIGINS = "https://smlneufeld-cloud.github.io,http://localhost:8080,http://127.0.0.1:8080"
+CACHE_TTL_SECONDS = "600"
+CACHE_TTL_MISS_SECONDS = "120"
+RATE_LIMIT_PER_MINUTE = "20"
