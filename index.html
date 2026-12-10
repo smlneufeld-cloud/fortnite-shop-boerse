@@ -2027,14 +2027,20 @@ async function loadDetail({ offer, cos }) {
   $('idDesc').hidden = true; $('idDesc').textContent = '';
   $('idMore').textContent = ''; $('idVidBtn').hidden = true; $('idYt').hidden = true; $('id3d').hidden = true; stopVideo();
   let id = cos ? cos.id : null, bundleIds = null;
+  await loadItems();
+  if (my !== detailToken) return;
+  const byId = new Map((ITEMS || []).map(x => [lc(x.id), x]));
   if (offer) {
     const p = offerParts(offer);
     if (p.bundle && p.ids.length > 1) bundleIds = p.ids;
-    else id = p.ids[0] || (offer.track && !String(offer.track).startsWith('bundle:') ? offer.track : null);
+    else if (p.ids.length) {
+      // Angebot mit mehreren Teilen (z. B. Spitzhacke + Rücken-Accessoire): Teil mit Video zuerst, sonst nach Typ
+      const rank = x => { const c0 = byId.get(lc(x)); return (c0 && c0.v ? 0 : 10) + (['outfit', 'pickaxe', 'glider', 'emote', 'wrap'].indexOf(c0 && c0.t) + 1 || 6); };
+      id = [...p.ids].sort((a, b) => rank(a) - rank(b))[0];
+    } else id = offer.track && !String(offer.track).startsWith('bundle:') ? offer.track : null;
   }
-  const [api] = await Promise.all([id ? fetchDetail(id) : null, loadItems()]);
+  const api = id ? await fetchDetail(id) : null;
   if (my !== detailToken) return;
-  const byId = new Map((ITEMS || []).map(x => [lc(x.id), x]));
   const c = cos || (id ? byId.get(lc(id)) : null);
   // Im Shop von heute? (Preis, Restzeit, Bewertung auch für "Alle Items")
   const live = !offer && SHOP && id ? SHOP.offers.find(o => { const p = offerParts(o); return !p.bundle && p.ids.some(x => lc(x) === lc(id)); }) : null;
