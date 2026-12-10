@@ -1176,7 +1176,9 @@ function renderReturns() {
   for (const x of RET.items) { tyN[x.ty] = (tyN[x.ty] || 0) + 1; rarN[x.r] = (rarN[x.r] || 0) + 1; }
   retChips($('retTy'), RET_TYPES.filter(([k]) => tyN[k]).map(([k, l]) => [k, l, { n: tyN[k] }]), k => !s.tyOff.has(k),
     k => { s.tyOff.has(k) ? s.tyOff.delete(k) : s.tyOff.add(k); lsSet('retTyOff', [...s.tyOff]); rerender(); });
-  retChips($('retRar'), RAR_LIST.filter(([k]) => rarN[k]).map(([k, l, c]) => [k, l, { color: c }]), k => !s.rarOff.has(k),
+  const rarOpts = RAR_LIST.filter(([k]) => rarN[k]).map(([k, l, c]) => [k, l, { color: c }]);
+  for (const k of Object.keys(rarN)) if (!RAR_MAP.has(k)) rarOpts.push([k, k ? k[0].toUpperCase() + k.slice(1) : 'Unbekannt', { color: '#8A9099' }]);   // unbekannte Seltenheiten auch filterbar
+  retChips($('retRar'), rarOpts, k => !s.rarOff.has(k),
     k => { s.rarOff.has(k) ? s.rarOff.delete(k) : s.rarOff.add(k); lsSet('retRarOff', [...s.rarOff]); rerender(); });
   retChips($('retFlag'), RET_FLAGS, k => k === s.flag, k => { s.flag = k; lsSet('retFlag', k); rerender(); }, true);
   const filtered = s.q || s.tyOff.size || s.rarOff.size || s.flag !== 'all';
