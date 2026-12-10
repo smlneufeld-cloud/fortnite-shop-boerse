@@ -516,7 +516,6 @@ function renderOverview() {
   const meta = $('pMeta'); meta.replaceChildren();
   const m = (label, val) => { const sp = el('span', null, label + ' '); sp.append(el('b', null, val)); meta.append(sp); };
   m('Suche über', platName);
-  if (d && d.battlePass) m('Battle-Pass-Level', nf(d.battlePass.level));
   if (d) m('Aktualisiert', dTime(d.fetchedAt));
 
   const inputs = d && d.inputs && d.inputs.length ? d.inputs.map(k => ({ keyboardMouse: 'Maus & Tastatur', gamepad: 'Controller', touch: 'Touch' })[k]).join(', ') : null;
@@ -525,7 +524,6 @@ function renderOverview() {
   row('Username', name);
   row('Account-ID', d ? d.account.id.slice(0, 8) + '…' : null);
   row('Eingabe', inputs);
-  row('Battle-Pass-Level', d && d.battlePass ? nf(d.battlePass.level) + (d.battlePass.progress != null ? ' (' + d.battlePass.progress + ' %)' : '') : null);
   row('Erstellt', null);
   row('Status', d ? 'Statistiken öffentlich' : ACC.err === 'STATS_PRIVATE' ? 'Statistiken privat' : null);
   row('Statistik-Stand', d && d.statsLastModified ? dDate(d.statsLastModified) : null);
@@ -536,13 +534,15 @@ function renderOverview() {
   $('favBtn').title = fav ? 'Aus Favoriten entfernen' : 'Zu Favoriten hinzufügen';
   $('shareTxt').textContent = 'Teilen';
 
-  const bp = d && d.battlePass;
+  // Die Quelle liefert das Battle-Pass-Level oft veraltet oder als 1 (z. B. nach Saisonstart).
+  // Level 1 ohne Fortschritt ist deshalb kein verlässlicher Wert und wird nicht angezeigt.
+  const bp = d && d.battlePass && (d.battlePass.level > 1 || d.battlePass.progress > 0) ? d.battlePass : null;
   $('bpCard').hidden = !bp;
   if (bp) {
     const box = $('bp'), bar = el('div', 'bar'), i = el('i');
     bar.append(i);
     box.replaceChildren(el('div', 'lbl', 'Level'), el('b', null, nf(bp.level)), bar,
-      el('div', 'sm', bp.progress != null ? bp.progress + ' % bis Level ' + nf(bp.level + 1) : 'Fortschritt nicht verfügbar'));
+      el('div', 'sm', (bp.progress != null ? bp.progress + ' % bis Level ' + nf(bp.level + 1) + '. ' : '') + 'Laut Epic-Statistik, kann hinter dem Stand im Spiel zurückliegen.'));
     requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = `scaleX(${Math.min(1, (bp.progress || 0) / 100)})`; }));
   }
 }
