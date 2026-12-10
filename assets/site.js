@@ -63,10 +63,13 @@ const Site = (() => {
         b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
       });
     }
+    const pending = {};
     function change(key, value, animate) {
       const attr = key === MODE_KEY ? 'mode' : 'theme';
-      if (root.dataset[attr] === value) return;
-      const update = () => { root.dataset[attr] = value; sync(); if (onChange) onChange({ design: root.dataset.theme, mode: root.dataset.mode }); };
+      // pending: Wert, der gerade überblendet wird (die Überblendung setzt ihn erst etwas später), damit Doppelklicks nichts doppelt tun
+      if ((pending[attr] ?? root.dataset[attr]) === value) return;
+      pending[attr] = value;
+      const update = () => { root.dataset[attr] = value; delete pending[attr]; sync(); if (onChange) onChange({ design: root.dataset.theme, mode: root.dataset.mode }); };
       save(key, value);
       if (animate) smoothly(update); else update();
     }
