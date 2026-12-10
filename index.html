@@ -652,7 +652,6 @@
       <div class="tilt" id="idTilt"><div class="spin"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div></div>
       <i class="floor"></i>
       <div class="stageBtns">
-        <a class="vidBtn" id="idYt" target="_blank" rel="noopener noreferrer" hidden>YouTube ↗</a>
         <button type="button" class="vidBtn" id="idVidBtn" hidden>▶ Video</button>
       </div>
     </div>
@@ -2067,7 +2066,7 @@ $('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
 async function loadDetail({ offer, cos }) {
   const my = ++detailToken;
   $('idDesc').hidden = true; $('idDesc').textContent = '';
-  $('idMore').textContent = ''; $('idVidBtn').hidden = true; $('idYt').hidden = true; stopVideo();
+  $('idMore').textContent = ''; $('idVidBtn').hidden = true; stopVideo();
   let id = cos ? cos.id : null, bundleIds = null;
   // Dreh-Video sofort starten (die Liste ist schon geladen), nicht erst nach den Item-Details
   let earlyId = null;
@@ -2209,7 +2208,6 @@ async function loadDetail({ offer, cos }) {
     startTurn(turnId);
   } else if (vid) {
     $('idVidBtn').dataset.v = vid; $('idVidBtn').hidden = false;
-    $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false;
     startVideo();
   }
 }
