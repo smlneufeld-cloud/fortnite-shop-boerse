@@ -1,0 +1,72 @@
+{
+ "_info": "Einstellungen für die Account-Bewertung (scripts/tracker/value.js). Alles hier ist ein transparentes, unverbindliches Modell und KEIN Marktpreis. Account-Handel verstößt gegen die Nutzungsbedingungen von Epic Games.",
+ "version": 1,
+ "updated": "2026-12-10",
+
+ "_eurPerVbuck": "Euro je V-Buck. Standard: größtes offizielles Paket seit 19.03.2026 (12.500 V-Bucks für 89,99 €), also der günstigste reguläre Preis je V-Buck. Quelle: Epic-Preisänderung vom 19.03.2026.",
+ "eurPerVbuck": 0.0072,
+ "eurSource": "Offizielles V-Bucks-Paket 12.500 V-Bucks = 89,99 € (Preise seit 19.03.2026)",
+
+ "_basePrices": "Typische Einzelpreise im Item Shop in V-Bucks je Item-Typ und Seltenheit (Richtwerte, keine echten Verkaufspreise). '*' gilt für alle anderen Seltenheiten. Kollaborations-Serien (Marvel, DC, Icon, Star Wars …) nutzen 'series'. Typen ohne Eintrag zählen 0 (z. B. Banner).",
+ "basePrices": {
+  "outfit":        { "common": 500, "uncommon": 800, "rare": 1200, "epic": 1500, "legendary": 2000, "series": 1500, "*": 1200 },
+  "pickaxe":       { "common": 300, "uncommon": 500, "rare": 800, "epic": 1200, "legendary": 1500, "series": 800, "*": 800 },
+  "glider":        { "common": 300, "uncommon": 500, "rare": 800, "epic": 1200, "legendary": 1500, "series": 1000, "*": 800 },
+  "emote":         { "common": 200, "uncommon": 200, "rare": 500, "epic": 800, "legendary": 800, "series": 500, "icon": 500, "*": 300 },
+  "backpack":      { "common": 100, "uncommon": 200, "rare": 300, "epic": 400, "legendary": 500, "series": 300, "*": 200 },
+  "wrap":          { "common": 200, "uncommon": 300, "rare": 500, "epic": 700, "legendary": 700, "series": 500, "*": 300 },
+  "contrail":      { "common": 100, "uncommon": 200, "rare": 300, "epic": 400, "legendary": 500, "*": 200 },
+  "music":         { "common": 200, "uncommon": 200, "rare": 200, "epic": 200, "legendary": 200, "*": 200 },
+  "loadingscreen": { "*": 100 },
+  "pet":           { "*": 500 },
+  "petcarrier":    { "*": 300 },
+  "shoe":          { "*": 400 },
+  "toy":           { "*": 100 },
+  "spray":         { "*": 0 },
+  "emoji":         { "*": 0 },
+  "banner":        { "*": 0 }
+ },
+
+ "_seriesRarities": "Seltenheits-Werte der API, die als Kollaborations-/Spezial-Serie gelten.",
+ "seriesRarities": ["marvel", "dc", "icon", "starwars", "gaminglegends", "dark", "frozen", "lava", "shadow", "slurp", "cube"],
+ "collabRarities": ["marvel", "dc", "icon", "starwars", "gaminglegends"],
+
+ "_bonuses": "Aufschläge auf den Grundwert eines Items (0.25 = +25 %). Jeder Aufschlag landet in einer Kategorie der Wertaufschlüsselung.",
+ "bonuses": {
+  "collab": 0.25,
+  "neverInShop": 0.35,
+  "ogSeasonMax": 2,
+  "og": 0.6,
+  "chapter1SeasonMax": 10,
+  "chapter1": 0.15,
+  "absentDays1": 365,
+  "absent1": 0.2,
+  "absentDays2": 730,
+  "absent2": 0.4,
+  "fewAppearancesMax": 3,
+  "fewAppearances": 0.2,
+  "legendary": 0.1,
+  "epic": 0.05
+ },
+
+ "_collectionSize": "Bonus auf die Summe: je 'per' bewertete Items (mit Grundwert > 0) +'step' (0.01 = 1 %), höchstens 'max'.",
+ "collectionSize": { "per": 25, "step": 0.01, "max": 0.1 },
+
+ "_tiers": "Bewertungsstufen nach geschätztem Wert in Euro (ab).",
+ "tiers": [
+  { "min": 0, "name": "Starter" },
+  { "min": 25, "name": "Solide" },
+  { "min": 100, "name": "Fortgeschritten" },
+  { "min": 300, "name": "Sammler" },
+  { "min": 750, "name": "Elite" },
+  { "min": 1500, "name": "Legendär" }
+ ],
+
+ "_relevance": "Sammlerrelevanz je Item nach Aufschlag-Summe (ab).",
+ "relevance": [
+  { "min": 0, "name": "Niedrig" },
+  { "min": 0.2, "name": "Mittel" },
+  { "min": 0.45, "name": "Hoch" },
+  { "min": 0.8, "name": "Sehr hoch" }
+ ]
+}

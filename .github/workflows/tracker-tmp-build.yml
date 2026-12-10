@@ -1,0 +1,22 @@
+name: TEMP Tracker Cosmetics Testlauf
+on:
+  push:
+    branches: [claude/project-thread-puaap0]
+    paths: ['.github/workflows/tracker-tmp-build.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/tracker/build-cosmetics.js --force
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/tracker/cosmetics.json
+          git commit -m "TEMP: Cosmetics-Testlauf"
+          git push
