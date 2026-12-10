@@ -1120,8 +1120,8 @@ async function initReturns() {
     x.unsure = x.ng < 2 || x.d === null || x.hi === null || x.hi - x.lo > 120;
   }
   const retAge = Math.round((Date.now() - asDate(RET.dataDate).getTime()) / DAY_MS);
-  if (retAge >= STALE_AFTER_DAYS) showWarning('retErr', `Die Rückkehr-Prognose basiert auf dem Shop vom ${day(RET.dataDate)} und ist ${retAge} Tage alt.`);
-  else if (RET.source && RET.source.fresh === false) showWarning('retErr', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, die Rückkehr-Prognose nutzt den gespeicherten Stand.');
+  if (retAge >= STALE_AFTER_DAYS) addWarning('retErr', `Die Rückkehr-Prognose basiert auf dem Shop vom ${day(RET.dataDate)} und ist ${retAge} Tage alt.`);
+  if (RET.source && RET.source.fresh === false) addWarning('retErr', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, die Rückkehr-Prognose nutzt den gespeicherten Stand.');
   renderReturnsHead();
   renderReturnsAcc();
   $('retApp').hidden = false;
@@ -1314,7 +1314,7 @@ function retDetails(x) {
   const dl = el('dl', 'rfacts');
   const add = (k, v) => { if (v) dl.append(el('dt', null, k), el('dd', null, v)); };
   add('Am ehesten', x.d === null ? 'keine Schätzung möglich (kommt wahrscheinlich nicht innerhalb eines Jahres)'
-    : `${day(addDays(RET.dataDate, x.d))}, mittlere Hälfte ${retRange(x)}; gilt nur, falls es innerhalb eines Jahres zurückkommt.`);
+    : `${day(addDays(RET.dataDate, x.d))}, ${x.hi === null ? retRange(x) : 'mittlere Hälfte ' + retRange(x)}; gilt nur, falls es innerhalb eines Jahres zurückkommt.`);
   add('Zuletzt im Shop', `${day(x.ls)} (${agoTxt(x.g)})`);
   add('Rhythmus', x.ng ? `meist alle ${x.tg} Tage, ${x.ng}× zurückgekehrt` : 'bisher nie zurückgekehrt');
   add('Letztes Jahr', `${x.y}× im Shop`);

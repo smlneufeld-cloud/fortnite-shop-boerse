@@ -99,7 +99,10 @@ function buildReturns(items, meta, T, bt, source) {
   const preds = R.predictAll(items, models, T);
   preds.sort((a, b) => b.p[hIdx(365)] - a.p[hIdx(365)] || b.p[hIdx(30)] - a.p[hIdx(30)]);
   const inShop = items.filter(it => R.inShopAt(it.st, T)).length;
-  const list = preds.slice(0, MAX_LIST).map(x => {
+  // die wahrscheinlichsten Items plus die besten Wochen-Chancen (für "Beste Chancen diese Woche")
+  const keep = new Set(preds.slice(0, MAX_LIST));
+  [...preds].sort((a, b) => b.p[0] - a.p[0]).slice(0, 50).forEach(x => keep.add(x));
+  const list = preds.filter(x => keep.has(x)).map(x => {
     const m = meta.get(x.it.id) || {};
     const o = {
       id: x.it.id, n: m.n || x.it.id, t: m.t || '', r: m.r || '',
