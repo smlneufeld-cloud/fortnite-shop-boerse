@@ -288,6 +288,10 @@
   .stage iframe { position:absolute; top:0; left:50%; height:100%; width:auto; aspect-ratio:16/9; transform:translateX(-50%) scale(1.2);
                   border:0; z-index:2; background:#000; pointer-events:none; opacity:0; transition:opacity .4s ease; }
   .stage iframe.on { opacity:1; }
+  /* Eigenes 3D-Dreh-Video (aus den Spieldateien gerendert): ganze Figur sichtbar, Ränder im selben Blau */
+  .stage video.turn { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; z-index:2; pointer-events:none;
+                      background:radial-gradient(ellipse 60% 70% at 50% 42%, #2a8ff0, #0c45b3 85%); opacity:0; transition:opacity .4s ease; }
+  .stage video.turn.on { opacity:1; }
   .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
                   background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
   .tilt { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.7,.2,1); will-change:transform; }
@@ -635,7 +639,7 @@
   Euro-Wert grob nach dem 800er-Paket (8,99 €). Die Daten werden täglich nach dem Shop-Reset gespeichert.
   Die Reihenfolge im Shop ist eine Annäherung an die Anzeige im Spiel.
   Spieler-Bewertungen (🔥 … 💩) und Echtgeld-Angebote stammen von <a href="https://fortnite.gg/shop" target="_blank" rel="noopener">fortnite.gg</a>.
-  Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
+  Inoffizielles Fan-Projekt, nicht mit Epic Games verbunden und nicht von Epic Games unterstützt. Die 3D-Dreh-Videos sind selbst aus den Fortnite-Spieldateien gerendert. Fortnite ist eine Marke von Epic Games, Inc.</p>
 </div>
 
 <dialog id="itemDlg" class="dlg itemDlg" aria-labelledby="idName">
@@ -2004,7 +2008,25 @@ function thumbBtn(name, src, color, onClick) {
   b.addEventListener('click', onClick);
   return b;
 }
+// Eigene 3D-Dreh-Videos: turntables/index.json listet die Item-IDs, zu denen es turntables/<ID>.mp4 gibt
+let TURNS = null;
+async function loadTurns() {
+  if (TURNS) return TURNS;
+  try { const r = await fetch('turntables/index.json', { cache: 'no-cache' }); TURNS = new Map((await r.json()).map(x => [lc(x), x])); }
+  catch (e) { TURNS = new Map(); }
+  return TURNS;
+}
+function startTurn(file) {
+  const st = $('idStage'); if (st.querySelector('video.turn')) return;
+  const v = document.createElement('video');
+  v.className = 'turn'; v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+  v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto';
+  v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+  v.src = file; st.append(v);
+  const p = v.play(); if (p && p.catch) p.catch(() => {});
+}
 function stopVideo() {
+  const tv = $('idStage').querySelector('video.turn'); if (tv) { tv.pause(); tv.removeAttribute('src'); tv.load(); tv.remove(); }
   const f = $('idStage').querySelector('iframe'); if (f) f.remove();
   $('idVidBtn').textContent = '▶ Video';
 }
@@ -2165,7 +2187,15 @@ async function loadDetail({ offer, cos }) {
   // Video-Vorschau (YouTube, nur auf Klick)
   // Offizielles Showcase-Video (Epic, auf YouTube): startet links von selbst, stumm und in Schleife
   const vid = (api && api.showcaseVideo) || (c && c.v);
-  if (vid) {
+  const turns = id ? await loadTurns() : null;
+  if (my !== detailToken) return;
+  const turnId = turns && turns.get(lc(id));
+  if (turnId) {
+    // Eigenes 3D-Dreh-Video wie auf fortnite.gg: startet sofort, stumm, in Schleife
+    startTurn('turntables/' + encodeURIComponent(turnId) + '.mp4');
+    $('id3d').href = $('idLink').href; $('id3d').hidden = false;
+    if (vid) { $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false; }
+  } else if (vid) {
     $('idVidBtn').dataset.v = vid; $('idVidBtn').hidden = false;
     $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false;
     startVideo();
