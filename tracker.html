@@ -482,7 +482,7 @@ function renderStats() {
   kpi(k, 'target', 'Kills', nf(o.kills), o.deaths != null ? 'Tode: ' + nf(o.deaths) : null);
   kpi(k, 'ratio', 'K/D', o.kd != null ? nf(o.kd, 2) : null);
   kpi(k, 'pct', 'Winrate', o.winRate != null ? nf(o.winRate, 2) + ' %' : null);
-  kpi(k, 'clock', 'Spielzeit', hours, hours ? nf(o.minutesPlayed) + ' Minuten' : 'Von der Quelle nicht geliefert');
+  kpi(k, 'clock', 'Spielzeit in Matches', hours, hours ? 'Nur Battle Royale/Zero Build, Zeit im Match, ohne Lobby, Kreativ, LEGO, Festival und Racing' : 'Von der Quelle nicht geliefert');
   for (const [key, title] of [['solo', 'Solo'], ['duo', 'Duo'], ['trio', 'Trio'], ['squad', 'Squad']]) {
     const s = d.stats[key];
     if (!s && key === 'trio') continue;
