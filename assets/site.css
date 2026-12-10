@@ -1,0 +1,34 @@
+/* Gemeinsam für alle Seiten (index.html, forecast.html, tracker.html): Menü oben rechts und die Kopfzeile, die beim
+   Runterscrollen wegrutscht. Wird NACH dem Seiten-Stil geladen und überschreibt dort .top und .wrap gezielt. */
+/* Menü oben rechts (drei Striche) */
+.menuWrap { position:relative; }
+.menuBtn { display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer; background:transparent;
+           border:1px solid var(--line); border-radius:2px; color:var(--ink); }
+.menuBtn:hover, .menuBtn[aria-expanded="true"] { border-color:var(--accent); }
+.menuBtn svg { width:20px; height:20px; display:block; }
+.menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:220px; background:var(--surface);
+        border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:6px 0;
+        box-shadow:0 10px 28px rgba(0,0,0,.25); }
+.menu .lbl { padding:10px 16px 2px; margin:0; }
+.menu .tabs { padding:0 16px 8px; }
+.menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+.menu .mlink { display:flex; justify-content:space-between; gap:12px; padding:10px 16px; text-decoration:none; color:var(--ink);
+               font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+.menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
+.menu .mlink span { color:var(--accent); }
+/* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen nach oben weg und kommt beim Hochscrollen zurück.
+   Animiert wird nur transform, ausgelöst durch eine einzige Klasse .hide. */
+.wrap { --gut:clamp(14px,2vw,40px); }
+.top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
+       background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
+.top.hide { transform:translateY(calc(-100% - 2px)); }
+.top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
+/* Handy: Menüknopf immer oben rechts, auch wenn der Kopf umbricht */
+@media (max-width:760px) {
+  .top { padding-right:calc(var(--gut) + 52px); }
+  .menuWrap { position:absolute; top:12px; right:var(--gut); }
+}
+.top.noanim { transition:none; }
+/* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
+html.hdr-on .bar { top:var(--hdrH, 0px); }
+@media (prefers-reduced-motion:reduce) { .top { transition:none; } }
