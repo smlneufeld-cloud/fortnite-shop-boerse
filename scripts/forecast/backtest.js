@@ -102,6 +102,14 @@ function backtest(S, ctx, cfg) {
     catN++; if (band(a) === band(p)) catHit++;
   }
 
+  // Jede geprüfte Prognose kompakt für die Treffsicherheits-Statistik (accuracy.js): Prognosetag, Prognose und echter
+  // 14-Tage-Wert, Tageswert am Prognosetag und bester echter Tag danach. Landet nicht in latest.json.
+  const points = [];
+  for (const r of evalRows) {
+    const a = wMean(r.actual), p = wMean(mixed(r, wAct)), seen = r.actual.filter(x => x !== null);
+    if (a !== null && p !== null) points.push({ date: ds(S.num(r.o)), p, a, today: S.score[r.o], best: Math.max(...seen) });
+  }
+
   // Einzelne Faktoren: Fehler und Zusammenhang mit dem echten Wert
   const perFactor = {};
   for (const f of FACTORS) {
@@ -126,7 +134,7 @@ function backtest(S, ctx, cfg) {
     }),
     day: ev.dayE.map(e => ({ mae: r1(mean(e.map(Math.abs))), lo: quantile(e, 0.1), hi: quantile(e, 0.9) })),
     errLo: quantile(ev.errs, 0.1), errHi: quantile(ev.errs, 0.9),
-    perFactor,
+    perFactor, points,
     weights: {
       default: wDef, optimized: wOpt, active: wAct, usedOptimized: useOpt,
       trainMae: { default: r1(evaluate(wDef, train).mae), optimized: r1(evaluate(wOpt, train).mae) },

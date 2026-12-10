@@ -1,10 +1,11 @@
 // Aus Modell und Backtesting wird alles, was forecast.html anzeigt: Tage, Abschnitte, Faktoren, Phasen,
 // Event-Kalender und die Begründung (Verdict).
 'use strict';
-const { dn, ds, r1, mean, sdev, clamp, pct, FACTORS, SEGMENTS, H, HW, band, combine, normW, segMean, wMean } = require('./util');
+const { ds, r1, mean, sdev, clamp, pct, FACTORS, SEGMENTS, H, HW, band, combine, normW, segMean, wMean } = require('./util');
 const { makeSeries, TOP_K } = require('./daily');
 const { FN_EVENTS, FIXED_HOLIDAYS, EVENT_MIN_ITEMS } = require('./calendar');
 const { buildModel } = require('./model');
+const { accuracyOf } = require('./accuracy');
 
 /* ---------- Texthilfen */
 const dmy = d => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
@@ -263,17 +264,6 @@ function verdictOf({ days, total, st, phase, factors, calendar, todayScore, impa
 }
 
 /* ---------- Echt-Vergleich früherer Prognosen aus dem Log */
-function liveCheck(log, S, o) {
-  const errs = [];
-  for (const x of log) {
-    const i = S.idx(dn(x.d));
-    if (i + H > o) continue;                      // 14 Tage noch nicht vorbei
-    const actual = wMean(S.score.slice(i + 1, i + H + 1));
-    if (actual !== null && x.s !== null) errs.push(Math.abs(x.s - actual));
-  }
-  return { n: errs.length, mae: r1(mean(errs)) };
-}
-
 /* ---------- Alles zusammen */
 function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   const weights = btOk(bt) ? bt.weights.active : normW(cfg.weights);
@@ -291,6 +281,7 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   const todayScore = S.score[o];
   const impact = todayImpact(S, o, ctx, daily, st.base, weights, total);
   const historyLen = Math.min(120, o + 1);
+  const accuracy = accuracyOf(bt, Math.round(conf.value * 100) / 100, log, S, o);
 
   const report = {
     status: 'ok', version: 1, generated: new Date().toISOString(), dataDate, source,
@@ -309,8 +300,9 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
     },
     calendar,
     verdict: verdictOf({ days, total, st, phase: phase.phase, factors, calendar, todayScore, impact, bt }),
-    backtest: bt ? { ...bt, day: undefined } : null,
-    live: liveCheck(log, S, o),
+    backtest: bt ? { ...bt, day: undefined, points: undefined } : null,
+    accuracy,
+    live: accuracy.live,
     history: Array.from({ length: historyLen }, (_, k) => { const i = o - historyLen + 1 + k; return [ds(S.num(i)), S.score[i]]; }),
     method: {
       topK: TOP_K, horizonWeights: HW.map(x => Math.round(x * 100) / 100),
