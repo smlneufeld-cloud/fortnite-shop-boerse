@@ -148,6 +148,8 @@
 
   /* Reiter "Alle Items": Seltenheit als farbige Kante oben */
   .card.cos { border-top:3px solid var(--rc, var(--line)); }
+  .card.cos .pv { position:absolute; top:4px; right:4px; z-index:1; width:20px; height:20px; display:grid; place-items:center;
+                  background:rgba(0,0,0,.6); color:#fff; font-size:.625rem; border-radius:50%; }
   .card.cos .bd.now { background:var(--up); color:#fff; }
   .card.cos .meta { flex-wrap:nowrap; padding-bottom:2px; }
   .card.cos .rar { color:var(--rc); font:600 .875rem/1.2 var(--fc); letter-spacing:.02em;
@@ -278,7 +280,8 @@
   .tech { font-size:.8125rem; color:var(--muted); line-height:1.7; overflow-wrap:anywhere; }
   .tech code { color:var(--ink); font-size:.8125rem; }
   .tech a { color:var(--accent); margin-right:12px; }
-  .vidBtn { position:absolute; right:12px; bottom:12px; z-index:3; cursor:pointer; padding:7px 12px 6px; border:0; border-radius:2px;
+  .stageBtns { position:absolute; right:12px; bottom:12px; z-index:3; display:flex; gap:6px; }
+  .vidBtn { text-decoration:none; cursor:pointer; padding:7px 12px 6px; border:0; border-radius:2px;
             background:rgba(0,0,0,.62); color:#fff; font:700 .875rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
   .vidBtn:hover { background:rgba(0,0,0,.8); }
   /* Offizielles Showcase-Video (YouTube): füllt die volle Höhe, Seiten werden abgeschnitten, Figur bleibt in der Mitte */
@@ -640,7 +643,11 @@
     <div class="stage" id="idStage">
       <div class="tilt" id="idTilt"><div class="spin"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div></div>
       <i class="floor"></i>
-      <button type="button" class="vidBtn" id="idVidBtn" hidden>▶ Video</button>
+      <div class="stageBtns">
+        <a class="vidBtn" id="idYt" target="_blank" rel="noopener noreferrer" hidden>YouTube ↗</a>
+        <button type="button" class="vidBtn" id="idVidBtn" hidden>▶ Video</button>
+        <a class="vidBtn" id="id3d" target="_blank" rel="noopener noreferrer" hidden>3D auf fortnite.gg ↗</a>
+      </div>
     </div>
     <div class="idInfo">
     <div class="idTop">
@@ -1878,6 +1885,7 @@ function cosCards(list) {
       img.src = src; art.append(img);
     } else art.append(ph());
     if (inShopNow(c)) { const bd = document.createElement('span'); bd.className = 'bd now'; bd.textContent = 'IM SHOP'; art.append(bd); }
+    if (c.v) { const pv = document.createElement('span'); pv.className = 'pv'; pv.textContent = '▶'; pv.title = 'Mit offiziellem Video'; art.append(pv); }
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.n; art.append(nm);
     // Zeile 1: Seltenheit in ihrer Farbe. Zeile 2: Typ links, rechts (Wagen-Symbol) wann zuletzt im Shop
     const meta = document.createElement('div'); meta.className = 'meta';
@@ -2017,7 +2025,7 @@ $('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
 async function loadDetail({ offer, cos }) {
   const my = ++detailToken;
   $('idDesc').hidden = true; $('idDesc').textContent = '';
-  $('idMore').textContent = ''; $('idVidBtn').hidden = true; stopVideo();
+  $('idMore').textContent = ''; $('idVidBtn').hidden = true; $('idYt').hidden = true; $('id3d').hidden = true; stopVideo();
   let id = cos ? cos.id : null, bundleIds = null;
   if (offer) {
     const p = offerParts(offer);
@@ -2037,6 +2045,7 @@ async function loadDetail({ offer, cos }) {
     const pr = $('idPrice'); pr.textContent = ''; pr.hidden = false;
     pr.append(vbImg(), document.createTextNode(fmt(live.price)));
     if (live.gg) { $('idVote').hidden = false; renderVote(live); }
+    if (live.gg && live.gg.ggId) $('idLink').href = 'https://fortnite.gg/cosmetics?id=' + live.gg.ggId;
     const left = leftText(live.until);
     $('idMeta').textContent = left ? 'Gerade im Shop, noch ' + left : 'Gerade im Shop';
   }
@@ -2055,7 +2064,8 @@ async function loadDetail({ offer, cos }) {
     const nSt = stints.length || (c && c.sa) || 0, nDays = dates.length || (c && c.sd) || 0;
     fact('Quelle', nDays ? 'Item-Shop' : never ? 'Nicht über den Shop (z. B. Battle Pass, Event, Belohnung)' : null);
     const intro = api && api.introduction ? api.introduction.text : (c && c.iv != null && ITEMS_META && ITEMS_META.seasons ? ITEMS_META.seasons[c.iv] : null);
-    fact('Eingeführt', intro ? String(intro).replace(/^Eingeführt in:?\s*/i, '').replace(/^Eingeführt:?\s*/i, '') : null);
+    const introTxt = api && api.introduction && api.introduction.chapter ? `Kapitel ${api.introduction.chapter}, Saison ${api.introduction.season}` : intro;
+    fact('Eingeführt', introTxt || null);
     const added = (api && api.added ? String(api.added).slice(0, 10) : c && c.a) || null;
     const first = dates[0] || (c && c.f);
     const rel = first && (!added || first < added) ? first : added;
@@ -2133,7 +2143,15 @@ async function loadDetail({ offer, cos }) {
   }
   // Video-Vorschau (YouTube, nur auf Klick)
   // Offizielles Showcase-Video (Epic, auf YouTube): startet links von selbst, stumm und in Schleife
-  if (api && api.showcaseVideo) { $('idVidBtn').dataset.v = api.showcaseVideo; $('idVidBtn').hidden = false; startVideo(); }
+  const vid = (api && api.showcaseVideo) || (c && c.v);
+  if (vid) {
+    $('idVidBtn').dataset.v = vid; $('idVidBtn').hidden = false;
+    $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false;
+    startVideo();
+  } else {
+    // Kein offizielles Video: Bild bleibt, dazu der Weg zur 3D-Ansicht auf fortnite.gg
+    $('id3d').href = $('idLink').href; $('id3d').hidden = false;
+  }
 }
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
