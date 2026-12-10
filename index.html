@@ -238,6 +238,26 @@
   .card { cursor:pointer; }
   .card:hover { border-color:var(--muted); }
   .itemDlg { width:min(560px, calc(100vw - 32px)); }
+  /* Große Ansicht (Alle Items): Bild in der Seltenheitsfarbe, schwenkt sanft hin und her und folgt der Maus.
+     Nur transform/opacity, damit nichts ruckelt. */
+  .itemDlg.big { width:min(620px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); }
+  .itemDlg.big .idArt { display:none; }
+  .stage { position:relative; height:min(440px, 52dvh); margin:-22px -24px 18px; overflow:hidden; perspective:900px;
+           background:radial-gradient(ellipse 70% 75% at 50% 42%, color-mix(in srgb, var(--rc, #888) 70%, #fff 8%), color-mix(in srgb, var(--rc, #888) 35%, #07090c) 70%, #07090c);
+           touch-action:pan-y; cursor:grab; }
+  .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+                  background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
+  .tilt { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.7,.2,1); will-change:transform; }
+  .spin { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; transform-style:preserve-3d;
+          animation:sway 7s ease-in-out infinite alternate; will-change:transform; }
+  .spin img { height:100%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; display:block;
+              filter:drop-shadow(0 14px 18px rgba(0,0,0,.45)); opacity:0; transition:opacity .35s ease; user-select:none; }
+  .spin img.on { opacity:1; }
+  .floor { position:absolute; left:50%; bottom:2%; width:46%; height:7%; margin-left:-23%; border-radius:50%; z-index:-0;
+           background:radial-gradient(closest-side, rgba(0,0,0,.45), transparent); animation:floor 7s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform:rotateY(-22deg); } to { transform:rotateY(22deg); } }
+  @keyframes floor { from { transform:scaleX(.9); } 50% { transform:scaleX(1.04); } to { transform:scaleX(.9); } }
+  @media (prefers-reduced-motion:reduce) { .spin, .floor { animation:none; } .tilt { transition:none; } }
   .idTop { display:flex; gap:18px; align-items:flex-start; margin-bottom:18px; }
   .idArt { flex:0 0 150px; }
   .idArt img, .idArt .ph { width:150px; aspect-ratio:5/6; object-fit:cover; display:block; background:var(--ph); border-radius:2px; }
@@ -577,6 +597,10 @@
 
 <dialog id="itemDlg" class="dlg itemDlg" aria-labelledby="idName">
   <form method="dialog">
+    <div class="stage" id="idStage" hidden>
+      <div class="tilt" id="idTilt"><div class="spin"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div></div>
+      <i class="floor"></i>
+    </div>
     <div class="idTop">
       <div class="idArt"><img id="idImg" alt="" referrerpolicy="no-referrer"><div class="ph" id="idPh"></div></div>
       <div class="idHead">
@@ -1069,6 +1093,7 @@ $('rFile').addEventListener('change', async () => {
 const VOTES = [['4', '🔥'], ['3', '😍'], ['2', '😐'], ['1', '🤮'], ['0', '💩']];
 function openItem(o, kind) {
   const d = $('itemDlg');
+  d.classList.remove('big'); $('idStage').hidden = true;
   itemCur = o;
   $('idRate').hidden = !o.outfit;
   $('idPrice').hidden = false; $('idVote').hidden = false;
@@ -1823,6 +1848,36 @@ function cosCards(list) {
   }
   return frag;
 }
+// Großes Bild: zuerst das "featured"-Bild (ganze Figur), sonst das Icon, sonst das kleine Icon
+function showStage(c, rar) {
+  const d = $('itemDlg'), st = $('idStage'), big = $('idBig');
+  const base = 'https://fortnite-api.com/images/cosmetics/br/' + c.id.toLowerCase() + '/';
+  const srcs = c.img === 0 ? [] : c.img ? [c.img] : [base + 'featured.png', base + 'icon.png', base + 'smallicon.png'];
+  d.classList.add('big'); st.hidden = false;
+  st.style.setProperty('--rc', rar.c);
+  $('idTilt').style.transform = '';
+  big.classList.remove('on'); big.alt = c.n;
+  let k = 0;
+  const next = () => { if (k < srcs.length) big.src = srcs[k++]; else { big.removeAttribute('src'); } };
+  big.onload = () => big.classList.add('on');
+  big.onerror = next;
+  next();
+}
+// Maus / Finger über der Bühne: Figur neigt sich mit (nur transform, per requestAnimationFrame gebündelt)
+(() => {
+  const st = $('idStage'), tl = $('idTilt');
+  let raf = 0, rx = 0, ry = 0;
+  const apply = () => { raf = 0; tl.style.transform = `rotateY(${ry}deg) rotateX(${rx}deg)`; };
+  st.addEventListener('pointermove', e => {
+    const r = st.getBoundingClientRect();
+    ry = ((e.clientX - r.left) / r.width - .5) * 50;
+    rx = -((e.clientY - r.top) / r.height - .5) * 14;
+    if (!raf) raf = requestAnimationFrame(apply);
+  });
+  st.addEventListener('pointerleave', () => { rx = ry = 0; if (!raf) raf = requestAnimationFrame(apply); });
+})();
+$('itemDlg').addEventListener('close', () => { $('itemDlg').classList.remove('big'); $('idStage').hidden = true; });
+
 function openCos(c) {
   const d = $('itemDlg'); itemCur = null;
   const rar = rarOf(c);
@@ -1832,6 +1887,7 @@ function openCos(c) {
   const img = $('idImg'), src = aImg(c);
   img.hidden = !src; $('idPh').hidden = !!src;
   if (src) { img.src = src; img.alt = c.n; img.onerror = () => { img.hidden = true; $('idPh').hidden = false; }; }
+  showStage(c, rar);
   $('idPrice').hidden = true;
   const meta = [];
   if (c.e) meta.push('Englisch: ' + c.e);
