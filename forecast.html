@@ -243,6 +243,92 @@
     table.cal td.rel { grid-column:2; font-size:.8125rem; }
     table.cal td[colspan] { grid-column:1 / -1; }
   }
+
+  /* ---------- Item-Rückkehr (Rückkehr-Prognose je Item) ---------- */
+  .rhead { display:grid; gap:10px 28px; padding:16px 20px 16px; grid-template-columns:minmax(0,1fr); border-bottom:1px solid var(--line); }
+  @media (min-width:900px) { .rhead { grid-template-columns:minmax(0,1fr) minmax(180px,auto); } }
+  .rintro { margin:0; max-width:95ch; }
+  .rintro b { font-weight:600; }
+  .rlevel .num2 { letter-spacing:.06em; }
+  .rwarn { margin:14px 16px; }
+  .tchips { display:flex; flex-wrap:wrap; gap:6px; }
+  .tchip { cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:6px 10px 5px; border:1px solid var(--line); border-radius:2px;
+           background:transparent; color:var(--muted); font:600 .875rem/1.1 var(--fc); letter-spacing:.04em; text-decoration:line-through; }
+  .tchip b { font-weight:500; color:var(--muted); }
+  .tchip i { width:8px; height:8px; border-radius:50%; background:var(--rc); flex:none; }
+  .tchip[aria-pressed="true"] { color:var(--ink); border-color:var(--ink); text-decoration:none; background:color-mix(in srgb, var(--ink) 6%, transparent); }
+  .tchips.one .tchip { text-decoration:none; }
+  .tchips.one .tchip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); background:transparent; }
+  .rtools { display:grid; gap:10px; padding:14px 16px 14px; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .rtools input[type="search"] { width:min(420px,100%); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:2px; padding:8px 10px; font-size:.9375rem; }
+  .rtrow { display:grid; grid-template-columns:96px minmax(0,1fr); align-items:center; gap:6px 12px; }
+  .rtrow .lbl { margin:0; }
+  @media (max-width:600px) { .rtrow { grid-template-columns:minmax(0,1fr); } .rtrow .tchips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; } .rtrow .tchips::-webkit-scrollbar { display:none; } .tchip { flex:none; } }
+  .rcount { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; color:var(--muted); font-size:.875rem; }
+
+  /* Beste Chancen diese Woche: kompakte Kacheln, auf dem Handy waagrecht scrollbar */
+  .rtop { display:grid; gap:1px; background:var(--line); grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
+  @media (max-width:600px) { .rtop { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; } .rtop::-webkit-scrollbar { display:none; } .rtop > .rtile { flex:0 0 42%; scroll-snap-align:start; } #rueckkehr h2 { white-space:normal; line-height:1.15; } }
+  .rtile { all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:6px; padding:10px 12px 12px; background:var(--surface);
+           border-top:3px solid var(--rc, var(--line)); min-width:0; }
+  .rtile:hover { background:color-mix(in srgb, var(--surface) 90%, var(--accent)); }
+  .rtile:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .rtile .rimg { width:100%; height:auto; aspect-ratio:1; }
+  .rtile .rn { font:700 .9375rem/1.15 var(--fc); letter-spacing:.03em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rtile .rp { font:700 1.5rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .rtile .rp small { font-size:.55em; color:var(--muted); font-weight:600; letter-spacing:.04em; margin-left:4px; }
+
+  /* Gruppen und Item-Zeilen */
+  .rgroup { border-bottom:1px solid var(--line); }
+  .rgh { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 16px; padding:14px 16px 10px; }
+  .rgh h3 { margin:0; font:700 .9375rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; }
+  .rgh .sm { margin:0; }
+  .rlist { display:grid; gap:1px; background:var(--line); border-top:1px solid var(--line); grid-template-columns:minmax(0,1fr); }
+  @media (min-width:760px) { .rlist { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (min-width:1250px) { .rlist { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .ritem { background:var(--surface); min-width:0; }
+  .rrowb { all:unset; box-sizing:border-box; cursor:pointer; display:grid; grid-template-columns:64px minmax(0,1fr); gap:12px; width:100%; padding:10px 14px 12px 12px;
+           border-left:3px solid var(--rc, var(--line)); }
+  .rrowb:hover { background:color-mix(in srgb, var(--surface) 92%, var(--accent)); }
+  .rrowb:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .rimg { width:64px; height:64px; background:var(--ph); border-radius:2px; overflow:hidden; display:block; }
+  .rimg img { width:100%; height:100%; object-fit:cover; display:block; }
+  .rmain { min-width:0; display:flex; flex-direction:column; gap:4px; }
+  .rtitle { display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .rtitle .rn { font:700 1.0625rem/1.15 var(--fc); letter-spacing:.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .rtitle .ar { margin-left:auto; flex:none; color:var(--accent); transition:transform .2s; font:600 1rem/1 var(--fc); }
+  .ritem.open .rtitle .ar { transform:rotate(90deg); }
+  .rsub { color:var(--muted); font-size:.8125rem; line-height:1.25; }
+  .rsub .rr { color:var(--rc); font-weight:600; }
+  .rbadges { display:flex; flex-wrap:wrap; gap:3px; }
+  .rbadges:empty { display:none; }
+  .rprob { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+  .pbar { height:8px; background:var(--line); position:relative; overflow:hidden; }
+  .pbar i { position:absolute; left:0; top:0; bottom:0; width:100%; background:var(--muted); transform-origin:left center; transform:scaleX(var(--p, 0)); }
+  .pbar.up i { background:var(--up); } .pbar.mid i { background:var(--accent); }
+  .rpv { font:700 1.0625rem/1 var(--fc); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .rpv small { color:var(--muted); font-weight:600; font-size:.75rem; letter-spacing:.03em; margin-left:3px; }
+  .rwhen { font:600 .9375rem/1.25 var(--fc); letter-spacing:.02em; }
+  .rwhen small { color:var(--muted); font-weight:500; font-size:.8125rem; }
+  /* Details: Aufklappen nur über grid-template-rows (ruckelfrei, keine Höhenmessung) */
+  .rdet { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s ease; }
+  .ritem.open .rdet { grid-template-rows:1fr; }
+  .rdet > div { overflow:hidden; }
+  .rdin { padding:2px 14px 14px 15px; display:grid; gap:10px; }
+  .rhz { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); }
+  .rhz > div { background:var(--surface); padding:7px 8px 8px; }
+  .rhz b { display:block; font:700 1.125rem/1 var(--fc); font-variant-numeric:tabular-nums; margin:2px 0 5px; }
+  .rhz .lbl { margin:0; font-size:.6875rem; }
+  .rfacts { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px; margin:0; font-size:.875rem; }
+  .rfacts dt { color:var(--muted); } .rfacts dd { margin:0; }
+  .rmorebtn { display:block; width:100%; cursor:pointer; padding:12px 16px; background:var(--surface); border:0; border-top:1px solid var(--line);
+              color:var(--accent); font:600 .875rem/1.2 var(--fc); letter-spacing:.06em; text-align:left; }
+  .rmorebtn:hover { background:color-mix(in srgb, var(--surface) 92%, var(--accent)); }
+  .rempty { padding:18px 16px; color:var(--muted); margin:0; }
+  .rkey { padding:12px 16px 14px; margin:0; border-bottom:1px solid var(--line); }
+  .racc { border-top:0; }
+  .rmethod { margin:0; padding:14px 16px 8px; border-top:1px solid var(--line); }
+  @media (prefers-reduced-motion:reduce) { .rdet, .rtitle .ar { transition:none; } }
 </style>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -276,7 +362,7 @@
   <div id="app" hidden>
   <!-- Sprungleiste zu den Abschnitten -->
   <nav class="jump" aria-label="Abschnitte">
-    <a href="#ueberblick">Überblick</a><a href="#tage">14 Tage</a><a href="#events">Events</a><a href="#warum">Warum?</a><a href="#treffsicherheit">Verlässlichkeit</a><a href="#rueckblick">Rückblick</a>
+    <a href="#ueberblick">Überblick</a><a href="#tage">14 Tage</a><a href="#rueckkehr">Item-Rückkehr</a><a href="#events">Events</a><a href="#warum">Warum?</a><a href="#treffsicherheit">Verlässlichkeit</a><a href="#rueckblick">Rückblick</a>
   </nav>
 
   <!-- 1. Auf einen Blick: Score, Token-Empfehlung, Sicherheit -->
@@ -335,7 +421,58 @@
     <div class="segs" id="segs"></div>
   </section>
 
-  <!-- 3. Was steht an: Events, Feiertage, Ferien -->
+  <!-- 3. Welche Items kommen zurück? Rückkehr-Prognose je Item (data/forecast/returns.json) -->
+  <div class="sech" id="rueckkehr"><h2>Welche Items kommen zurück?</h2></div>
+  <section class="box ret" aria-label="Rückkehr-Prognose je Item">
+    <div class="rhead">
+      <div>
+        <div class="lbl">Rückkehr-Prognose</div>
+        <p class="rintro" id="retIntro">Wird geladen …</p>
+      </div>
+      <div class="rlevel"><div class="lbl">Verlässlichkeit</div><div class="num2" id="retLevel">–</div><div class="sm" id="retLevelSub"></div></div>
+    </div>
+    <p class="warn rwarn" id="retErr" hidden></p>
+    <div id="retApp" hidden>
+      <!-- Beste Chancen diese Woche -->
+      <div class="bh"><h3>Beste Chancen diese Woche</h3><span class="sm" id="retTopSub"></span></div>
+      <div class="rtop" id="retTop" role="list"></div>
+
+      <!-- Suche, Filter, Sortierung -->
+      <div class="rtools">
+        <input type="search" id="retQ" placeholder="Item suchen (deutsch oder englisch) …" aria-label="Item suchen" autocomplete="off">
+        <div class="rtrow"><span class="lbl">Chance in</span><div class="tchips" id="retH" role="group" aria-label="Zeitraum"></div></div>
+        <div class="rtrow"><span class="lbl">Sortierung</span><div class="tchips" id="retSort" role="group" aria-label="Sortierung"></div></div>
+        <div class="rtrow"><span class="lbl">Art</span><div class="tchips" id="retTy" role="group" aria-label="Item-Art"></div></div>
+        <div class="rtrow"><span class="lbl">Seltenheit</span><div class="tchips" id="retRar" role="group" aria-label="Seltenheit"></div></div>
+        <div class="rtrow"><span class="lbl">Nur</span><div class="tchips" id="retFlag" role="group" aria-label="Kennzeichen"></div></div>
+        <div class="rcount"><span id="retCount" role="status"></span><button class="tgl" id="retReset" type="button" hidden>Filter zurücksetzen</button></div>
+      </div>
+
+      <!-- Gruppen nach voraussichtlicher Rückkehr -->
+      <div id="retGroups"></div>
+
+      <div class="key rkey" aria-label="Legende">
+        <span><i class="sw up"></i>Chance 50 %+</span><span><i class="sw mid"></i>20–49 %</span><span><i class="sw"></i>unter 20 %</span>
+        <span><em class="badge best">Bald</em> mindestens 50 % Chance in 30 Tagen</span>
+        <span><em class="badge warn2">Überfällig</em> schon 1,5-mal so lange weg wie sonst</span>
+        <span><em class="badge ev">Saison</em> selten im Shop, aber vor einem Jahr genau um diese Zeit</span>
+        <span><em class="badge fer">Set zurück</em> ein Item aus demselben Set ist gerade wieder da</span>
+        <span><em class="badge">Unsicher</em> kaum bisherige Rückkehren oder sehr breiter Zeitraum</span>
+        <span>Datum = wenn es innerhalb eines Jahres zurückkommt, dann am ehesten um diesen Tag (Bereich: mittlere Hälfte)</span>
+      </div>
+
+      <details class="more fold" id="retAccFold"><summary>Wie verlässlich ist die Rückkehr-Prognose? <span>›</span></summary>
+        <div class="agrid racc">
+          <div><div class="bh"><h3>Trefferliste</h3></div><div class="mgrid" id="retAccTop"></div><p class="sm pad" id="retAccTopNote"></p></div>
+          <div><div class="bh"><h3>Stimmen die Prozente?</h3></div><div class="rbody" id="retAccCal"></div><p class="sm pad" id="retAccCalNote"></p></div>
+          <div><div class="bh"><h3>Wie genau ist das Datum?</h3></div><div class="mgrid" id="retAccDate"></div><p class="sm pad" id="retAccDateNote"></p></div>
+        </div>
+        <div class="note rmethod" id="retMethod"></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 4. Was steht an: Events, Feiertage, Ferien -->
   <div class="sech" id="events"><h2>Was steht an</h2></div>
   <section class="box" aria-label="Kommende Events, Feiertage und Ferien">
     <div class="bh"><h3>Die nächsten 30 Tage</h3>
@@ -350,7 +487,7 @@
     <p class="sm pad">Blass = nach dem Prognosezeitraum. <span class="chip ok">bestätigt</span> fester Termin, <span class="chip sus">vermutet</span> aus den Vorjahren geschätzt.</p>
   </section>
 
-  <!-- 4. Warum: Begründung und Faktoren -->
+  <!-- 5. Warum: Begründung und Faktoren -->
   <div class="sech" id="warum"><h2>Warum dieser Wert?</h2></div>
   <div class="two">
     <section class="box verdict" id="verdict" aria-label="Begründung"></section>
@@ -361,7 +498,7 @@
     </section>
   </div>
 
-  <!-- 5. Wie verlässlich: Treffsicherheit und Backtesting -->
+  <!-- 6. Wie verlässlich: Treffsicherheit und Backtesting -->
   <div class="sech" id="treffsicherheit"><h2>Wie verlässlich?</h2></div>
   <section class="box acc" id="acc" aria-label="Wie genau ist der Forecast?">
     <div class="acchead">
@@ -388,7 +525,7 @@
       <tbody id="wt"></tbody></table></div><p class="sm pad" id="wtNote"></p></details>
   </section>
 
-  <!-- 6. Rückblick: Shop-Phasen, Wochentage, Monate, Methode -->
+  <!-- 7. Rückblick: Shop-Phasen, Wochentage, Monate, Methode -->
   <div class="sech" id="rueckblick"><h2>Rückblick</h2></div>
   <section class="box" aria-label="Shop-Phasen">
     <div class="bh"><h3>Shop-Phasen</h3></div>
@@ -486,6 +623,7 @@ async function init() {
 
   renderMain(); renderRecommendation(shop); renderVerdict(); renderHighlights(); renderDays(); drawChart(); renderSegments(); renderAccuracy();
   renderFactors(); renderCalendar(); renderPhases(); renderBacktest(); renderMethod();
+  initReturns();
   // Diagramm misst seine Breite beim Zeichnen: nach dem Aufklappen neu zeichnen
   $('chartFold').addEventListener('toggle', () => { if ($('chartFold').open) drawChart(); });
   let timer;
@@ -921,6 +1059,322 @@ function renderMethod() {
     'Eigene Rechnung, keine offizielle Wertung und keine Garantie. Kommende Kooperationen kennt der Analyzer erst, wenn sie in data/forecast/config.json eingetragen sind. Ferien: OpenHolidays API, Feiertage USA/GB: Nager.Date. Inoffizielles Fan-Projekt, nicht von Epic Games.',
   ];
   $('method').replaceChildren(...paragraphs.map(p => el('p', null, p)));
+}
+
+/* ---------- Item-Rückkehr: Welche Items kommen wann zurück? (data/forecast/returns.json) ---------- */
+let RET = null;
+const RET_HZ = [[0, '7 Tagen'], [1, '30 Tagen'], [2, '90 Tagen']];           // Index in p: 7, 30, 90, 365 Tage
+const RET_SORTS = [['p', 'Wahrscheinlichste zuerst'], ['d', 'Früheste Rückkehr'], ['g', 'Am längsten weg'], ['az', 'A–Z']];
+const RET_TYPES = [['outfit', 'Skins'], ['emote', 'Emotes'], ['gear', 'Ausrüstung'], ['wrap', 'Lackierungen'], ['other', 'Sonstiges']];
+const RET_GEAR = new Set(['pickaxe', 'glider', 'backpack', 'shoe', 'shoes']);
+const RET_FLAGS = [['all', 'Alle'], ['soon', 'Bald'], ['over', 'Überfällig'], ['seas', 'Saison'], ['mb', 'Set zurück'], ['sure', 'Ohne „unsicher“']];
+const RET_GROUPS = [
+  [1, 30, 'In den nächsten 30 Tagen'], [31, 90, 'In 1–3 Monaten'], [91, 365, 'In 3–12 Monaten'], [null, null, 'Zeitpunkt unklar'],
+];
+const RET_STEP = 12;             // so viele Items je Gruppe sind sofort sichtbar
+const RET_TOP = 8;               // Kacheln "Beste Chancen diese Woche"
+const RAR_LIST = [
+  ['common', 'Gewöhnlich', '#8A9099'], ['uncommon', 'Ungewöhnlich', '#45A834'], ['rare', 'Selten', '#2F86E0'],
+  ['epic', 'Episch', '#A25BE0'], ['legendary', 'Legendär', '#E58A2E'], ['mythic', 'Mythisch', '#D9AE00'],
+  ['exotic', 'Exotisch', '#2BB8CC'], ['icon', 'Ikonen', '#2CB5AE'], ['marvel', 'Marvel', '#D23A3A'],
+  ['dc', 'DC', '#4A6BDB'], ['starwars', 'Star Wars', '#B9A15E'], ['gaminglegends', 'Gaming-Legenden', '#7A55D6'],
+  ['lava', 'Lava', '#E8622F'], ['frozen', 'Eis', '#78B9E8'], ['slurp', 'Schlürf', '#21C2AE'], ['dark', 'Dunkel', '#C03AAE'],
+  ['shadow', 'Schatten', '#77777F'],
+];
+const RAR_MAP = new Map(RAR_LIST.map(([k, l, c]) => [k, { l, c }]));
+const TYPE1 = new Map([['outfit', 'Skin'], ['backpack', 'Backbling'], ['pickaxe', 'Spitzhacke'], ['glider', 'Gleiter'], ['emote', 'Emote'],
+  ['wrap', 'Lackierung'], ['shoe', 'Kicks'], ['shoes', 'Kicks'], ['contrail', 'Kondensstreifen'], ['loadingscreen', 'Ladebildschirm'], ['music', 'Musik'],
+  ['pet', 'Haustier'], ['petcarrier', 'Haustier'], ['sidekick', 'Sidekick'], ['aura', 'Aura'], ['toy', 'Spielzeug'], ['spray', 'Spray'],
+  ['emoji', 'Emoticon'], ['banner', 'Banner']]);
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const lsArr = k => { const v = lsGet(k, []); return Array.isArray(v) ? v : []; };
+const retState = {
+  h: [0, 1, 2].includes(lsGet('retH', 1)) ? lsGet('retH', 1) : 1,
+  sort: RET_SORTS.some(x => x[0] === lsGet('retSort', 'p')) ? lsGet('retSort', 'p') : 'p',
+  tyOff: new Set(lsArr('retTyOff')), rarOff: new Set(lsArr('retRarOff')),
+  flag: RET_FLAGS.some(x => x[0] === lsGet('retFlag', 'all')) ? lsGet('retFlag', 'all') : 'all',
+  q: '', shown: {}, open: new Set(),
+};
+const COLL = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
+const pc0 = p => Math.round(p * 100);
+const ptone = p => p >= 0.5 ? 'up' : p >= 0.2 ? 'mid' : '';
+const addDays = (d, n) => new Date(asDate(d).getTime() + n * DAY_MS).toISOString().slice(0, 10);
+const retImg = x => x.img === 0 ? null : x.img || 'https://fortnite-api.com/images/cosmetics/br/' + x.id.toLowerCase() + '/smallicon.png';
+const retTy = x => x.t === 'outfit' || x.t === 'emote' || x.t === 'wrap' ? x.t : RET_GEAR.has(x.t) ? 'gear' : 'other';
+
+async function initReturns() {
+  try { RET = await getJson('data/forecast/returns.json'); }
+  catch (e) { RET = null; }
+  if (!RET || !Array.isArray(RET.items) || !RET.items.length) {
+    $('retIntro').textContent = 'Die Rückkehr-Prognose ist noch nicht berechnet.';
+    return showWarning('retErr', 'Die Rückkehr-Prognose entsteht beim nächsten Lauf des Workflows „Shop-Wert aktualisieren“ (einmal täglich kurz nach 1 Uhr).');
+  }
+  // Kennzeichen und Suchtext einmal vorbereiten
+  for (const x of RET.items) {
+    x.q = [x.n, x.e, x.set, x.s].filter(Boolean).join(' ').toLowerCase();
+    x.ty = retTy(x);
+    x.soon = x.p[1] >= 0.5;
+    x.seas = !!x.ly && x.y <= 4;              // selten im Shop, aber letztes Jahr genau um diese Zeit: Saison-Item
+    x.over = x.ng >= 2 && x.tg && x.g > 1.5 * x.tg;
+    x.unsure = x.ng < 2 || x.d === null || x.hi === null || x.hi - x.lo > 120;
+  }
+  renderReturnsHead();
+  renderReturnsAcc();
+  $('retApp').hidden = false;
+  let t;
+  $('retQ').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { retState.q = $('retQ').value.trim().toLowerCase(); retState.shown = {}; renderReturns(); }, 150); });
+  $('retReset').addEventListener('click', () => {
+    retState.tyOff.clear(); retState.rarOff.clear(); retState.flag = 'all'; retState.q = ''; $('retQ').value = ''; retState.shown = {};
+    lsSet('retTyOff', []); lsSet('retRarOff', []); lsSet('retFlag', 'all');
+    renderReturns();
+  });
+  renderReturns();
+}
+
+function renderReturnsHead() {
+  const bt = RET.backtest || {}, tw = bt.topWeek;
+  $('retIntro').replaceChildren(
+    'Für die ', el('b', null, `${RET.listed.toLocaleString('de-DE')} Items`),
+    `, die am wahrscheinlichsten zurückkommen (von ${RET.counted.toLocaleString('de-DE')}, die gerade nicht im Shop sind): Wie groß ist die Chance in den nächsten 7, 30 oder 90 Tagen, und wann am ehesten? `
+    + `Grundlage ist die Shop-Historie aller Items seit 2017, gelernt wird aus den letzten zwei Jahren. Datenstand: Shop vom ${day(RET.dataDate)}. `
+    + `${RET.inShop} Items sind gerade im Shop und fehlen deshalb hier.`);
+  $('retLevel').textContent = RET.level || '–';
+  $('retLevelSub').textContent = tw ? `Von den ${tw.size} Items mit der höchsten Wochen-Chance kamen im Test im Schnitt ${n1(tw.hits)} wirklich (Zufall: ${n1(tw.random)}). Genaue Tage trifft sie selten.` : '';
+}
+
+// Auswahl-Knöpfe (einer aktiv oder an/aus je Knopf)
+function retChips(box, opts, isOn, onClick, one) {
+  box.textContent = '';
+  box.classList.toggle('one', !!one);
+  for (const [k, label, extra] of opts) {
+    const b = el('button', 'tchip'); b.type = 'button';
+    b.setAttribute('aria-pressed', String(isOn(k)));
+    if (extra && extra.color) { const i = el('i'); i.style.setProperty('--rc', extra.color); b.append(i); }
+    b.append(label);
+    if (extra && extra.n !== undefined) b.append(' ', el('b', null, extra.n.toLocaleString('de-DE')));
+    b.addEventListener('click', () => onClick(k));
+    box.append(b);
+  }
+}
+
+function retFiltered() {
+  const s = retState, words = s.q ? s.q.split(/\s+/) : [];
+  return RET.items.filter(x => (!words.length || words.every(w => x.q.includes(w))) && !s.tyOff.has(x.ty) && !s.rarOff.has(x.r)
+    && (s.flag === 'all' || (s.flag === 'sure' ? !x.unsure : x[s.flag])));
+}
+
+function renderReturns() {
+  const s = retState, h = s.h, list = retFiltered();
+  const rerender = () => { s.shown = {}; renderReturns(); };
+  retChips($('retH'), RET_HZ.map(([k, l]) => [k, l]), k => k === h, k => { s.h = k; lsSet('retH', k); rerender(); }, true);
+  retChips($('retSort'), RET_SORTS, k => k === s.sort, k => { s.sort = k; lsSet('retSort', k); rerender(); }, true);
+  const tyN = {}, rarN = {};
+  for (const x of RET.items) { tyN[x.ty] = (tyN[x.ty] || 0) + 1; rarN[x.r] = (rarN[x.r] || 0) + 1; }
+  retChips($('retTy'), RET_TYPES.filter(([k]) => tyN[k]).map(([k, l]) => [k, l, { n: tyN[k] }]), k => !s.tyOff.has(k),
+    k => { s.tyOff.has(k) ? s.tyOff.delete(k) : s.tyOff.add(k); lsSet('retTyOff', [...s.tyOff]); rerender(); });
+  retChips($('retRar'), RAR_LIST.filter(([k]) => rarN[k]).map(([k, l, c]) => [k, l, { color: c }]), k => !s.rarOff.has(k),
+    k => { s.rarOff.has(k) ? s.rarOff.delete(k) : s.rarOff.add(k); lsSet('retRarOff', [...s.rarOff]); rerender(); });
+  retChips($('retFlag'), RET_FLAGS, k => k === s.flag, k => { s.flag = k; lsSet('retFlag', k); rerender(); }, true);
+  const filtered = s.q || s.tyOff.size || s.rarOff.size || s.flag !== 'all';
+  $('retReset').hidden = !filtered;
+  $('retCount').textContent = `${list.length.toLocaleString('de-DE')} von ${RET.items.length.toLocaleString('de-DE')} Items`;
+
+  // Beste Chancen diese Woche (aus der aktuellen Auswahl)
+  const top = [...list].sort((a, b) => b.p[0] - a.p[0]).slice(0, RET_TOP);
+  $('retTopSub').textContent = top.length ? 'Chance, dass das Item in den nächsten 7 Tagen kommt' : '';
+  $('retTop').replaceChildren(...top.map(retTile));
+
+  // Gruppen nach voraussichtlicher Rückkehr
+  const by = {
+    p: (a, b) => b.p[h] - a.p[h] || COLL.compare(a.n, b.n),
+    d: (a, b) => (a.d ?? 1e9) - (b.d ?? 1e9) || b.p[h] - a.p[h],
+    g: (a, b) => b.g - a.g || COLL.compare(a.n, b.n),
+    az: (a, b) => COLL.compare(a.n, b.n),
+  }[s.sort];
+  const box = $('retGroups');
+  box.textContent = '';
+  if (!list.length) return box.append(el('p', 'rempty', 'Keine Treffer. Passe die Suche oder die Filter an.'));
+  RET_GROUPS.forEach(([from, to, title], gi) => {
+    const items = list.filter(x => from === null ? x.d === null : x.d !== null && x.d >= from && x.d <= to).sort(by);
+    if (!items.length) return;
+    const g = el('div', 'rgroup');
+    const head = el('div', 'rgh');
+    const sub = from === null ? 'keine sinnvolle Schätzung innerhalb eines Jahres'
+      : `voraussichtlich ${dm(addDays(RET.dataDate, from))} – ${dm(addDays(RET.dataDate, to))}`;
+    head.append(el('h3', null, `${title} · ${items.length.toLocaleString('de-DE')}`), el('p', 'sm', sub));
+    const ul = el('div', 'rlist'); ul.setAttribute('role', 'list');
+    const shown = Math.min(items.length, s.shown[gi] || RET_STEP);
+    ul.append(...items.slice(0, shown).map(retCard));
+    g.append(head, ul);
+    if (shown < items.length) {
+      const more = el('button', 'rmorebtn'); more.type = 'button';
+      const label = () => { const left = items.length - s.shown[gi]; more.textContent = `Weitere ${Math.min(24, left)} zeigen (noch ${left.toLocaleString('de-DE')}) ›`; };
+      s.shown[gi] = shown; label();
+      more.addEventListener('click', () => {
+        const from = s.shown[gi];
+        ul.append(...items.slice(from, from + 24).map(retCard));
+        s.shown[gi] = Math.min(items.length, from + 24);
+        if (s.shown[gi] >= items.length) more.remove(); else label();
+      });
+      g.append(more);
+    }
+    box.append(g);
+  });
+}
+
+function retPic(x, cls) {
+  const box = el('span', 'rimg' + (cls ? ' ' + cls : ''));
+  const src = retImg(x);
+  if (src) {
+    const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+    img.onerror = () => img.remove();
+    img.src = src; box.append(img);
+  }
+  return box;
+}
+function retBadges(x) {
+  const b = el('div', 'rbadges');
+  if (x.soon) b.append(el('em', 'badge best', 'Bald'));
+  if (x.over) b.append(el('em', 'badge warn2', 'Überfällig'));
+  if (x.seas) b.append(el('em', 'badge ev', 'Saison'));
+  if (x.mb) b.append(el('em', 'badge fer', 'Set zurück'));
+  if (x.unsure) b.append(el('em', 'badge', 'Unsicher'));
+  return b;
+}
+const retWhen = x => x.d === null ? 'Zeitpunkt unklar' : 'ca. ' + weekday(addDays(RET.dataDate, x.d)) + ' ' + dm(addDays(RET.dataDate, x.d));
+const retRange = x => x.d === null ? '' : x.hi === null ? `frühestens ${dm(addDays(RET.dataDate, x.lo))}` : `${dm(addDays(RET.dataDate, x.lo))} – ${dm(addDays(RET.dataDate, x.hi))}`;
+const agoTxt = n => n >= 365 ? `vor ${(n / 365).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Jahren` : n === 1 ? 'gestern' : `vor ${n} Tagen`;
+
+function retProb(p, label) {
+  const row = el('div', 'rprob'), bar = el('div', 'pbar ' + ptone(p)), i = el('i');
+  i.style.setProperty('--p', p.toFixed(3));
+  bar.append(i);
+  const v = el('div', 'rpv', pc0(p) + ' %');
+  if (label) v.append(el('small', null, label));
+  row.append(bar, v);
+  return row;
+}
+
+function retTile(x) {
+  const rar = RAR_MAP.get(x.r);
+  const b = el('button', 'rtile'); b.type = 'button'; b.setAttribute('role', 'listitem');
+  if (rar) b.style.setProperty('--rc', rar.c);
+  b.title = x.n + ' – Details in der Liste zeigen';
+  const p = el('div', 'rp', pc0(x.p[0]) + ' %'); p.append(el('small', null, '7 T.'));
+  b.append(retPic(x), el('div', 'rn', x.n), p, el('div', 'sm', retWhen(x)));
+  b.addEventListener('click', () => retJump(x));
+  return b;
+}
+
+function retCard(x) {
+  const s = retState, rar = RAR_MAP.get(x.r);
+  const li = el('div', 'ritem' + (s.open.has(x.id) ? ' open' : '')); li.setAttribute('role', 'listitem'); li.dataset.id = x.id;
+  const btn = el('button', 'rrowb'); btn.type = 'button';
+  btn.setAttribute('aria-expanded', String(s.open.has(x.id)));
+  if (rar) btn.style.setProperty('--rc', rar.c);
+  const main = el('div', 'rmain');
+  const title = el('div', 'rtitle'); title.append(el('span', 'rn', x.n), el('span', 'ar', '›'));
+  const sub = el('div', 'rsub');
+  sub.append(el('span', null, TYPE1.get(x.t) || 'Item'), ' · ', el('span', 'rr', rar ? rar.l : (x.r || 'Unbekannt')), ' · zuletzt ' + agoTxt(x.g));
+  const hz = RET_HZ.find(z => z[0] === s.h);
+  const when = el('div', 'rwhen', retWhen(x));
+  const rg = retRange(x);
+  if (rg) when.append(' ', el('small', null, '(' + rg + ')'));
+  main.append(title, sub, retBadges(x), retProb(x.p[s.h], 'in ' + hz[1].replace('Tagen', 'T.')), when);
+  btn.append(retPic(x), main);
+  const det = el('div', 'rdet'), wrap = el('div');
+  det.append(wrap);
+  btn.addEventListener('click', () => {
+    const open = !li.classList.contains('open');
+    if (open && !wrap.firstChild) wrap.append(retDetails(x));
+    li.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    open ? s.open.add(x.id) : s.open.delete(x.id);
+  });
+  if (s.open.has(x.id)) wrap.append(retDetails(x));
+  li.append(btn, det);
+  return li;
+}
+
+function retDetails(x) {
+  const d = el('div', 'rdin');
+  const hz = el('div', 'rhz');
+  [['7 Tage', 0], ['30 Tage', 1], ['90 Tage', 2], ['1 Jahr', 3]].forEach(([l, k]) => {
+    const c = el('div'), bar = el('div', 'pbar ' + ptone(x.p[k])), i = el('i');
+    i.style.setProperty('--p', x.p[k].toFixed(3)); bar.append(i);
+    c.append(el('div', 'lbl', 'in ' + l), el('b', null, pc0(x.p[k]) + ' %'), bar);
+    hz.append(c);
+  });
+  const dl = el('dl', 'rfacts');
+  const add = (k, v) => { if (v) dl.append(el('dt', null, k), el('dd', null, v)); };
+  add('Am ehesten', x.d === null ? 'keine Schätzung möglich (kommt wahrscheinlich nicht innerhalb eines Jahres)'
+    : `${day(addDays(RET.dataDate, x.d))}, mittlere Hälfte ${retRange(x)}; gilt nur, falls es innerhalb eines Jahres zurückkommt.`);
+  add('Zuletzt im Shop', `${day(x.ls)} (${agoTxt(x.g)})`);
+  add('Rhythmus', x.ng ? `meist alle ${x.tg} Tage, ${x.ng}× zurückgekehrt` : 'bisher nie zurückgekehrt');
+  add('Letztes Jahr', `${x.y}× im Shop`);
+  if (x.over) add('Überfällig', `schon ${x.g} Tage weg, sonst meist ${x.tg}`);
+  if (x.ly) add('Vorjahr', 'war vor einem Jahr um diese Zeit im Shop');
+  if (x.mb) add('Set', `ein anderes Item aus „${x.set}“ ist gerade zurückgekommen`);
+  else add('Set', x.set);
+  add('Reihe', x.s);
+  add('Englisch', x.e);
+  if (x.unsure) add('Unsicher', x.ng < 2 ? 'kaum bisherige Rückkehren, wenig Anhaltspunkte' : 'der Zeitraum ist sehr breit');
+  d.append(hz, dl);
+  return d;
+}
+
+// Kachel angeklickt: Item in seiner Gruppe sichtbar machen, aufklappen und hinscrollen
+function retJump(x) {
+  const s = retState;
+  s.open.add(x.id);
+  const gi = RET_GROUPS.findIndex(([from, to]) => from === null ? x.d === null : x.d !== null && x.d >= from && x.d <= to);
+  const all = retFiltered().filter(y => RET_GROUPS.findIndex(([f, t]) => f === null ? y.d === null : y.d !== null && y.d >= f && y.d <= t) === gi);
+  const sortFn = { p: (a, b) => b.p[s.h] - a.p[s.h] || COLL.compare(a.n, b.n), d: (a, b) => (a.d ?? 1e9) - (b.d ?? 1e9) || b.p[s.h] - a.p[s.h],
+    g: (a, b) => b.g - a.g || COLL.compare(a.n, b.n), az: (a, b) => COLL.compare(a.n, b.n) }[s.sort];
+  const idx = all.sort(sortFn).indexOf(x);
+  if (idx >= (s.shown[gi] || RET_STEP)) s.shown[gi] = idx + 1;
+  renderReturns();
+  const card = document.querySelector(`.ritem[data-id="${CSS.escape(x.id)}"]`);
+  if (card) { card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); card.querySelector('button').focus({ preventScroll: true }); }
+}
+
+function renderReturnsAcc() {
+  const bt = RET.backtest;
+  if (!bt) return;
+  const tw = bt.topWeek, tm = bt.topMonth, dt = bt.date, h30 = bt.horizons && bt.horizons[30];
+  const top = $('retAccTop'); top.textContent = '';
+  if (tw) tile(top, `Top ${tw.size} · 7 Tage`, `${n1(tw.hits)} von ${tw.size}`, `kamen wirklich, Zufall: ${n1(tw.random)}`);
+  if (tm) tile(top, `Top ${tm.size} · 30 Tage`, `${n1(tm.hits)} von ${tm.size}`, `kamen wirklich, Zufall: ${n1(tm.random)}`);
+  $('retAccTopNote').textContent = `Geprüft an ${bt.cutoffs} Stichtagen zwischen ${day(bt.from)} und ${day(bt.to)}: Die Rechnung kannte jeweils nur die Shops bis zum Stichtag, ihre Top-Liste wurde dann mit dem echten Shop verglichen. „Zufall“ = so viele hätte eine beliebige Auswahl getroffen.`;
+
+  const cal = $('retAccCal'); cal.textContent = '';
+  if (h30) {
+    for (const c of h30.cal) {
+      if (c.n < 30) continue;
+      barRow(cal, `Vorhergesagt ${c.from}–${c.from + 10} %`, `${c.n.toLocaleString('de-DE')} Fälle`, c.real, { mark: c.pred, text: c.real + ' %' });
+    }
+    $('retAccCalNote').textContent = `Chance in 30 Tagen: Balken = wie oft die Items wirklich kamen, Strich = was vorhergesagt war. Liegen beide nah beieinander, stimmen die Prozente. Insgesamt kamen ${h30.actual} % aller Items innerhalb von 30 Tagen zurück. `
+      + `Besser als eine Pauschal-Schätzung: ${h30.skill} % (7 Tage: ${bt.horizons[7] ? bt.horizons[7].skill : '–'} %, 90 Tage: ${bt.horizons[90] ? bt.horizons[90].skill : '–'} %).`;
+  }
+
+  const dbox = $('retAccDate'); dbox.textContent = '';
+  if (dt) {
+    tile(dbox, 'Typisch daneben', `${dt.medianErr} Tage`, 'Median der Abweichung');
+    tile(dbox, 'Auf ±7 Tage genau', `${dt.within7} %`, `±14 Tage: ${dt.within14} %`);
+    tile(dbox, 'Im Bereich', `${dt.inRange} %`, 'echtes Datum lag im angegebenen Bereich');
+    if (dt.naiveMedianErr !== null) tile(dbox, 'Faustregel', `${dt.naiveMedianErr} Tage`, '„kommt nach seiner typischen Pause“', dt.naiveMedianErr < dt.medianErr ? 'down' : '');
+    $('retAccDateNote').textContent = `Geprüft an ${dt.n.toLocaleString('de-DE')} Rückkehren innerhalb von 90 Tagen. Das genaue Datum ist nur grob: Epic mischt die Rotation stark, ein Item mit 30-Tage-Rhythmus kommt mal nach 20, mal nach 60 Tagen. `
+      + (dt.naiveMedianErr !== null && dt.naiveMedianErr <= dt.medianErr ? 'Die einfache Faustregel trifft das Datum ähnlich gut oder besser; deshalb steht der Rhythmus jedes Items in seinen Details. Die Prozente sind die eigentliche Stärke der Rechnung.' : '');
+  }
+  $('retMethod').replaceChildren(...[
+    'So wird gerechnet: Für jedes Item, das gerade nicht im Shop ist, werden Merkmale bestimmt, die nur die Vergangenheit kennen: Tage seit dem letzten Shop-Tag, typische Pause, wie oft es im letzten Jahr und in den letzten 90 Tagen da war, ob es vor einem oder zwei Jahren zur selben Zeit im Shop war, ob ein Item aus demselben Set gerade zurück ist, Item-Art und Reihe.',
+    'Für 7, 14, 30, 60, 90, 180 und 365 Tage lernt je eine logistische Regression aus vielen vergangenen Stichtagen (alle 14 Tage, zwei Jahre), wie diese Merkmale mit einer Rückkehr zusammenhängen. Das Datum ist der Tag, bis zu dem die Hälfte der Rückkehr-Chance erreicht ist, falls das Item innerhalb eines Jahres kommt.',
+    'Nicht enthalten: Preise und Bundles (die Shop-Historie der API kennt nur Tage), angekündigte Kooperationen und Events. Eigene Rechnung, keine Garantie.',
+  ].map(p => el('p', null, p)));
+  const fold = $('retAccFold');
+  fold.classList.add('acc');
+  fold.addEventListener('toggle', () => { if (fold.open) requestAnimationFrame(() => fold.classList.add('vis')); });
 }
 
 init();

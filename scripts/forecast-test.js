@@ -52,4 +52,19 @@ assert.strictEqual(L.ds(L.easter(2026)), '2026-04-05');
 const bt = L.backtest(S, ctx, { weights: L.DEFAULT_WEIGHTS, optimize: true });
 assert.ok(bt && !bt.insufficient && bt.n > 100, 'Backtesting zu klein');
 assert.ok(bt.hitRate >= 0 && bt.hitRate <= 1);
+// 5) Rückkehr-Prognose: Merkmale und Lernen am Stichtag sehen nichts nach dem Stichtag
+{
+  const R = require('./forecast/returns');
+  const { buildStints, decodeStints } = require('./forecast/stints');
+  const meta = new Map(items.map(i => [i.id, { t: i.type }]));
+  const st1 = decodeStints(buildStints(items, today));
+  const Tc = T - 120;
+  const st2 = new Map([...st1].map(([id, a]) => [id, a.filter(x => x.s <= Tc).map(x => ({ s: x.s, e: Math.min(x.e, Tc) }))
+    .concat(rnd() < 0.5 ? [{ s: Tc + 3, e: Tc + 5 }] : [])]));
+  const i1 = R.prepare(st1, meta), i2 = R.prepare(st2, meta);
+  const m1 = R.train(i1, Tc, { years: 1, step: 28 }), m2 = R.train(i2, Tc, { years: 1, step: 28 });
+  const p1 = R.predictAll(i1, m1, Tc), p2 = R.predictAll(i2, m2, Tc);
+  assert.strictEqual(p1.length, p2.length, 'Rückkehr: andere Item-Zahl');
+  p1.forEach((x, k) => x.p.forEach((v, j) => assert.ok(Math.abs(v - p2[k].p[j]) < 1e-9, 'Leakage in der Rückkehr-Prognose')));
+}
 console.log(`OK: kein Leakage, Backtesting ${bt.n} Prognosen, MAE ${bt.mae} (naiv ${bt.maeNaive}), Treffer ±${bt.tol}: ${Math.round(bt.hitRate * 100)} %`);

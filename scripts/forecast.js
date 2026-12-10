@@ -3,6 +3,8 @@
 //  data/forecast/daily.json     Tageswerte aller bisherigen Shops (Cache, falls die API einmal ausfällt)
 //  data/forecast/holidays.json  Ferien und Feiertage (Cache, vergangene Jahre werden nie neu geladen)
 //  data/forecast/log.json       eine Zeile pro Tag mit der damaligen Prognose (für den späteren Echt-Vergleich)
+//  data/forecast/returns.json   Rückkehr-Prognose je Item (wann kommt ein Item wahrscheinlich zurück?) mit Backtesting
+//  data/forecast/stints.json    Shop-Auftritte je Item (Cache für die Rückkehr-Prognose)
 // Läuft im Workflow nach scripts/update.js. Ein zweiter Lauf am selben Tag macht nichts (keine unnötigen API-Aufrufe),
 // außer mit --force.
 'use strict';
@@ -10,11 +12,15 @@ const fs = require('fs');
 const { ds, r1, isDate, DEFAULT_WEIGHTS, normW, buildDaily, scoreSeries, makeSeries, deriveMeta, sectionHits, holidayFeatures, backtest } = require('./forecast/index');
 const { read, write, loadItems, loadHolidays } = require('./forecast/sources');
 const { buildReport } = require('./forecast/report');
+const { buildStints, decodeStints } = require('./forecast/stints');
+const R = require('./forecast/returns');
+const { backtestReturns, buildReturns } = require('./forecast/returns-report');
 
 const DIR = 'data/forecast';
 const FILES = {
   config: DIR + '/config.json', latest: DIR + '/latest.json', daily: DIR + '/daily.json',
   holidays: DIR + '/holidays.json', log: DIR + '/log.json', shop: 'data/shop.json',
+  returns: DIR + '/returns.json', stints: DIR + '/stints.json', items: 'data/items.json',
 };
 const TODAY = new Date().toISOString().slice(0, 10);
 const FORCE = process.argv.includes('--force');
@@ -33,6 +39,7 @@ async function loadDaily(sections) {
     const { items, count, withHist } = await loadItems(TODAY);
     const daily = buildDaily(items, TODAY), meta = deriveMeta(items, TODAY, sections);
     write(FILES.daily, { v: 1, generated: TODAY, ...daily, meta });
+    write(FILES.stints, buildStints(items, TODAY));
     return { daily, meta, source: { api: 'fortnite-api.com /v2/cosmetics/br (shopHistory)', items: count, itemsWithHistory: withHist, fresh: true } };
   } catch (e) {
     console.warn('Item-Historie nicht abrufbar: ' + e.message + '. Nutze den gespeicherten Stand.');
@@ -41,6 +48,29 @@ async function loadDaily(sections) {
     const [y, m, d] = cached.generated.split('-');
     const meta = { ...cached.meta, sectionHits: sectionHits(sections) };   // Shop-Abschnitte sind immer von heute
     return { daily: cached, meta, source: { api: `gespeicherter Stand vom ${d}.${m}.${y}`, fresh: false, error: e.message } };
+  }
+}
+
+// Rückkehr-Prognose je Item. Läuft für sich: Ein Fehler hier hält den Tages-Forecast nicht auf.
+function runReturns(source) {
+  try {
+    const file = read(FILES.stints, null);
+    if (!file || !file.items) throw new Error('keine Auftritte gespeichert');
+    const stints = decodeStints(file);
+    const meta = new Map((read(FILES.items, {}).items || []).map(i => [i.id, i]));
+    const items = R.prepare(stints, meta);
+    let T = 0;
+    for (const it of items) T = Math.max(T, it.st[it.st.length - 1].e);   // letzter Tag mit Shop-Daten
+    const t0 = Date.now();
+    const bt = backtestReturns(items, T);
+    const out = buildReturns(items, meta, T, bt, { api: source.api, stints: file.generated, fresh: !!source.fresh });
+    write(FILES.returns, out);
+    const b30 = bt.horizons[30];
+    console.log(`Rückkehr-Prognose ${out.dataDate}: ${out.listed} Items, Verlässlichkeit ${out.level}` +
+      (b30 ? `, 30 Tage Skill ${b30.skill} %` : '') + (bt.topWeek ? `, Top ${bt.topWeek.size} Woche ${bt.topWeek.hits} Treffer (Zufall ${bt.topWeek.random})` : '') +
+      ` (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  } catch (e) {
+    console.warn('Rückkehr-Prognose fehlgeschlagen: ' + (e.stack || e.message));
   }
 }
 
@@ -76,6 +106,7 @@ async function main() {
   log.push({ d: dataDate, s: r1(total), c: out.confidence, seg: out.segments.map(s => s.score), t: out.today.score });
   log.sort((a, b) => a.d.localeCompare(b.d));
   write(FILES.log, log.slice(-400));
+  runReturns(source);
 
   const weights = bt && !bt.insufficient ? bt.weights.active : normW(cfg.weights);
   const btText = !bt ? '–' : bt.insufficient ? 'zu wenig Daten' : `${bt.nEval} Prognosen, MAE ${bt.mae} (naiv ${bt.maeNaive})`;

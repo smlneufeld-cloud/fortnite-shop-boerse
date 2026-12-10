@@ -8,6 +8,9 @@
 //  backtest.js  Prognosen für vergangene Tage, Fehler, optimierte Gewichte
 //  accuracy.js  Treffsicherheit: Backtest-Prognosen und echte Prognosen nach Stufe, Zeitabstand, Jahr, Empfehlung
 //  report.js    Inhalt von data/forecast/latest.json (Tage, Faktoren, Kalender, Verdict)
+//  stints.js    Shop-Auftritte je Item (Cache data/forecast/stints.json)
+//  returns.js   Rückkehr-Prognose je Item (wann kommt ein Item zurück?)
+//  returns-report.js  Backtesting der Rückkehr-Prognose und Inhalt von data/forecast/returns.json
 //  sources.js   Datenabruf (fortnite-api.com, OpenHolidays, Nager.Date) und Dateizugriffe
 'use strict';
 module.exports = {
