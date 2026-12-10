@@ -3,26 +3,26 @@
 /* Menü oben rechts (drei Striche) */
 .menuWrap { position:relative; }
 .menuBtn { display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer; background:transparent;
-           border:1px solid var(--line); border-radius:2px; color:var(--ink); }
+           border:1px solid var(--line); border-radius:var(--r); color:var(--ink); }
 .menuBtn:hover, .menuBtn[aria-expanded="true"] { border-color:var(--accent); }
 .menuBtn svg { width:20px; height:20px; display:block; }
 .menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:220px; background:var(--surface);
-        border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:6px 0;
-        box-shadow:0 10px 28px rgba(0,0,0,.25); }
+        border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:var(--r); padding:6px 0;
+        box-shadow:var(--shadow-pop); }
 .menu .lbl { padding:10px 16px 2px; margin:0; }
 .menu .tabs { padding:0 16px 8px; }
 .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
 .menu .mlink { display:flex; justify-content:space-between; gap:12px; padding:10px 16px; text-decoration:none; color:var(--ink);
-               font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+               font:600 .9375rem/1.2 var(--fc); letter-spacing:calc(.08em * var(--trk)); text-transform:var(--caps); }
 .menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
 .menu .mlink span { color:var(--accent); }
 /* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen nach oben weg und kommt beim Hochscrollen zurück.
    Animiert wird nur transform, ausgelöst durch eine einzige Klasse .hide. */
 .wrap { --gut:clamp(14px,2vw,40px); }
 .top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
-       background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
+       background:var(--hdr-bg); -webkit-backdrop-filter:var(--hdr-blur); backdrop-filter:var(--hdr-blur); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
 .top.hide { transform:translateY(calc(-100% - 2px)); }
-.top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
+.top.lift { box-shadow:var(--shadow-hdr); }
 /* Handy: Menüknopf immer oben rechts, auch wenn der Kopf umbricht */
 @media (max-width:760px) {
   .top { padding-right:calc(var(--gut) + 52px); }
@@ -32,3 +32,50 @@
 /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
 html.hdr-on .bar { top:var(--hdrH, 0px); }
 @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
+
+/* ---------- Menüpunkt "Design": Box mit Design-Karten und Hell/Dunkel ---------- */
+.menu { width:min(300px, calc(100vw - 28px)); max-height:calc(100dvh - 90px); overflow-y:auto; overscroll-behavior:contain; }
+.menu .msub { width:100%; background:none; border:0; cursor:pointer; text-align:left; }
+.menu .msub span { display:inline-block; transition:transform .2s ease; }
+.menu .msub[aria-expanded="true"] span { transform:rotate(90deg); }
+.dbox { margin:2px 12px 10px; padding:4px 12px 12px; border:1px solid var(--line); border-radius:var(--r-card); background:var(--bg); }
+.dbox .lbl { padding:8px 0 2px; margin:0 0 6px; }
+.dbox .tabs { padding:0 0 2px; }
+.dcards { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-bottom:4px; }
+.dcard { display:flex; flex-direction:column; gap:2px; padding:6px 6px 8px; cursor:pointer; text-align:left; color:var(--ink);
+         background:var(--surface); border:1px solid var(--line); border-radius:var(--r-card); }
+.dcard:hover { border-color:var(--muted); }
+.dcard[aria-checked="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.dname { font:700 .9375rem/1.2 var(--fc); letter-spacing:calc(.06em * var(--trk)); text-transform:var(--caps); margin-top:4px; }
+.ddesc { color:var(--muted); font-size:.75rem; line-height:1.3; }
+/* Mini-Vorschau: benutzt die Tokens des gezeigten Designs (data-theme steht am .dprev) */
+.dprev { display:block; height:58px; padding:8px; overflow:hidden; color:var(--ink); background:var(--bg);
+         background-image:var(--page-glow); border-radius:calc(var(--r-card) * .6); border:1px solid var(--line); }
+.dp-card { display:flex; flex-direction:column; gap:5px; height:100%; padding:5px 7px; background:var(--surface);
+           border:1px solid var(--line); border-radius:calc(var(--r-card) * .6); box-shadow:var(--shadow-card); }
+.dp-t { font:700 .8125rem/1 var(--fc); letter-spacing:calc(.06em * var(--trk)); }
+.dp-bar { display:block; width:70%; height:5px; background:var(--accent-fill); border-radius:var(--r-btn); }
+.dp-chip { display:block; width:34%; height:5px; background:var(--up); border-radius:var(--r-btn); opacity:.85; }
+
+/* ---------- Design-Tokens auf gemeinsame Bausteine anwenden (Rundungen, Schatten, Füllungen, Hover).
+   Im Design "Klassik" ergeben diese Regeln genau das bisherige Aussehen. ---------- */
+/* Flächen */
+.box, .strip, .hero, .loader, .warn, .dlg, .menu, .fpanel, .notice, .dbox { border-radius:var(--r-card); }
+.box, .strip { overflow:hidden; }
+.box, .card, .hero, .loader, .strip > div, .dlg { background-image:var(--sheen); }
+.box, .card, .hero, .loader { box-shadow:var(--shadow-card); }
+.strip { box-shadow:var(--shadow-card); }
+.dlg, .fpanel { box-shadow:var(--shadow-pop); }
+.dlg, .fpanel, .menu { border-top:var(--pop-top); }
+/* Knöpfe und Chips */
+.menuBtn, .dlgBtns button, .fbtn, .rtools button, .nav, .rate, .pill, .inseg button, .ibtn, .btnP,
+.chip, .tchip, .badge, .hdates span { border-radius:var(--r-btn); }
+.menuBtn:hover, .dlgBtns button:hover, .fbtn:hover, .rtools button:hover, .nav:hover:not(:disabled), .rate:hover,
+.pill:hover, .ibtn:hover { background-color:var(--btn-hover-bg); }
+/* Hauptknöpfe und Akzent-Füllungen (Farbe oder Verlauf) */
+.dlgBtns .pri, .btnP, .pill[aria-pressed="true"], .inseg button[aria-pressed="true"], .fbtn b, .pav, .card .bd:not(.now) { background:var(--accent-fill); }
+.dlgBtns .pri:hover { background:var(--accent-fill); filter:brightness(1.08); }
+.rbar i, .recbar span.on, .bp .bar i { background:var(--accent-fill); }
+/* Reiter: Klassik = Strich darunter, Aurora = gefüllte Pille (Schatten links/rechts verbreitert sie ohne Layout-Änderung) */
+.tabs [aria-pressed="true"], .tabs [aria-current="page"] { border-bottom-color:var(--tab-line); background:var(--tab-on-bg);
+  box-shadow:var(--tab-on-sh); border-radius:var(--r-btn); }

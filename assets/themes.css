@@ -1,0 +1,105 @@
+/* =====================================================================================================
+   Designs (Themes) für alle Seiten. Wird VOR dem Seiten-Stil geladen.
+
+   Am <html> stehen zwei unabhängige Attribute:
+     data-theme = Design  (klassik, aurora, …)
+     data-mode  = light | dark
+   Ein Design setzt hier NUR Tokens (CSS-Variablen). Das restliche CSS benutzt ausschließlich diese Tokens,
+   deshalb ändert ein Design nur das Aussehen, nie das Layout.
+
+   Neues Design ergänzen:
+     1. Den Block "Aurora" unten kopieren, Namen ersetzen und alle Tokens neu belegen (hell + dunkel).
+     2. In assets/site.js in DESIGNS einen Eintrag { id, name, desc } anlegen.
+     3. Falls neue Schriften gebraucht werden: in den Google-Fonts-Link der drei Seiten aufnehmen
+        (Browser laden nur Schriften, die gerade wirklich benutzt werden).
+   Die Selektoren gelten auch für Elemente unterhalb von <html> (Vorschau-Karten im Menü), deshalb
+   steht die Dunkel-Regel zweimal: für <html> selbst und für Kinder unter einem dunklen <html>.
+   ===================================================================================================== */
+
+/* ---------------- Klassik: Bernstein, schmale Versalien, kantig und flach (Standard) ---------------- */
+:root, [data-theme="klassik"] {
+  color-scheme: light;
+  /* Grundfarben */
+  --bg:#E8E9EB; --surface:#FFFFFF; --ph:#DADDE1; --line:#CBCED3; --ink:#101214; --muted:#586069;
+  --accent:#935600; --accent-2:#935600; --on-accent:#FFFFFF; --accent-soft:color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-fill:var(--accent);                 /* Füllung von Hauptknöpfen/Badges (Farbe oder Verlauf) */
+  --up:#0B7543; --down:#B5352A; --on-up:#FFFFFF;
+  --brand:#FF8A00;                             /* Einkaufswagen im Logo (Farbe oder Verlauf) */
+  --gg:#FF9A00;                                /* fortnite.gg-Wertung als Balken in der Karte */
+  --vote-track:#5B3A29; --vote-fill:linear-gradient(90deg,#FF8A00,#FFC400);
+  --stage:radial-gradient(ellipse 70% 75% at 50% 45%, #2A8FF0, #0C45B3 85%);   /* Item-Popup: Shop-Blau */
+  --rar-mix:55%;                               /* Seltenheitsfarbe als Text: so viel Eigenfarbe, Rest Schriftfarbe */
+  /* Flächen und Effekte */
+  --page-glow:none;                            /* Hintergrundbild der ganzen Seite */
+  --sheen:none;                                /* leichter Glanz auf Karten/Boxen */
+  --hdr-bg:var(--bg); --hdr-blur:none;
+  --shadow-card:none; --shadow-pop:0 10px 28px rgba(0,0,0,.25); --shadow-hdr:0 10px 24px -16px rgba(0,0,0,.55);
+  --hover-glow:none; --lift:-2px; --btn-hover-bg:transparent;
+  --tab-line:var(--accent); --tab-on-bg:transparent; --tab-on-sh:none;
+  --pop-top:3px solid var(--accent);           /* Oberkante von Menü, Filter-Panel und Dialogen */
+  /* Schrift */
+  --fb:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fc:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --caps:uppercase; --trk:1;                   /* Versalien und Laufweite (Faktor) von Labels/Überschriften */
+  /* Rundungen */
+  --r:2px; --r-card:2px; --r-btn:2px;
+}
+:root[data-mode="dark"], [data-mode="dark"] [data-theme="klassik"] {
+  color-scheme: dark;
+  --bg:#0B0D0F; --surface:#13161A; --ph:#1D2228; --line:#272C33; --ink:#ECE9E2; --muted:#8B929C;
+  --accent:#FFB400; --accent-2:#FFB400; --on-accent:#101214;
+  --up:#2ED47A; --down:#FF5A4D; --on-up:#101214;
+  --rar-mix:75%;
+}
+
+/* ---------------- Aurora: Nachthimmel mit Polarlicht, rund, weich, leuchtend ---------------- */
+[data-theme="aurora"] {
+  color-scheme: light;
+  --bg:#F4F3FB; --surface:#FFFFFF; --ph:#E9E7F5; --line:#DCD9EE; --ink:#16142C; --muted:#575472;
+  --accent:#5B47E0; --accent-2:#0B7F92; --on-accent:#FFFFFF; --accent-soft:color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-fill:linear-gradient(120deg, var(--accent), var(--accent-2));
+  --up:#08794D; --down:#C2264A; --on-up:#FFFFFF;
+  --brand:linear-gradient(135deg, #7B5CFF, #14B8D4);
+  --gg:#F08A00;
+  --vote-track:color-mix(in srgb, var(--accent) 22%, var(--line)); --vote-fill:linear-gradient(90deg, var(--accent), var(--accent-2));
+  --stage:radial-gradient(ellipse 70% 75% at 50% 45%, #2A8FF0, #0C45B3 85%);
+  --rar-mix:55%;
+  --page-glow:radial-gradient(900px 520px at 8% -8%, rgba(123,92,255,.16), transparent 65%),
+              radial-gradient(760px 460px at 96% -4%, rgba(20,184,212,.13), transparent 65%);
+  --sheen:linear-gradient(180deg, rgba(91,71,224,.035), transparent 60%);
+  --hdr-bg:color-mix(in srgb, var(--bg) 82%, transparent); --hdr-blur:blur(14px) saturate(1.3);
+  --shadow-card:0 1px 2px rgba(22,20,44,.06), 0 6px 18px -10px rgba(22,20,44,.18);
+  --shadow-pop:0 18px 44px -12px rgba(22,20,44,.32);
+  --shadow-hdr:0 10px 26px -18px rgba(22,20,44,.45);
+  --hover-glow:0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 12px 28px -10px color-mix(in srgb, var(--accent) 45%, transparent);
+  --lift:-4px; --btn-hover-bg:var(--accent-soft);
+  --tab-line:transparent; --tab-on-bg:var(--accent-soft);
+  --pop-top:1px solid var(--line);
+  --tab-on-sh:-11px 0 0 var(--accent-soft), 11px 0 0 var(--accent-soft);
+  --fb:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --fc:"Space Grotesk","Manrope",system-ui,sans-serif;
+  --caps:none; --trk:.25;
+  --r:10px; --r-card:16px; --r-btn:999px;
+}
+[data-theme="aurora"][data-mode="dark"], [data-mode="dark"] [data-theme="aurora"] {
+  color-scheme: dark;
+  --bg:#0D0F1E; --surface:#161A30; --ph:#1F2440; --line:#2B3156; --ink:#EEF0FF; --muted:#A0A6CC;
+  --accent:#9D8FFF; --accent-2:#3DD9EB; --on-accent:#0D0F1E;
+  --up:#34D399; --down:#FF6B81; --on-up:#062417;
+  --gg:#FF9A00;
+  --rar-mix:75%;
+  --page-glow:radial-gradient(900px 520px at 8% -8%, rgba(123,92,255,.28), transparent 65%),
+              radial-gradient(760px 460px at 96% -4%, rgba(61,217,235,.16), transparent 65%);
+  --sheen:linear-gradient(180deg, rgba(157,143,255,.06), transparent 55%);
+  --shadow-card:0 1px 0 rgba(255,255,255,.03) inset, 0 10px 26px -14px rgba(0,0,0,.7);
+  --shadow-pop:0 22px 50px -12px rgba(0,0,0,.7);
+  --shadow-hdr:0 12px 28px -18px rgba(0,0,0,.9);
+}
+
+/* ---------------- Für alle Designs gleich ---------------- */
+body { font-family:var(--fb); }
+/* Hintergrund-Schimmer als feste Ebene: wird einmal gezeichnet, beim Scrollen nicht neu */
+body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:var(--page-glow); }
+/* Weicher Wechsel zwischen Designs (Überblendung über die View Transitions API, nur wenn Bewegung erlaubt) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration:.32s; animation-timing-function:ease; }
+@media (prefers-reduced-motion:reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important; } }
