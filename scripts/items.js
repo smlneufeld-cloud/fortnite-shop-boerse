@@ -67,8 +67,6 @@ function compact(c, withHistory, en, seasons) {
     if (c.introduction.chapter && c.introduction.season) seasons[iv] = 'Kapitel ' + c.introduction.chapter + ', Saison ' + c.introduction.season;
   }
   if (c.added) o.a = String(c.added).slice(0, 10);
-  // offizielles Showcase-Video (YouTube-ID), damit die Seite Items mit Video markieren kann
-  if (c.showcaseVideo) o.v = String(c.showcaseVideo);
   // sd = null heißt: für dieses Item ist keine Shop-Historie bekannt (nicht "nie im Shop")
   if (withHistory) {
     o.sd = dates.length;

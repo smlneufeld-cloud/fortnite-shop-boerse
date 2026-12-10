@@ -148,8 +148,6 @@
 
   /* Reiter "Alle Items": Seltenheit als farbige Kante oben */
   .card.cos { border-top:3px solid var(--rc, var(--line)); }
-  .card.cos .pv { position:absolute; top:4px; right:4px; z-index:1; width:20px; height:20px; display:grid; place-items:center;
-                  background:rgba(0,0,0,.6); color:#fff; font-size:.625rem; border-radius:50%; }
   .card.cos .bd.now { background:var(--up); color:#fff; }
   .card.cos .meta { flex-wrap:nowrap; padding-bottom:2px; }
   .card.cos .rar { color:var(--rc); font:600 .875rem/1.2 var(--fc); letter-spacing:.02em;
@@ -253,9 +251,7 @@
     .itemDlg form { grid-template-columns:minmax(0,1fr); grid-template-rows:min(46dvh, 400px) auto; height:auto; }
     .idInfo { overflow:visible; padding:18px 18px 16px; }
   }
-  .stage { position:relative; min-height:0; overflow:hidden; perspective:900px;
-           background:radial-gradient(ellipse 70% 75% at 50% 42%, color-mix(in srgb, var(--rc, #888) 70%, #fff 8%), color-mix(in srgb, var(--rc, #888) 35%, #07090c) 70%, #07090c);
-           touch-action:pan-y; cursor:grab; }
+  .stage { position:relative; min-height:0; overflow:hidden; background:radial-gradient(ellipse 70% 75% at 50% 45%, #2a8ff0, #0c45b3 85%); }
   .idDesc { margin:2px 0 10px; font-style:italic; color:var(--ink); line-height:1.45; }
   .facts { display:grid; grid-template-columns:auto 1fr; gap:5px 18px; margin:0 0 14px; font-size:.9375rem; }
   .facts dt { color:var(--muted); font:600 .8125rem/1.6 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
@@ -280,35 +276,11 @@
   .tech { font-size:.8125rem; color:var(--muted); line-height:1.7; overflow-wrap:anywhere; }
   .tech code { color:var(--ink); font-size:.8125rem; }
   .tech a { color:var(--accent); margin-right:12px; }
-  .stageBtns { position:absolute; right:12px; bottom:12px; z-index:3; display:flex; gap:6px; }
-  .vidBtn { text-decoration:none; cursor:pointer; padding:7px 12px 6px; border:0; border-radius:2px;
-            background:rgba(0,0,0,.62); color:#fff; font:700 .875rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
-  .vidBtn:hover { background:rgba(0,0,0,.8); }
-  /* Offizielles Showcase-Video (YouTube): füllt die volle Höhe, Seiten werden abgeschnitten, Figur bleibt in der Mitte */
-  .stage iframe { position:absolute; top:0; left:50%; height:100%; width:auto; aspect-ratio:16/9; transform:translateX(-50%) scale(1.2);
-                  border:0; z-index:2; background:#000; pointer-events:none; opacity:0; transition:opacity .4s ease; }
-  .stage iframe.on { opacity:1; }
-  /* Eigenes 3D-Dreh-Video (aus den Spieldateien gerendert): ganze Figur sichtbar, Ränder im selben Blau */
-  .stage video.turn { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%; z-index:2; pointer-events:none;
-                      background:#1f7ee8; opacity:0; transition:opacity .4s ease; }
-  /* Breite, flache Bühne (Handy): ganze Figur zeigen statt Kopf/Füße abzuschneiden */
-  @media (max-aspect-ratio:1/1) and (max-width:760px) { .stage video.turn { object-fit:contain; } }
-  /* Mit Dreh-Video: kein Item-Bild und keine Streifen dahinter */
-  .stage.hasTurn .tilt, .stage.hasTurn .floor, .stage.hasTurn::after { display:none; }
-  .stage video.turn.on { opacity:1; }
-  .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
-                  background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
-  .tilt { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.7,.2,1); will-change:transform; }
-  .spin { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; transform-style:preserve-3d;
-          animation:sway 7s ease-in-out infinite alternate; will-change:transform; }
-  .spin img { height:100%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; display:block;
-              filter:drop-shadow(0 14px 18px rgba(0,0,0,.45)); opacity:0; transition:opacity .35s ease; user-select:none; }
-  .spin img.on { opacity:1; }
-  .floor { position:absolute; left:50%; bottom:2%; width:46%; height:7%; margin-left:-23%; border-radius:50%; z-index:-0;
-           background:radial-gradient(closest-side, rgba(0,0,0,.45), transparent); animation:floor 7s ease-in-out infinite alternate; }
-  @keyframes sway { from { transform:rotateY(-22deg); } to { transform:rotateY(22deg); } }
-  @keyframes floor { from { transform:scaleX(.9); } 50% { transform:scaleX(1.04); } to { transform:scaleX(.9); } }
-  @media (prefers-reduced-motion:reduce) { .spin, .floor { animation:none; } .tilt { transition:none; } }
+  /* Großes Item-Bild: ganz sichtbar (nicht abgeschnitten), auf blauem Hintergrund, ohne Animation */
+  .stage .pic { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:4%; }
+  .stage .pic img { max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block;
+                    filter:drop-shadow(0 10px 16px rgba(0,0,0,.35)); opacity:0; transition:opacity .25s ease; user-select:none; }
+  .stage .pic img.on { opacity:1; }
   .idTop { display:flex; gap:18px; align-items:flex-start; margin-bottom:18px; }
   .idArt { flex:0 0 150px; }
   .idArt img, .idArt .ph { width:150px; aspect-ratio:5/6; object-fit:cover; display:block; background:var(--ph); border-radius:2px; }
@@ -643,17 +615,13 @@
   Euro-Wert grob nach dem 800er-Paket (8,99 €). Die Daten werden täglich nach dem Shop-Reset gespeichert.
   Die Reihenfolge im Shop ist eine Annäherung an die Anzeige im Spiel.
   Spieler-Bewertungen (🔥 … 💩) und Echtgeld-Angebote stammen von <a href="https://fortnite.gg/shop" target="_blank" rel="noopener">fortnite.gg</a>.
-  Inoffizielles Fan-Projekt, nicht mit Epic Games verbunden und nicht von Epic Games unterstützt. Die 3D-Dreh-Videos sind selbst aus den Fortnite-Spieldateien gerendert. Fortnite ist eine Marke von Epic Games, Inc.</p>
+  Inoffizielles Fan-Projekt, nicht mit Epic Games verbunden und nicht von Epic Games unterstützt. Fortnite ist eine Marke von Epic Games, Inc.</p>
 </div>
 
 <dialog id="itemDlg" class="dlg itemDlg" aria-labelledby="idName">
   <form method="dialog">
     <div class="stage" id="idStage">
-      <div class="tilt" id="idTilt"><div class="spin"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div></div>
-      <i class="floor"></i>
-      <div class="stageBtns">
-        <button type="button" class="vidBtn" id="idVidBtn" hidden>▶ Video</button>
-      </div>
+      <div class="pic"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div>
     </div>
     <div class="idInfo">
     <div class="idTop">
@@ -1891,7 +1859,6 @@ function cosCards(list) {
       img.src = src; art.append(img);
     } else art.append(ph());
     if (inShopNow(c)) { const bd = document.createElement('span'); bd.className = 'bd now'; bd.textContent = 'IM SHOP'; art.append(bd); }
-    if (c.v) { const pv = document.createElement('span'); pv.className = 'pv'; pv.textContent = '▶'; pv.title = 'Mit offiziellem Video'; art.append(pv); }
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.n; art.append(nm);
     // Zeile 1: Seltenheit in ihrer Farbe. Zeile 2: Typ links, rechts (Wagen-Symbol) wann zuletzt im Shop
     const meta = document.createElement('div'); meta.className = 'meta';
@@ -1915,9 +1882,7 @@ function cosCards(list) {
 }
 // Großes Bild: zuerst das "featured"-Bild (ganze Figur), sonst das Icon, sonst das kleine Icon
 function showStage(srcs, color, alt) {
-  const st = $('idStage'), big = $('idBig');
-  st.style.setProperty('--rc', color);
-  $('idTilt').style.transform = '';
+  const big = $('idBig');
   big.classList.remove('on'); big.alt = alt;
   let k = 0;
   const next = () => { if (k < srcs.length) big.src = srcs[k++]; else { big.removeAttribute('src'); } };
@@ -1925,19 +1890,6 @@ function showStage(srcs, color, alt) {
   big.onerror = next;
   next();
 }
-// Maus / Finger über der Bühne: Figur neigt sich mit (nur transform, per requestAnimationFrame gebündelt)
-(() => {
-  const st = $('idStage'), tl = $('idTilt');
-  let raf = 0, rx = 0, ry = 0;
-  const apply = () => { raf = 0; tl.style.transform = `rotateY(${ry}deg) rotateX(${rx}deg)`; };
-  st.addEventListener('pointermove', e => {
-    const r = st.getBoundingClientRect();
-    ry = ((e.clientX - r.left) / r.width - .5) * 50;
-    rx = -((e.clientY - r.top) / r.height - .5) * 14;
-    if (!raf) raf = requestAnimationFrame(apply);
-  });
-  st.addEventListener('pointerleave', () => { rx = ry = 0; if (!raf) raf = requestAnimationFrame(apply); });
-})();
 
 function openCos(c) {
   const d = $('itemDlg'); itemCur = null;
@@ -2010,72 +1962,13 @@ function thumbBtn(name, src, color, onClick) {
   b.addEventListener('click', onClick);
   return b;
 }
-// Eigene 3D-Dreh-Videos: turntables/index.json listet die Item-IDs, zu denen es turntables/<ID>.mp4 gibt
-let TURNS = null;
-async function loadTurns() {
-  if (TURNS) return TURNS;
-  try { const r = await fetch('turntables/index.json', { cache: 'no-cache' }); TURNS = new Map((await r.json()).map(x => [lc(x), x])); }
-  catch (e) { TURNS = new Map(); }
-  return TURNS;
-}
-function startTurn(turnId) {
-  const st = $('idStage'); if (st.querySelector('video.turn')) return;
-  const file = 'turntables/' + encodeURIComponent(turnId);
-  const v = document.createElement('video');
-  v.className = 'turn'; v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
-  v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto';
-  v.poster = file + '.jpg'; v.classList.add('on');
-  v.src = file + '.mp4'; st.append(v); st.classList.add('hasTurn');
-  const p = v.play(); if (p && p.catch) p.catch(() => {});
-}
-function stopVideo() {
-  const tv = $('idStage').querySelector('video.turn'); if (tv) { tv.pause(); tv.removeAttribute('src'); tv.load(); tv.remove(); }
-  $('idStage').classList.remove('hasTurn');
-  const f = $('idStage').querySelector('iframe'); if (f) f.remove();
-  $('idVidBtn').textContent = '▶ Video';
-}
-function startVideo() {
-  const st = $('idStage'), vid = $('idVidBtn').dataset.v;
-  if (!vid || st.querySelector('iframe')) return;
-  const f = document.createElement('iframe');
-  f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&mute=1&loop=1&playlist=' + encodeURIComponent(vid)
-    + '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&fs=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
-  f.allow = 'autoplay; encrypted-media'; f.title = 'Showcase-Video'; f.tabIndex = -1;
-  // Erst einblenden, wenn das Video wirklich läuft (kein Vorschaubild, kein Titel-Einblender);
-  // spätestens nach 4 s trotzdem zeigen, damit man sieht, falls der Browser es blockt
-  const send = msg => { try { f.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (e) {} };
-  f.addEventListener('load', () => {
-    send({ event: 'listening', id: 1, channel: 'widget' });
-    send({ event: 'command', func: 'mute', args: [] });
-    send({ event: 'command', func: 'playVideo', args: [] });
-  });
-  f._fallback = setTimeout(() => f.classList.add('on'), 4000);
-  st.append(f); $('idVidBtn').textContent = '✕ Bild';
-}
-window.addEventListener('message', e => {
-  if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
-  const f = $('idStage').querySelector('iframe'); if (!f || e.source !== f.contentWindow) return;
-  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
-  const st = d && d.info && d.info.playerState;
-  if (st === 1) { clearTimeout(f._fallback); setTimeout(() => f.classList.add('on'), 250); }
-});
-// Knopf wechselt zwischen Video und Bild
-$('idVidBtn').addEventListener('click', () => { if ($('idStage').querySelector('iframe')) stopVideo(); else startVideo(); });
-$('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
+$('itemDlg').addEventListener('close', () => { detailToken++; });
 
 async function loadDetail({ offer, cos }) {
   const my = ++detailToken;
   $('idDesc').hidden = true; $('idDesc').textContent = '';
-  $('idMore').textContent = ''; $('idVidBtn').hidden = true; stopVideo();
+  $('idMore').textContent = '';
   let id = cos ? cos.id : null, bundleIds = null;
-  // Dreh-Video sofort starten (die Liste ist schon geladen), nicht erst nach den Item-Details
-  let earlyId = null;
-  if (TURNS) {
-    const pp = offer ? offerParts(offer) : null;
-    const ids = cos ? [cos.id] : (pp && !(pp.bundle && pp.ids.length > 1) ? pp.ids : []);
-    earlyId = ids.find(x => TURNS.has(lc(x))) || null;
-    if (earlyId) startTurn(TURNS.get(lc(earlyId)));
-  }
   await loadItems();
   if (my !== detailToken) return;
   const byId = new Map((ITEMS || []).map(x => [lc(x.id), x]));
@@ -2083,11 +1976,10 @@ async function loadDetail({ offer, cos }) {
     const p = offerParts(offer);
     if (p.bundle && p.ids.length > 1) bundleIds = p.ids;
     else if (p.ids.length) {
-      // Angebot mit mehreren Teilen (z. B. Spitzhacke + Rücken-Accessoire): Teil mit Video zuerst, sonst nach Typ
-      const rank = x => { const c0 = byId.get(lc(x)); return (c0 && c0.v ? 0 : 10) + (['outfit', 'pickaxe', 'glider', 'emote', 'wrap'].indexOf(c0 && c0.t) + 1 || 6); };
+      // Angebot mit mehreren Teilen (z. B. Spitzhacke + Rücken-Accessoire): Skin bzw. Spitzhacke zuerst
+      const rank = x => { const c0 = byId.get(lc(x)); return (['outfit', 'pickaxe', 'glider', 'emote', 'wrap'].indexOf(c0 && c0.t) + 1 || 6); };
       id = [...p.ids].sort((a, b) => rank(a) - rank(b))[0];
     } else id = offer.track && !String(offer.track).startsWith('bundle:') ? offer.track : null;
-    if (earlyId) id = earlyId;
   }
   const api = id ? await fetchDetail(id) : null;
   if (my !== detailToken) return;
@@ -2170,7 +2062,7 @@ async function loadDetail({ offer, cos }) {
     const btns = opts.slice(0, 40).map((o, i) => {
       const b = thumbBtn(o.name || o.ch || 'Stil', o.image, null, () => {
         btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-        stopVideo(); showStage([o.image], $('idStage').style.getPropertyValue('--rc'), o.name || '');
+        showStage([o.image], null, o.name || '');
       });
       b.setAttribute('aria-pressed', 'false');
       return b;
@@ -2197,24 +2089,10 @@ async function loadDetail({ offer, cos }) {
     }
     sec.append(tech); more.append(sec);
   }
-  // Video-Vorschau (YouTube, nur auf Klick)
-  // Offizielles Showcase-Video (Epic, auf YouTube): startet links von selbst, stumm und in Schleife
-  const vid = (api && api.showcaseVideo) || (c && c.v);
-  const turns = id ? await loadTurns() : null;
-  if (my !== detailToken) return;
-  const turnId = turns && turns.get(lc(id));
-  if (turnId) {
-    // Eigenes 3D-Dreh-Video wie auf fortnite.gg: startet sofort, stumm, in Schleife
-    startTurn(turnId);
-  } else if (vid) {
-    $('idVidBtn').dataset.v = vid; $('idVidBtn').hidden = false;
-    startVideo();
-  }
 }
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
 init();
-loadTurns();
 loadShop();
 </script>
 </body>
