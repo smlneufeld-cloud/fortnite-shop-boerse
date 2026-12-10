@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fortnite Account Tracker – Shop Tracker</title>
+<script>
+/* Farbschema wie auf der Hauptseite (gleicher Speicher) */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Farben, Schriften und Kopfzeile wie in index.html / forecast.html */
+  :root {
+    color-scheme: light;
+    --bg:#E8E9EB; --surface:#FFFFFF; --line:#CBCED3; --ink:#101214; --muted:#586069;
+    --accent:#A25F00; --on-accent:#FFFFFF; --up:#0E7F48; --down:#C23A2E; --ph:#DADDE1;
+    --fc:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+    /* Account Tracker: dezente Violett-/Blau-Akzente */
+    --tv:#6D3FE0; --tb:#2563EB; --tglow:rgba(109,63,224,.16); --card:#FFFFFF; --card2:#F4F4F8;
+    --shadow:0 1px 2px rgba(16,18,20,.06), 0 8px 24px -14px rgba(16,18,20,.25);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:#0B0D0F; --surface:#13161A; --line:#272C33; --ink:#ECE9E2; --muted:#8B929C;
+    --accent:#FFB400; --on-accent:#101214; --up:#2ED47A; --down:#FF5A4D; --ph:#1D2228;
+    --tv:#9B7BFF; --tb:#5B9BFF; --tglow:rgba(155,123,255,.14); --card:#14161C; --card2:#191C23;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 32px -18px rgba(0,0,0,.9);
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .wrap { padding:0 clamp(14px,2vw,40px) 64px; max-width:1480px; margin:0 auto; }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--tv); outline-offset:2px; }
+  a { color:var(--accent); }
+
+  .top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 22px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .brand { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; }
+  .brand b { font:700 1.5rem/1 var(--fc); letter-spacing:.09em; text-transform:uppercase; }
+  .brand b::before { content:""; display:inline-block; width:1.05em; height:1.05em; vertical-align:-.12em; margin-right:10px;
+                    background:#FF8A00; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.6'/%3E%3Ccircle cx='18' cy='20' r='1.6'/%3E%3Cpath d='M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.9a1.5 1.5 0 0 0 1.5-1.1L21.5 7H6.2'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.6'/%3E%3Ccircle cx='18' cy='20' r='1.6'/%3E%3Cpath d='M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.9a1.5 1.5 0 0 0 1.5-1.1L21.5 7H6.2'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .brand b a { color:inherit; text-decoration:none; }
+  .brand span { color:var(--muted); font-size:.875rem; }
+  .topr { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:4px 20px; }
+  .tabs button, .tabs a { background:none; border:0; border-bottom:2px solid transparent; padding:5px 0; cursor:pointer; text-decoration:none;
+                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+  .tabs button:hover, .tabs a:hover { color:var(--ink); }
+  .tabs [aria-pressed="true"], .tabs [aria-current="page"] { color:var(--ink); border-bottom-color:var(--accent); }
+  .lbl { font:600 .75rem/1.2 var(--fc); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .sm { color:var(--muted); font-size:.875rem; }
+
+  .dlg { border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:22px 24px 18px; background:var(--surface); color:var(--ink); width:min(380px, calc(100vw - 32px)); }
+  .dlg::backdrop { background:rgba(0,0,0,.55); }
+  .dlg h2 { font:700 1.25rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; margin:0 0 12px; }
+  .dlg p { margin:0 0 20px; }
+  .dlgBtns { display:flex; justify-content:flex-end; gap:10px; }
+  .dlgBtns button { cursor:pointer; padding:8px 16px; border:1px solid var(--line); border-radius:2px; background:transparent; color:var(--ink); font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .dlgBtns .pri { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+
+  /* Menü oben rechts (drei Striche) */
+  .menuWrap { position:relative; }
+  .menuBtn { display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer; background:transparent;
+             border:1px solid var(--line); border-radius:2px; color:var(--ink); }
+  .menuBtn:hover, .menuBtn[aria-expanded="true"] { border-color:var(--accent); }
+  .menuBtn svg { width:20px; height:20px; display:block; }
+  .menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:220px; background:var(--surface);
+          border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:6px 0;
+          box-shadow:0 10px 28px rgba(0,0,0,.25); }
+  .menu .lbl { padding:10px 16px 2px; margin:0; }
+  .menu .tabs { padding:0 16px 8px; }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  .menu .mlink { display:flex; justify-content:space-between; gap:12px; padding:10px 16px; text-decoration:none; color:var(--ink);
+                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
+  .menu .mlink span { color:var(--accent); }
+  /* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen weg und kommt beim Hochscrollen zurück (nur transform) */
+  .wrap { --gut:clamp(14px,2vw,40px); }
+  .top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
+         background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
+  .top.hide { transform:translateY(calc(-100% - 2px)); }
+  .top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
+  @media (max-width:760px) {
+    .top { padding-right:calc(var(--gut) + 52px); }
+    .menuWrap { position:absolute; top:12px; right:var(--gut); }
+  }
+  .top.noanim { transition:none; }
+  html.hdr-on .bar { top:var(--hdrH, 0px); }
+  @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
+
+  /* ===================== Account Tracker ===================== */
+  .hero { position:relative; margin:26px 0 8px; padding:clamp(22px,4vw,44px) clamp(18px,4vw,48px); border-radius:18px; overflow:hidden;
+          background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); isolation:isolate; }
+  .hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+          background:radial-gradient(60% 120% at 0% 0%, var(--tglow), transparent 70%), radial-gradient(50% 100% at 100% 100%, color-mix(in srgb, var(--tb) 14%, transparent), transparent 70%); }
+  .hero h1 { margin:0; font:700 clamp(2rem,4.6vw,3.4rem)/1 var(--fc); letter-spacing:.06em; text-transform:uppercase; }
+  .hero h1 em { font-style:normal; background:linear-gradient(90deg, var(--tv), var(--tb)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero .sub { margin:8px 0 22px; color:var(--muted); font-size:1.0625rem; }
+  .sform { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; max-width:780px; }
+  .field { position:relative; }
+  .field svg { position:absolute; left:14px; top:50%; width:18px; height:18px; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
+  .sform input, .sform select { height:50px; border-radius:12px; border:1px solid var(--line); background:var(--card2); padding:0 14px; width:100%;
+          transition:border-color .2s, box-shadow .2s; }
+  .sform input { padding-left:42px; font-size:1.0625rem; }
+  .sform input:focus, .sform select:focus { outline:none; border-color:var(--tv); box-shadow:0 0 0 4px var(--tglow); }
+  .sform input[aria-invalid="true"] { border-color:var(--down); }
+  .btnP { height:50px; padding:0 26px; border:0; border-radius:12px; cursor:pointer; color:#fff; white-space:nowrap;
+          font:700 1.0625rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase;
+          background:linear-gradient(135deg, var(--tv), var(--tb)); box-shadow:0 8px 20px -10px var(--tv); transition:transform .15s ease, filter .2s, opacity .2s; }
+  .btnP:hover { filter:brightness(1.08); transform:translateY(-1px); }
+  .btnP:active { transform:translateY(0); }
+  .btnP:disabled { opacity:.6; cursor:progress; transform:none; }
+  @media (max-width:640px) { .sform { grid-template-columns:1fr auto; } .sform .field { grid-column:1 / -1; } .btnP { padding:0 18px; } }
+  .ferr { margin:10px 0 0; color:var(--down); font-weight:600; min-height:1.3em; }
+  .recent { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; align-items:center; }
+  .recent .sm { margin-right:4px; }
+  .pill { border:1px solid var(--line); background:transparent; border-radius:999px; padding:4px 12px; cursor:pointer; font-size:.875rem; color:var(--muted); transition:border-color .2s, color .2s; }
+  .pill:hover { border-color:var(--tv); color:var(--ink); }
+  .pill[aria-pressed="true"] { background:linear-gradient(135deg, var(--tv), var(--tb)); border-color:transparent; color:#fff; }
+
+  /* Ladeanzeige: jeder Schritt wird erst abgehakt, wenn der echte Aufruf fertig ist */
+  .loader { margin:22px 0 0; padding:22px 24px; border-radius:16px; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow);
+            display:grid; grid-template-columns:auto 1fr; gap:18px 22px; align-items:center; }
+  .spin { width:46px; height:46px; border-radius:50%; border:4px solid var(--line); border-top-color:var(--tv); border-right-color:var(--tb); animation:sp 0.9s linear infinite; will-change:transform; }
+  .loader.done .spin { animation:none; border-color:var(--up); }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce) { .spin { animation-duration:2.4s; } }
+  .steps { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .steps li { display:flex; gap:10px; align-items:center; color:var(--muted); transition:color .2s; }
+  .steps li::before { content:""; width:16px; height:16px; flex:none; border-radius:50%; border:2px solid var(--line); box-sizing:border-box; }
+  .steps li.active { color:var(--ink); }
+  .steps li.active::before { border-color:var(--tv); border-right-color:transparent; animation:sp .8s linear infinite; }
+  .steps li.ok { color:var(--ink); }
+  .steps li.ok::before { border:0; background:var(--up) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+  .steps li.fail::before { border:0; background:var(--down) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+  .steps li.skip::before { border-style:dashed; }
+  .steps li small { color:var(--muted); }
+
+  /* Abschnitte */
+  .sech { display:flex; align-items:center; gap:14px; margin:40px 0 14px; }
+  .sech h2 { font:700 1.1875rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; margin:0; white-space:nowrap; }
+  .sech .n { font:700 .8125rem/1 var(--fc); color:#fff; background:linear-gradient(135deg, var(--tv), var(--tb)); border-radius:6px; padding:4px 7px 3px; }
+  .sech::after { content:""; flex:1; height:1px; background:var(--line); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); }
+  .cardp { padding:18px 20px; }
+  .grid { display:grid; gap:12px; }
+  .g-auto { grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); }
+  #overview { grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); }
+  .kpi .lbl { hyphens:auto; overflow-wrap:break-word; }
+  .kpi { padding:16px 18px; border-radius:14px; background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); position:relative; overflow:hidden;
+         transition:transform .2s ease, border-color .2s; }
+  .kpi:hover { transform:translateY(-2px); border-color:color-mix(in srgb, var(--tv) 50%, var(--line)); }
+  .kpi .ic { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; margin-bottom:10px; color:var(--tv); background:var(--tglow); }
+  .kpi .ic svg { width:18px; height:18px; }
+  .kpi b { display:block; font:700 clamp(1.5rem,2.4vw,2rem)/1.05 var(--fc); font-variant-numeric:tabular-nums; letter-spacing:.01em; overflow-wrap:anywhere; }
+  #overview .kpi b { font-size:clamp(1.15rem,1.6vw,1.4rem); line-height:1.15; }
+  .kpi b.na { font-size:1.125rem; color:var(--muted); font-weight:600; }
+  .kpi .sm { margin-top:4px; font-size:.8125rem; }
+  .notice { display:flex; gap:12px; align-items:flex-start; padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:var(--card2); font-size:.9375rem; margin:0 0 12px; }
+  .notice::before { content:"i"; flex:none; width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font:700 .8125rem/1 var(--fc); color:#fff; background:var(--tb); margin-top:1px; }
+  .notice.bad::before { content:"!"; background:var(--down); }
+  .notice.warn::before { content:"!"; background:var(--accent); color:var(--on-accent); }
+  .notice b { display:block; }
+
+  /* Wert */
+  .valwrap { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:980px) { .valwrap { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); } }
+  .valcard { position:relative; overflow:hidden; padding:26px 26px 22px; border-radius:18px; color:#fff; box-shadow:var(--shadow);
+             background:radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.14), transparent 55%), linear-gradient(135deg, #4C1D95, #1E3A8A 70%, #0F172A); }
+  .valcard .lbl { color:rgba(255,255,255,.75); }
+  .valcard .big { font:700 clamp(2.6rem,6vw,4.4rem)/1 var(--fc); font-variant-numeric:tabular-nums; letter-spacing:.01em; margin:6px 0 4px; }
+  .valcard .cap { font:600 1rem/1.2 var(--fc); letter-spacing:.12em; text-transform:uppercase; opacity:.85; }
+  .tier { display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.14);
+          font:700 .9375rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
+  .valcard .disc { margin:16px 0 0; font-size:.8125rem; line-height:1.45; color:rgba(255,255,255,.78); max-width:60ch; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:9px 16px; margin:0; font-size:.9375rem; }
+  .kv dt { color:var(--muted); } .kv dd { margin:0; font:600 1.0625rem/1.3 var(--fc); letter-spacing:.02em; overflow-wrap:anywhere; }
+  .acc { height:8px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:4px; }
+  .acc i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--tv), var(--tb)); transform-origin:left; transition:transform .6s cubic-bezier(.2,.7,.2,1); }
+
+  /* Statistiken */
+  .modes { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin-top:12px; }
+  .mode h3 { margin:0 0 10px; font:700 1.0625rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; }
+  .mode h3 small { color:var(--muted); font-weight:600; letter-spacing:.04em; text-transform:none; font-size:.875rem; }
+  .mrows { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px 8px; }
+  .mrows div span { display:block; color:var(--muted); font-size:.75rem; font-family:var(--fc); letter-spacing:.1em; text-transform:uppercase; }
+  .mrows div b { font:700 1.25rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
+  .twin { display:flex; gap:6px; }
+
+  /* Cosmetics */
+  .cgrid { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+  @media (max-width:480px) { .cgrid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+  .cos { position:relative; display:flex; flex-direction:column; text-align:left; padding:0; cursor:pointer; overflow:hidden; border-radius:14px;
+         background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); transition:transform .2s ease, border-color .2s, box-shadow .2s; contain:layout paint; }
+  .cos:hover { transform:translateY(-3px); border-color:var(--rc, var(--tv)); box-shadow:0 14px 30px -18px var(--rc, var(--tv)); }
+  .cos .im { position:relative; aspect-ratio:1; background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc, #888) 55%, transparent), color-mix(in srgb, var(--rc, #888) 14%, var(--card2)) 75%); }
+  .cos img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .cos .ph { position:absolute; inset:0; display:grid; place-items:center; font:700 2rem/1 var(--fc); color:rgba(255,255,255,.7); }
+  .cos .tx { padding:9px 11px 11px; display:grid; gap:3px; border-top:3px solid var(--rc, var(--line)); }
+  .cos .nm { font:700 1rem/1.15 var(--fc); letter-spacing:.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cos .mt { color:var(--muted); font-size:.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cos .vl { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px; }
+  .cos .vl b { font:700 .9375rem/1 var(--fc); font-variant-numeric:tabular-nums; }
+  .badge { font:700 .6875rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; padding:3px 6px 2px; border-radius:6px; color:#fff; background:var(--tv); white-space:nowrap; }
+  .badge.og { background:linear-gradient(135deg,#B8860B,#F5C542); color:#231A00; }
+  .badge.rel { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  .badge.rel.hi { color:var(--tv); border-color:color-mix(in srgb, var(--tv) 55%, transparent); }
+  .cos .tags { position:absolute; top:8px; left:8px; display:flex; gap:4px; flex-wrap:wrap; z-index:1; }
+  .cos.own::after { content:""; position:absolute; top:8px; right:8px; width:22px; height:22px; border-radius:50%; z-index:1;
+        background:var(--up) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat; }
+  .ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .sbox { height:40px; border-radius:10px; border:1px solid var(--line); background:var(--card2); padding:0 12px; min-width:min(260px,100%); }
+  .sbox:focus { outline:none; border-color:var(--tv); box-shadow:0 0 0 3px var(--tglow); }
+  .btnS { height:40px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); cursor:pointer;
+          font:600 .9375rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; transition:border-color .2s, color .2s; }
+  .btnS:hover { border-color:var(--tv); color:var(--tv); }
+  .btnS.pri { background:linear-gradient(135deg, var(--tv), var(--tb)); color:#fff; border-color:transparent; }
+  .btnS.pri:hover { color:#fff; filter:brightness(1.08); }
+  .more { display:flex; justify-content:center; margin-top:14px; }
+  .empty { padding:28px 18px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:14px; }
+  .editor { margin-top:14px; padding:16px; border-radius:16px; border:1px solid color-mix(in srgb, var(--tv) 40%, var(--line)); background:var(--card2); }
+  .editor h3 { margin:0 0 4px; font:700 1.0625rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; }
+  .editor textarea { width:100%; min-height:110px; border-radius:10px; border:1px solid var(--line); background:var(--card); padding:10px 12px; resize:vertical; }
+  .cnt { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
+
+  /* Aufschlüsselung */
+  .bd { display:grid; gap:14px; }
+  .bdr { display:grid; grid-template-columns:minmax(130px, 220px) minmax(0,1fr) 112px; gap:6px 14px; align-items:center; }
+  .bdr .l { font:600 1.0625rem/1.2 var(--fc); letter-spacing:.03em; }
+  .bdr .l small { display:block; color:var(--muted); font:500 .8125rem/1.3 "Barlow",sans-serif; letter-spacing:0; }
+  .bar2 { height:12px; border-radius:99px; background:var(--line); overflow:hidden; }
+  .bar2 i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--tv), var(--tb)); transform-origin:left; transform:scaleX(0); transition:transform .7s cubic-bezier(.2,.7,.2,1); }
+  .bdr .v { text-align:right; font:700 1.0625rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
+  .bdr .v small { display:block; color:var(--muted); font-weight:600; font-size:.8125rem; }
+  @media (max-width:600px) { .bdr { grid-template-columns:1fr auto; } .bdr .bar2 { grid-column:1 / -1; grid-row:2; } }
+  .method { margin-top:16px; color:var(--muted); font-size:.875rem; }
+  .method p { margin:0 0 8px; max-width:100ch; }
+  .method ul { margin:0 0 8px; padding-left:18px; }
+  .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:100ch; }
+  .note p { margin:0 0 8px; }
+
+  /* Item-Details */
+  .idlg { border:1px solid var(--line); border-radius:18px; padding:0; background:var(--card); color:var(--ink); width:min(440px, calc(100vw - 24px)); box-shadow:0 30px 60px -20px rgba(0,0,0,.6); }
+  .idlg::backdrop { background:rgba(0,0,0,.6); }
+  .idlg .im { aspect-ratio:16/10; position:relative; background:radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc, #888) 60%, transparent), color-mix(in srgb, var(--rc, #888) 12%, var(--card2)) 75%); }
+  .idlg .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .idlg .bd2 { padding:16px 20px 18px; }
+  .idlg h3 { margin:0 0 2px; font:700 1.5rem/1.1 var(--fc); letter-spacing:.03em; }
+  .idlg ul { margin:6px 0 0; padding-left:18px; font-size:.9375rem; }
+  .idlg .dlgBtns { margin-top:16px; }
+  .idlg .dlgBtns button { border-radius:10px; }
+
+  /* sanftes Einblenden der Ergebnisse (nur opacity/transform) */
+  .reveal { animation:rv .45s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes rv { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .cos, .kpi, .btnP { transition:none; } }
+  @media (max-width:600px) {
+    .g-auto { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    .kpi { padding:12px 13px; }
+    .kpi .ic { width:28px; height:28px; margin-bottom:8px; border-radius:8px; }
+    .kpi .lbl { font-size:.6875rem; letter-spacing:.1em; }
+    .kv { grid-template-columns:1fr; gap:2px; }
+    .kv dd { margin-bottom:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><b><a href="./">Shop Tracker</a></b><span>Account Tracker: Statistiken und Sammlerwert deines Accounts</span></div>
+    <div class="topr">
+      <div class="menuWrap">
+        <button class="menuBtn" id="menuBtn" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="menu" id="menu" hidden>
+          <p class="lbl">Design</p>
+          <div class="tabs" id="themeSeg" role="group" aria-label="Farbschema">
+            <button data-th="light" aria-pressed="false">Hell</button>
+            <button data-th="dark" aria-pressed="false">Dunkel</button>
+          </div>
+          <hr>
+          <a class="mlink" href="./">Standardansicht<span>›</span></a>
+          <a class="mlink" href="forecast.html">Shop Forecast<span>›</span></a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Suche -->
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1">Fortnite <em>Account Tracker</em></h1>
+    <p class="sub">Discover your Fortnite Account Value</p>
+    <form class="sform" id="sform" novalidate autocomplete="off">
+      <div class="field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" name="name" type="text" inputmode="text" spellcheck="false" autocapitalize="off" maxlength="32"
+               placeholder="Epic Games Username, z. B. Ninja" aria-label="Epic-Games-Benutzername" aria-describedby="ferr">
+      </div>
+      <select id="plat" aria-label="Plattform des Namens">
+        <option value="epic">Epic</option>
+        <option value="psn">PlayStation</option>
+        <option value="xbl">Xbox</option>
+      </select>
+      <button class="btnP" id="go" type="submit">Search</button>
+    </form>
+    <p class="ferr" id="ferr" role="alert"></p>
+    <div class="recent" id="recent" hidden></div>
+  </section>
+
+  <!-- Ladeanzeige -->
+  <section class="loader" id="loader" hidden aria-live="polite">
+    <div class="spin" aria-hidden="true"></div>
+    <ol class="steps" id="steps">
+      <li data-s="account">Searching Fortnite Account...</li>
+      <li data-s="stats">Fetching available statistics...</li>
+      <li data-s="cosmetics">Analyzing cosmetics...</li>
+      <li data-s="value">Calculating estimated value...</li>
+    </ol>
+  </section>
+
+  <div id="results" hidden>
+    <!-- 1 -->
+    <div class="sech"><span class="n">1</span><h2>Account Overview</h2></div>
+    <div id="acctNote"></div>
+    <div class="grid g-auto" id="overview"></div>
+
+    <!-- 2 -->
+    <div class="sech"><span class="n">2</span><h2>Estimated Account Value</h2></div>
+    <div class="valwrap">
+      <div class="valcard">
+        <div class="lbl">Fortnite Account Value</div>
+        <div class="big" id="vEur">–</div>
+        <div class="cap">Estimated Account Value</div>
+        <div class="tier" id="vTier">–</div>
+        <p class="disc">Unverbindlicher, hypothetischer Sammlerwert-Indikator aus typischen Item-Shop-Preisen und transparenten Aufschlägen.
+          Kein Markt- oder Verkaufspreis. Der Handel mit Fortnite-Accounts verstößt gegen die Nutzungsbedingungen von Epic Games.</p>
+      </div>
+      <div class="card cardp">
+        <dl class="kv">
+          <dt>Bewertungsstufe</dt><dd id="vTier2">–</dd>
+          <dt>Bewertete Cosmetics</dt><dd id="vRated">–</dd>
+          <dt>V-Bucks-Gegenwert</dt><dd id="vVb">–</dd>
+          <dt>Bewertungsgenauigkeit</dt><dd><span id="vAcc">–</span><div class="acc"><i id="vAccBar" style="transform:scaleX(0)"></i></div></dd>
+          <dt>Letzte Bewertung</dt><dd id="vWhen">–</dd>
+          <dt>Datengrundlage</dt><dd id="vBasis">–</dd>
+        </dl>
+      </div>
+    </div>
+
+    <!-- 3 -->
+    <div class="sech"><span class="n">3</span><h2>Fortnite Statistics</h2></div>
+    <div class="ctl">
+      <div class="chips twin" id="winSeg" role="group" aria-label="Zeitraum">
+        <button class="pill" data-w="lifetime" aria-pressed="true">Gesamt</button>
+        <button class="pill" data-w="season" aria-pressed="false">Aktuelle Saison</button>
+      </div>
+      <span class="sm" id="statsSrc"></span>
+    </div>
+    <div id="statsNote"></div>
+    <div class="grid g-auto" id="kpis"></div>
+    <div class="modes" id="modes"></div>
+
+    <!-- 4 -->
+    <div class="sech"><span class="n">4</span><h2>Cosmetic Overview</h2></div>
+    <div class="notice" id="invNote"><div><b>Woher kommen die Cosmetics?</b>
+      Epic Games bietet keine öffentliche oder autorisierte Schnittstelle, die das Inventar fremder Accounts zeigt. Deshalb liest dieser Tracker
+      kein Inventar aus. Du stellst deinen Spind selbst aus der vollständigen Cosmetics-Datenbank zusammen (unten unter „Full Inventory“).
+      Er wird nur in diesem Browser gespeichert, zu diesem Accountnamen.</div></div>
+    <div class="cnt" id="counts"></div>
+
+    <!-- 5 -->
+    <div class="sech"><span class="n">5</span><h2>Rare Cosmetics</h2></div>
+    <p class="sm" style="margin:-4px 0 12px">Die Items mit dem höchsten Sammlerwert-Score in deinem Spind. Nachfrage auf dem Markt lässt sich mit keiner verlässlichen Quelle messen und fließt deshalb nicht ein.</p>
+    <div class="cgrid" id="rare"></div>
+
+    <!-- 6 -->
+    <div class="sech"><span class="n">6</span><h2>Full Inventory</h2></div>
+    <div class="ctl">
+      <div class="chips" id="filters" role="group" aria-label="Filter"></div>
+      <div class="chips">
+        <input class="sbox" id="invQ" type="search" placeholder="Im Spind suchen" aria-label="Im Spind suchen">
+        <button class="btnS pri" id="editBtn" type="button" aria-expanded="false" aria-controls="editor">Spind bearbeiten</button>
+      </div>
+    </div>
+    <div class="editor" id="editor" hidden>
+      <h3>Cosmetics hinzufügen</h3>
+      <p class="sm" style="margin:0 0 12px">Suche in allen <span id="dbCount">–</span> Battle-Royale-Cosmetics (Deutsch oder Englisch) und tippe ein Item an, um es zum Spind hinzuzufügen oder zu entfernen.</p>
+      <div class="ctl">
+        <div class="chips" id="dbFilters" role="group" aria-label="Typ"></div>
+        <input class="sbox" id="dbQ" type="search" placeholder="Name eingeben, z. B. Schwarzer Ritter" aria-label="Cosmetics-Datenbank durchsuchen">
+      </div>
+      <div class="cgrid" id="dbGrid"></div>
+      <details style="margin-top:16px">
+        <summary class="sm" style="cursor:pointer">Viele Items auf einmal: Namensliste einfügen</summary>
+        <p class="sm">Ein Name pro Zeile (Deutsch oder Englisch). Gibt es einen Namen mehrfach, wird das Outfit genommen; nicht gefundene Namen werden angezeigt.</p>
+        <textarea id="bulk" aria-label="Namensliste"></textarea>
+        <div class="chips" style="margin-top:8px"><button class="btnS pri" id="bulkGo" type="button">Hinzufügen</button><button class="btnS" id="clearAll" type="button">Spind leeren</button></div>
+        <p class="sm" id="bulkMsg" role="status"></p>
+      </details>
+    </div>
+    <div style="margin-top:14px" class="cgrid" id="inv"></div>
+    <div class="more"><button class="btnS" id="invMore" type="button" hidden>Mehr anzeigen</button></div>
+
+    <!-- 7 -->
+    <div class="sech"><span class="n">7</span><h2>Value Breakdown</h2></div>
+    <section class="card cardp">
+      <div class="bd" id="breakdown"></div>
+      <div class="method" id="method"></div>
+    </section>
+  </div>
+
+  <div class="note">
+    <p>Datenquellen: Account und Statistiken über fortnite-api.com (Abfrage über unseren Server, der API-Key liegt nur dort). Cosmetics und Shop-Historie: fortnite-api.com, täglich aktualisiert.
+      Nicht verfügbar über autorisierte Quellen und deshalb nicht angezeigt: Inventar fremder Accounts, Erstellungsdatum, Account-Status, Plattform des Accounts.</p>
+    <p>Inoffizielles Fan-Projekt, nicht von Epic Games. Alle Werte sind unverbindliche Schätzungen.</p>
+  </div>
+</div>
+
+<dialog id="lightDlg" class="dlg" aria-labelledby="lightTitle">
+  <form method="dialog">
+    <h2 id="lightTitle">Heller Modus</h2>
+    <p>Willst du wirklich auf den hellen Modus wechseln?</p>
+    <div class="dlgBtns">
+      <button value="no" id="lightNo">Abbrechen</button>
+      <button value="yes" class="pri">Ja ich will!</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="itemDlg" class="idlg" aria-labelledby="iName">
+  <form method="dialog">
+    <div class="im" id="iIm"></div>
+    <div class="bd2">
+      <h3 id="iName"></h3>
+      <div class="sm" id="iMeta"></div>
+      <dl class="kv" style="margin-top:12px" id="iKv"></dl>
+      <div class="lbl" style="margin-top:14px">Wertfaktoren</div>
+      <ul id="iWhy"></ul>
+      <div class="dlgBtns"><button value="toggle" id="iToggle" class="pri"></button><button value="close">Schließen</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script src="scripts/tracker/value.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Fortnite Account Tracker (Frontend)
+   Module: Api (Backend-Client) · Cosmetics (Datenbank) · Store (localStorage:
+   Spind, Suchverlauf, Wert-Historie) · Valuation (scripts/tracker/value.js) · UI
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+const nf = (x, d = 0) => x == null ? null : Number(x).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const eur = x => Number(x || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const dDate = s => s ? new Date(s.length === 10 ? s + 'T00:00:00Z' : s).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: s.length === 10 ? 'UTC' : undefined }) : null;
+const dTime = s => s ? new Date(s).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
+const TODAY = new Date().toISOString().slice(0, 10);
+
+const TYPE_DE = { outfit: 'Outfit', emote: 'Emote', pickaxe: 'Spitzhacke', glider: 'Gleiter', backpack: 'Rückenschmuck', wrap: 'Lackierung',
+  loadingscreen: 'Ladebildschirm', contrail: 'Kondensstreifen', music: 'Musik', pet: 'Begleiter', petcarrier: 'Begleiter-Träger', toy: 'Spielzeug',
+  shoe: 'Schuhe', sidekick: 'Sidekick', aura: 'Aura', spray: 'Spray', emoji: 'Emoticon', banner: 'Banner' };
+const RAR_DE = { common: 'Gewöhnlich', uncommon: 'Ungewöhnlich', rare: 'Selten', epic: 'Episch', legendary: 'Legendär', mythic: 'Mythisch',
+  marvel: 'Marvel', dc: 'DC', icon: 'Icon-Serie', starwars: 'Star Wars', gaminglegends: 'Gaming Legends', dark: 'Dunkle Serie', frozen: 'Frost-Serie',
+  lava: 'Lava-Serie', shadow: 'Schatten-Serie', slurp: 'Schlürf-Serie', cube: 'Würfel-Serie' };
+const RAR_COLOR = { common: '#8A8F98', uncommon: '#5EBC2F', rare: '#2F9BEA', epic: '#B04FE0', legendary: '#E08A2E', mythic: '#E8C33B',
+  marvel: '#D2323C', dc: '#3B5BCE', icon: '#22B3C9', starwars: '#9AA3AE', gaminglegends: '#6A55E0', dark: '#E23BD0', frozen: '#8FCDF0',
+  lava: '#E8673B', shadow: '#6E7580', slurp: '#13C8C8', cube: '#B33BE0' };
+const FILTERS = [['all', 'Alle'], ['outfit', 'Outfits'], ['emote', 'Emotes'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'],
+  ['backpack', 'Rückenschmuck'], ['wrap', 'Wraps'], ['special', 'OG / Besondere']];
+const COUNT_CARDS = [['outfit', 'Skins / Outfits'], ['emote', 'Emotes'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'], ['backpack', 'Rückenschmuck'],
+  ['wrap', 'Wraps'], ['loadingscreen', 'Ladebildschirme'], ['special', 'Besondere Cosmetics']];
+const BD_TXT = {
+  collection: ['Cosmetic Collection', 'Grundwert: typischer Shop-Preis je Typ und Seltenheit'],
+  special: ['Special Cosmetics', 'Kollaborationen/Icon-Serie und Items ohne Shop-Historie'],
+  historical: ['Historical Rarity', 'OG/Kapitel 1, lange nicht im Shop, selten im Shop'],
+  size: ['Collection Size', 'Bonus für viele bewertete Items'],
+  other: ['Other Factors', 'Seltenheitsstufe Legendär/Episch'],
+};
+const ERR_TXT = {
+  INVALID_USERNAME: ['Invalid username.', 'Bitte einen gültigen Namen eingeben (3–32 Zeichen, Buchstaben, Zahlen, Leerzeichen, . _ -).'],
+  ACCOUNT_NOT_FOUND: ['Account not found.', 'Zu diesem Namen gibt es keinen Account auf der gewählten Plattform. Schreibweise und Plattform prüfen.'],
+  STATS_PRIVATE: ['Statistics currently unavailable.', 'Die Statistiken dieses Accounts sind in Fortnite auf privat gestellt. Freigabe: Fortnite → Einstellungen → Konto und Privatsphäre → „Im Spiel-Statistiken anzeigen“.'],
+  NO_STATS: ['Statistics currently unavailable.', 'Für diesen Account sind keine Statistiken vorhanden.'],
+  RATE_LIMITED: ['API rate limit reached.', 'Zu viele Suchen in kurzer Zeit. Bitte etwas warten und erneut suchen.'],
+  SOURCE_OFFLINE: ['Data source temporarily offline.', 'Die Statistik-Quelle antwortet gerade nicht. Später nochmal versuchen.'],
+  NOT_CONFIGURED: ['Statistics currently unavailable.', 'Der Statistik-Server ist noch nicht eingerichtet. Spind und Bewertung funktionieren trotzdem.'],
+  NETWORK: ['Data source temporarily offline.', 'Der Statistik-Server ist nicht erreichbar.'],
+};
+// Gleiche Regel wie im Backend (backend/src/services/accountSearch.js)
+const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} ._\-]{1,31}$/u;
+const cleanName = s => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+
+/* ---------------- Store: alles Lokale an einer Stelle (später: Favoriten, Vergleich, Wishlist) ---------------- */
+const Store = {
+  get(k, d) { try { const v = localStorage.getItem('tracker:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('tracker:' + k, JSON.stringify(v)); } catch {} },
+  lockerKey: a => 'locker:' + a.platform + ':' + a.name.toLowerCase(),
+  locker(a) { return new Set(Store.get(Store.lockerKey(a), [])); },
+  saveLocker(a, set) { Store.set(Store.lockerKey(a), [...set]); },
+  addHistory(a) {
+    const h = Store.get('history', []).filter(x => !(x.name.toLowerCase() === a.name.toLowerCase() && x.platform === a.platform));
+    h.unshift({ name: a.name, platform: a.platform, at: new Date().toISOString() });
+    Store.set('history', h.slice(0, 8));
+  },
+  // Wert-Historie pro Account und Tag (Grundlage für spätere Verlaufsdiagramme)
+  addValue(a, v) {
+    const k = 'values:' + a.platform + ':' + a.name.toLowerCase(), list = Store.get(k, []).filter(x => x.d !== TODAY);
+    list.push({ d: TODAY, eur: v.eur, n: v.total });
+    Store.set(k, list.slice(-365));
+  },
+};
+
+/* ---------------- Api: Backend-Client ---------------- */
+const Api = {
+  base: null,
+  async init() {
+    try {
+      const r = await fetch('data/tracker/backend.json', { cache: 'no-store' });
+      const j = await r.json();
+      const u = String(j.apiBase || '').replace(/\/+$/, '');
+      Api.base = /^https:\/\//.test(u) || /^http:\/\/(localhost|127\.0\.0\.1)/.test(u) ? u : null;
+    } catch { Api.base = null; }
+    // Nur zum lokalen Testen: ?api=http://localhost:8787
+    const o = new URLSearchParams(location.search).get('api');
+    if (o && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) Api.base = o;
+  },
+  async account(name, platform, window, signal) {
+    if (!Api.base) return { ok: false, error: { code: 'NOT_CONFIGURED' } };
+    const qs = new URLSearchParams({ name, platform, window });
+    let r;
+    try { r = await fetch(Api.base + '/api/account?' + qs, { signal, headers: { Accept: 'application/json' } }); }
+    catch (e) { if (e.name === 'AbortError') throw e; return { ok: false, error: { code: 'NETWORK' } }; }
+    try { return await r.json(); } catch { return { ok: false, error: { code: 'SOURCE_OFFLINE' } }; }
+  },
+};
+
+/* ---------------- Cosmetics: Datenbank (einmal laden, dann im Speicher) ---------------- */
+const Cosmetics = {
+  data: null, byId: null, byName: null, promise: null,
+  load() {
+    if (!Cosmetics.promise) Cosmetics.promise = (async () => {
+      const r = await fetch('data/tracker/cosmetics.json');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const seasons = j.seasons || {};
+      Cosmetics.byId = new Map(); Cosmetics.byName = new Map();
+      for (const it of j.items) {
+        if (it.iv != null && seasons[it.iv]) it.it = seasons[it.iv];
+        it._q = (it.n + ' ' + (it.e || '')).toLowerCase();
+        Cosmetics.byId.set(it.id, it);
+        for (const nm of [it.n, it.e]) if (nm) {
+          const k = nm.trim().toLowerCase();
+          if (!Cosmetics.byName.has(k)) Cosmetics.byName.set(k, []);
+          Cosmetics.byName.get(k).push(it);
+        }
+      }
+      Cosmetics.data = j;
+      return j;
+    })().catch(e => { Cosmetics.promise = null; throw e; });
+    return Cosmetics.promise;
+  },
+  img: it => it.img === 0 ? null : (it.img || 'https://fortnite-api.com/images/cosmetics/br/' + it.id.toLowerCase() + '/smallicon.png'),
+};
+
+/* ---------------- Zustand ---------------- */
+let CFG = null;           // data/tracker/value-config.json
+let ACC = null;           // { name, platform, window, data (Backend-Antwort oder null), err }
+let LOCKER = new Set();
+let VAL = null;           // Ergebnis von TrackerValue.accountValue
+let busy = false, ctrl = null;
+const view = { filter: 'all', q: '', shown: 96, dbFilter: 'all', dbQ: '' };
+
+/* ---------------- Ladeanzeige ---------------- */
+const Steps = {
+  reset() { $('loader').classList.remove('done'); $('steps').querySelectorAll('li').forEach(li => { li.className = ''; const s = li.querySelector('small'); if (s) s.remove(); }); },
+  set(key, state, note) {
+    const li = $('steps').querySelector(`[data-s="${key}"]`);
+    li.className = state;
+    let s = li.querySelector('small');
+    if (note) { if (!s) { s = el('small'); li.append(' ', s); } s.textContent = '· ' + note; } else if (s) s.remove();
+  },
+};
+
+/* ---------------- Suche ---------------- */
+function showFormError(t) { $('ferr').textContent = t || ''; $('q').setAttribute('aria-invalid', t ? 'true' : 'false'); }
+
+async function search(name, platform, window) {
+  name = cleanName(name);
+  if (!name) return showFormError('Bitte einen Epic-Games-Benutzernamen eingeben.');
+  if (name.length < 3 || name.length > 32 || !NAME_RE.test(name)) return showFormError('Invalid username. ' + ERR_TXT.INVALID_USERNAME[1]);
+  if (busy) return;                              // doppelte Suche verhindern, solange eine läuft
+  showFormError('');
+  busy = true; $('go').disabled = true; $('go').textContent = 'Searching…';
+  ctrl = new AbortController();
+  Steps.reset(); $('loader').hidden = false;
+  Steps.set('account', 'active'); Steps.set('stats', 'active'); Steps.set('cosmetics', 'active');
+
+  // Beides parallel: Account+Statistik (ein Backend-Aufruf) und die Cosmetics-Datenbank
+  const pAcc = Api.account(name, platform, window, ctrl.signal).then(res => {
+    const code = res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
+    if (res.ok) { Steps.set('account', 'ok'); Steps.set('stats', 'ok', res.cached ? 'aus dem Zwischenspeicher' : null); }
+    else if (code === 'ACCOUNT_NOT_FOUND' || code === 'INVALID_USERNAME') { Steps.set('account', 'fail'); Steps.set('stats', 'skip'); }
+    else if (code === 'STATS_PRIVATE' || code === 'NO_STATS') { Steps.set('account', 'ok'); Steps.set('stats', 'fail', 'nicht verfügbar'); }
+    else { Steps.set('account', 'skip', 'Quelle nicht erreichbar'); Steps.set('stats', 'fail', 'nicht verfügbar'); }
+    return res;
+  });
+  const pCos = Cosmetics.load().then(() => { Steps.set('cosmetics', 'ok'); return true; }, () => { Steps.set('cosmetics', 'fail', 'Cosmetic inventory unavailable'); return false; });
+
+  try {
+    const [res, cosOk] = await Promise.all([pAcc, pCos]);
+    const code = res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
+    if (code === 'ACCOUNT_NOT_FOUND' || code === 'INVALID_USERNAME') {
+      Steps.set('value', 'skip');
+      $('loader').hidden = true;
+      showFormError(ERR_TXT[code][0] + ' ' + ERR_TXT[code][1]);
+      return;
+    }
+    const shownName = res.ok ? res.account.name : name;
+    ACC = { name: shownName, query: name, platform, window, data: res.ok ? res : null, err: code };
+    LOCKER = Store.locker(ACC);
+    Steps.set('value', 'active');
+    if (cosOk) recompute();
+    Steps.set('value', cosOk ? 'ok' : 'fail');
+    $('loader').classList.add('done');
+    Store.addHistory({ name: shownName, platform });
+    renderRecent();
+    const u = new URL(location.href); u.searchParams.set('name', shownName); u.searchParams.set('platform', platform);
+    if (window !== 'lifetime') u.searchParams.set('window', window); else u.searchParams.delete('window');
+    history.replaceState(null, '', u);
+    renderAll(cosOk);
+    setTimeout(() => { if (!busy) $('loader').hidden = true; }, 900);
+  } catch (e) {
+    if (e.name !== 'AbortError') { $('loader').hidden = true; showFormError('Data source temporarily offline. Bitte erneut versuchen.'); }
+  } finally {
+    busy = false; $('go').disabled = false; $('go').textContent = 'Search';
+  }
+}
+
+function recompute() {
+  if (!Cosmetics.byId) return;
+  const items = [...LOCKER].map(id => Cosmetics.byId.get(id)).filter(Boolean);
+  VAL = TrackerValue.accountValue(items, CFG, Cosmetics.data.date || TODAY);
+  VAL.byId = new Map(VAL.rows.map(r => [r.item.id, r.v]));
+  if (ACC && items.length) Store.addValue(ACC, VAL);
+}
+
+/* ---------------- Darstellung ---------------- */
+const ICONS = {
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  id: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h6M7 14h10"/>',
+  pad: '<rect x="2" y="7" width="20" height="10" rx="5"/><path d="M7 10v4M5 12h4M16 11h.01M18 13h.01"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/>',
+  play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  ratio: '<path d="M5 19L19 5M7 5a2 2 0 1 1 0 .01M17 19a2 2 0 1 1 0 .01"/>',
+  pct: '<path d="M4 20L20 4"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+};
+function kpi(box, icon, label, value, sub) {
+  const d = el('div', 'kpi reveal');
+  const ic = el('div', 'ic');
+  ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[icon] + '</svg>';
+  d.append(ic, el('div', 'lbl', label), el('b', value == null ? 'na' : '', value == null ? 'Nicht verfügbar' : value));
+  if (sub) d.append(el('div', 'sm', sub));
+  box.append(d);
+}
+function notice(box, cls, title, text) {
+  const n = el('div', 'notice ' + (cls || '')), d = el('div');
+  d.append(el('b', null, title), document.createTextNode(text));
+  n.append(d); box.replaceChildren(n);
+}
+
+function renderAll(cosOk) {
+  $('results').hidden = false;
+  renderOverview(); renderStats();
+  if (cosOk) { renderValue(); renderCounts(); renderRare(); renderFilters(); renderInventory(); renderBreakdown(); }
+  else {
+    for (const id of ['counts', 'rare', 'inv', 'breakdown']) $(id).replaceChildren(el('div', 'empty', 'Cosmetic inventory unavailable: Die Cosmetics-Datenbank konnte nicht geladen werden. Bitte später erneut versuchen.'));
+    $('vEur').textContent = '–';
+  }
+}
+
+function renderOverview() {
+  const d = ACC.data, box = $('overview');
+  box.replaceChildren();
+  $('acctNote').replaceChildren();
+  if (!d) {
+    const t = ERR_TXT[ACC.err] || ERR_TXT.SOURCE_OFFLINE;
+    notice($('acctNote'), ACC.err === 'STATS_PRIVATE' || ACC.err === 'NO_STATS' ? 'warn' : 'bad', t[0], ' ' + t[1] + (ACC.err === 'STATS_PRIVATE' || ACC.err === 'NO_STATS' ? '' : ' Der Name wurde deshalb nicht geprüft.'));
+  }
+  const platName = { epic: 'Epic Games', psn: 'PlayStation', xbl: 'Xbox' }[ACC.platform];
+  const inputs = d && d.inputs && d.inputs.length ? d.inputs.map(k => ({ keyboardMouse: 'Maus & Tastatur', gamepad: 'Controller', touch: 'Touch' })[k]).join(', ') : null;
+  kpi(box, 'user', 'Epic Games Username', d ? d.account.name : ACC.name, d ? 'Gesucht: ' + ACC.query : 'Nicht bestätigt');
+  kpi(box, 'id', 'Account-ID', d ? d.account.id.slice(0, 8) + '…' : null, d ? 'Epic-Account-ID (gekürzt)' : null);
+  kpi(box, 'pad', 'Plattform / Eingabe', inputs, inputs ? 'Gespielt mit (laut Statistik) · Suche über ' + platName : 'Plattform des Accounts gibt keine Quelle preis');
+  kpi(box, 'star', 'Battle-Pass-Level', d && d.battlePass ? nf(d.battlePass.level) : null, d && d.battlePass ? 'Aktuelle Saison' + (d.battlePass.progress != null ? ' · ' + d.battlePass.progress + ' % zum nächsten' : '') : 'Kein Gesamt-Account-Level verfügbar');
+  kpi(box, 'cal', 'Account-Erstellung', null, 'Keine autorisierte Quelle liefert dieses Datum');
+  kpi(box, 'clock', 'Letzte Aktualisierung', d ? dTime(d.fetchedAt) : null, d ? (d.cached ? 'Aus dem Zwischenspeicher (max. 10 Min. alt)' : 'Gerade abgerufen') + (d.statsLastModified ? ' · Statistik-Stand ' + dDate(d.statsLastModified) : '') : null);
+  kpi(box, 'shield', 'Account-Status', d ? 'Statistiken öffentlich' : ACC.err === 'STATS_PRIVATE' ? 'Statistiken privat' : null, 'Sperr- oder Kontostatus gibt keine Quelle preis');
+}
+
+function renderStats() {
+  document.querySelectorAll('#winSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === ACC.window)));
+  const d = ACC.data, k = $('kpis'), m = $('modes');
+  k.replaceChildren(); m.replaceChildren(); $('statsNote').replaceChildren();
+  $('statsSrc').textContent = d ? 'Quelle: ' + d.source : '';
+  if (!d || !d.stats || !d.stats.overall) {
+    const t = ERR_TXT[ACC.err] || ERR_TXT.SOURCE_OFFLINE;
+    notice($('statsNote'), 'warn', t[0], ' ' + t[1]);
+    return;
+  }
+  const o = d.stats.overall;
+  const hours = o.minutesPlayed != null ? nf(o.minutesPlayed / 60) + ' Std.' : null;
+  kpi(k, 'play', 'Gespielte Matches', nf(o.matches));
+  kpi(k, 'trophy', 'Gesamtsiege', nf(o.wins), o.top10 != null ? 'Top 10: ' + nf(o.top10) : null);
+  kpi(k, 'target', 'Kills', nf(o.kills), o.deaths != null ? 'Tode: ' + nf(o.deaths) : null);
+  kpi(k, 'ratio', 'K/D', o.kd != null ? nf(o.kd, 2) : null);
+  kpi(k, 'pct', 'Winrate', o.winRate != null ? nf(o.winRate, 2) + ' %' : null);
+  kpi(k, 'clock', 'Spielzeit', hours, hours ? nf(o.minutesPlayed) + ' Minuten' : 'Von der Quelle nicht geliefert');
+  for (const [key, title] of [['solo', 'Solo'], ['duo', 'Duo'], ['trio', 'Trio'], ['squad', 'Squad']]) {
+    const s = d.stats[key];
+    if (!s && key === 'trio') continue;
+    const c = el('div', 'card cardp mode reveal'), h = el('h3', null, title);
+    h.append(el('small', null, s ? nf(s.matches) + ' Matches' : 'keine Daten'));
+    c.append(h);
+    if (s) {
+      const g = el('div', 'mrows');
+      for (const [l, v] of [['Siege', nf(s.wins)], ['Kills', nf(s.kills)], ['K/D', s.kd != null ? nf(s.kd, 2) : '–'],
+        ['Winrate', s.winRate != null ? nf(s.winRate, 1) + ' %' : '–'], ['Tode', nf(s.deaths) ?? '–'], ['Spielzeit', s.minutesPlayed != null ? nf(s.minutesPlayed / 60) + ' h' : '–']]) {
+        const x = el('div'); x.append(el('span', null, l), el('b', null, v ?? '–')); g.append(x);
+      }
+      c.append(g);
+    }
+    m.append(c);
+  }
+}
+
+function renderValue() {
+  const v = VAL;
+  $('vEur').textContent = eur(v.eur);
+  $('vTier').textContent = 'Stufe: ' + v.tier;
+  $('vTier2').textContent = v.tier;
+  $('vRated').textContent = nf(v.rated) + ' von ' + nf(v.total) + (v.total ? '' : ' · Spind ist leer');
+  $('vVb').textContent = nf(v.vb) + ' V-Bucks (Grundwert ohne Aufschläge)';
+  $('vAcc').textContent = v.total ? v.accuracy + ' % · ' + v.accLabel : 'Keine Bewertung ohne Spind';
+  requestAnimationFrame(() => { $('vAccBar').style.transform = `scaleX(${v.accuracy / 100})`; });
+  $('vWhen').textContent = dTime(new Date().toISOString()) + ' · Daten vom ' + dDate(Cosmetics.data.date);
+  $('vBasis').textContent = 'Selbst angegebener Spind (' + nf(v.total) + ' Items) · Shop-Historie fortnite-api.com · ' + nf(CFG.eurPerVbuck * 100, 2) + ' € je 100 V-Bucks';
+}
+
+function renderCounts() {
+  const box = $('counts'); box.replaceChildren();
+  for (const [k, l] of COUNT_CARDS) {
+    const d = el('div', 'kpi');
+    d.append(el('div', 'lbl', l), el('b', null, nf(VAL.counts[k] || 0)));
+    if (k === 'special') d.append(el('div', 'sm', 'OG, Kollaboration oder ohne Shop-Historie'));
+    box.append(d);
+  }
+}
+
+function cosCard(it, v, opts = {}) {
+  const b = el('button', 'cos' + (opts.own ? ' own' : '')); b.type = 'button';
+  b.style.setProperty('--rc', RAR_COLOR[it.r] || '#8A8F98');
+  const im = el('div', 'im'), src = Cosmetics.img(it);
+  if (src) {
+    const img = new Image(); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = src; img.width = 256; img.height = 256;
+    img.onerror = () => { img.remove(); im.append(el('div', 'ph', it.n.slice(0, 1))); };
+    im.append(img);
+  } else im.append(el('div', 'ph', it.n.slice(0, 1)));
+  const tags = el('div', 'tags');
+  if (v && v.flags.og) tags.append(el('span', 'badge og', 'OG'));
+  if (v && v.flags.collab) tags.append(el('span', 'badge', 'Collab'));
+  if (tags.childElementCount) im.append(tags);
+  const tx = el('div', 'tx');
+  tx.append(el('div', 'nm', it.n), el('div', 'mt', (TYPE_DE[it.t] || it.t) + ' · ' + (RAR_DE[it.r] || it.r || '–')));
+  if (v) {
+    const vl = el('div', 'vl');
+    vl.append(el('b', null, eur(v.total)), el('span', 'badge rel' + (v.factorSum >= 0.45 ? ' hi' : ''), v.relevance));
+    tx.append(vl);
+  }
+  b.append(im, tx);
+  b.setAttribute('aria-label', it.n + ', ' + (TYPE_DE[it.t] || it.t) + (opts.own ? ', im Spind' : ''));
+  b.addEventListener('click', opts.onClick || (() => openItem(it)));
+  return b;
+}
+
+function renderRare() {
+  const box = $('rare'); box.replaceChildren();
+  const top = VAL.top.filter(r => r.v.factorSum > 0).slice(0, 12);
+  if (!top.length) { box.append(el('div', 'empty', LOCKER.size ? 'Keine besonderen Items im Spind gefunden.' : 'Füge unter „Full Inventory“ deine Cosmetics hinzu, dann erscheinen hier die seltensten.')); return; }
+  for (const r of top) box.append(cosCard(r.item, r.v));
+}
+
+function chipBar(box, active, onPick, list) {
+  box.replaceChildren();
+  for (const [k, l] of list) {
+    const b = el('button', 'pill', l); b.type = 'button'; b.dataset.k = k;
+    b.setAttribute('aria-pressed', String(k === active));
+    b.addEventListener('click', () => { box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); onPick(k); });
+    box.append(b);
+  }
+}
+function renderFilters() {
+  chipBar($('filters'), view.filter, k => { view.filter = k; view.shown = 96; renderInventory(); }, FILTERS);
+}
+const matchFilter = (it, v, f) => f === 'all' || (f === 'special' ? v && v.flags.special : TrackerValue.normType(it.t) === f);
+
+function renderInventory() {
+  const box = $('inv'), q = view.q.trim().toLowerCase();
+  const rows = VAL.rows.filter(r => matchFilter(r.item, r.v, view.filter) && (!q || r.item._q.includes(q)))
+    .sort((a, b) => b.v.total - a.v.total || a.item.n.localeCompare(b.item.n, 'de'));
+  box.replaceChildren();
+  if (!rows.length) {
+    box.append(el('div', 'empty', LOCKER.size ? 'Keine Items für diesen Filter.' : 'Dein Spind ist noch leer. Tippe auf „Spind bearbeiten“ und füge deine Cosmetics hinzu.'));
+    $('invMore').hidden = true; return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const r of rows.slice(0, view.shown)) frag.append(cosCard(r.item, r.v, { own: true }));
+  box.append(frag);
+  $('invMore').hidden = rows.length <= view.shown;
+  $('invMore').textContent = 'Mehr anzeigen (' + nf(rows.length - view.shown) + ' weitere)';
+}
+
+function renderBreakdown() {
+  const box = $('breakdown'); box.replaceChildren();
+  for (const b of VAL.breakdown) {
+    const [t, s] = BD_TXT[b.key];
+    const r = el('div', 'bdr'), l = el('div', 'l', t), bar = el('div', 'bar2'), i = el('i'), v = el('div', 'v', nf(b.pct, 1) + ' %');
+    l.append(el('small', null, s)); bar.append(i); v.append(el('small', null, eur(b.eur)));
+    r.append(l, bar, v); box.append(r);
+    requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = `scaleX(${Math.min(1, b.pct / 100)})`; }));
+  }
+  const c = CFG.bonuses, m = $('method');
+  m.replaceChildren();
+  const ps = [
+    'So wird gerechnet: Jedes Item bekommt einen Grundwert aus dem typischen Item-Shop-Preis für seinen Typ und seine Seltenheit (z. B. legendäres Outfit ' + CFG.basePrices.outfit.legendary + ' V-Bucks), umgerechnet mit ' + nf(CFG.eurPerVbuck * 100, 2) + ' € je 100 V-Bucks (' + CFG.eurSource + '). Standard-Skins zählen 0.',
+    'Aufschläge auf den Grundwert: Kollaboration/Icon-Serie +' + c.collab * 100 + ' %, keine Shop-Historie bei Outfits, Spitzhacken, Gleitern, Emotes und Wraps +' + c.neverInShop * 100 + ' %, OG (Kapitel 1, Saison 1–' + c.ogSeasonMax + ') +' + c.og * 100 + ' %, sonst Kapitel 1 +' + c.chapter1 * 100 + ' %, über ' + c.absentDays1 + ' / ' + c.absentDays2 + ' Tage nicht im Shop +' + c.absent1 * 100 + ' / +' + c.absent2 * 100 + ' %, höchstens ' + c.fewAppearancesMax + '× im Shop +' + c.fewAppearances * 100 + ' %, Legendär +' + c.legendary * 100 + ' %, Episch +' + c.epic * 100 + ' %. Dazu je ' + CFG.collectionSize.per + ' bewertete Items +' + CFG.collectionSize.step * 100 + ' % auf die Summe (max. +' + CFG.collectionSize.max * 100 + ' %).',
+    'Die Prozentwerte oben sind keine festen Gewichte, sondern zeigen, wie viel jeder Faktor zu deinem Ergebnis beiträgt. Alle Parameter stehen in data/tracker/value-config.json und lassen sich dort anpassen.',
+    'Wichtig: Seltenheit im Shop ist nicht automatisch ein hoher Geldwert. Der Wert ist ein hypothetischer Sammler-Indikator, kein Verkaufspreis. Die Genauigkeit ist höchstens 80 %, weil der Spind selbst angegeben ist und Epic ihn nicht bestätigt.',
+  ];
+  for (const p of ps) m.append(el('p', null, p));
+}
+
+/* ---------------- Item-Details ---------------- */
+let dlgItem = null;
+function openItem(it) {
+  dlgItem = it;
+  const v = TrackerValue.itemValue(it, CFG, Cosmetics.data.date || TODAY), own = LOCKER.has(it.id);
+  const d = $('itemDlg'), im = $('iIm');
+  im.style.setProperty('--rc', RAR_COLOR[it.r] || '#8A8F98');
+  im.replaceChildren();
+  const src = Cosmetics.img(it);
+  if (src) { const img = new Image(); img.alt = ''; img.src = src.replace('/smallicon.png', '/icon.png'); img.onerror = () => { img.onerror = null; img.src = src; }; im.append(img); }
+  $('iName').textContent = it.n;
+  $('iMeta').textContent = (TYPE_DE[it.t] || it.t) + ' · ' + (RAR_DE[it.r] || it.r || '–') + (it.e && it.e !== it.n ? ' · Englisch: ' + it.e : '');
+  const kv = $('iKv'); kv.replaceChildren();
+  const add = (k, val) => { if (val == null || val === '') return; kv.append(el('dt', null, k), el('dd', null, val)); };
+  add('Erschienen', it.a ? dDate(it.a) + (it.it ? ' · ' + it.it : '') : it.it);
+  add('Serie / Set', [it.s, it.set].filter(Boolean).join(' · ') || null);
+  add('Im Item Shop', it.sd == null ? 'Keine Daten' : it.sd === 0 ? 'Keine Shop-Historie' : nf(it.sd) + ' Tage, ' + nf(it.sa) + ' Auftritte · zuletzt ' + dDate(it.l));
+  add('Grundwert', nf(v.baseVb) + ' V-Bucks = ' + eur(v.baseEur));
+  add('Sammlerwert', eur(v.total) + ' · Relevanz ' + v.relevance);
+  const ul = $('iWhy'); ul.replaceChildren();
+  if (!v.parts.length) ul.append(el('li', null, v.baseVb ? 'Keine Aufschläge: normales Item' : 'Kein Grundwert für diesen Typ'));
+  for (const p of v.parts) ul.append(el('li', null, p.why + ': +' + Math.round(p.f * 100) + ' %'));
+  $('iToggle').textContent = own ? 'Aus Spind entfernen' : 'Zum Spind hinzufügen';
+  $('iToggle').hidden = !ACC;
+  d.returnValue = '';
+  d.showModal();
+}
+$('itemDlg').addEventListener('close', () => { if ($('itemDlg').returnValue === 'toggle' && dlgItem) toggleOwn(dlgItem.id); });
+$('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
+
+function toggleOwn(id) {
+  if (!ACC) return;
+  if (LOCKER.has(id)) LOCKER.delete(id); else LOCKER.add(id);
+  Store.saveLocker(ACC, LOCKER);
+  lockerChanged();
+}
+let rerenderT = 0;
+function lockerChanged() {
+  recompute();
+  clearTimeout(rerenderT);
+  rerenderT = setTimeout(() => { renderValue(); renderCounts(); renderRare(); renderInventory(); renderBreakdown(); }, 60);
+}
+
+/* ---------------- Spind-Editor ---------------- */
+function renderDb() {
+  const box = $('dbGrid'), q = view.dbQ.trim().toLowerCase(), f = view.dbFilter;
+  box.replaceChildren();
+  if (!Cosmetics.data) return;
+  if (q.length < 2 && f === 'all') { box.append(el('div', 'empty', 'Mindestens 2 Buchstaben eingeben oder einen Typ wählen.')); return; }
+  const out = [];
+  for (const it of Cosmetics.data.items) {
+    if (f !== 'all' && TrackerValue.normType(it.t) !== f) continue;
+    if (q && !it._q.includes(q)) continue;
+    out.push(it);
+  }
+  // Exakte Treffer und Namensanfänge zuerst
+  out.sort((a, b) => {
+    const sa = a._q.startsWith(q) ? 0 : 1, sb = b._q.startsWith(q) ? 0 : 1;
+    return sa - sb || a.n.localeCompare(b.n, 'de');
+  });
+  if (!out.length) { box.append(el('div', 'empty', 'Nichts gefunden.')); return; }
+  const frag = document.createDocumentFragment();
+  for (const it of out.slice(0, 60)) {
+    // Im Editor schaltet ein Klick direkt um (statt Details zu öffnen)
+    const c = cosCard(it, null, { own: LOCKER.has(it.id), onClick: () => { toggleOwn(it.id); c.classList.toggle('own', LOCKER.has(it.id)); } });
+    frag.append(c);
+  }
+  box.append(frag);
+  if (out.length > 60) box.append(el('div', 'empty', nf(out.length - 60) + ' weitere Treffer: Suche genauer eingeben.'));
+}
+$('editBtn').addEventListener('click', async () => {
+  const open = $('editor').hidden;
+  $('editor').hidden = !open;
+  $('editBtn').setAttribute('aria-expanded', String(open));
+  $('editBtn').textContent = open ? 'Fertig' : 'Spind bearbeiten';
+  if (open) {
+    await Cosmetics.load().catch(() => {});
+    $('dbCount').textContent = Cosmetics.data ? nf(Cosmetics.data.items.length) : '–';
+    chipBar($('dbFilters'), view.dbFilter, k => { view.dbFilter = k; renderDb(); }, FILTERS.filter(x => x[0] !== 'special').concat([['loadingscreen', 'Ladebildschirme']]));
+    renderDb();
+    $('dbQ').focus({ preventScroll: true });
+  }
+});
+let dbT = 0;
+$('dbQ').addEventListener('input', e => { clearTimeout(dbT); dbT = setTimeout(() => { view.dbQ = e.target.value; renderDb(); }, 150); });
+let invT = 0;
+$('invQ').addEventListener('input', e => { clearTimeout(invT); invT = setTimeout(() => { view.q = e.target.value; view.shown = 96; renderInventory(); }, 150); });
+$('invMore').addEventListener('click', () => { view.shown += 96; renderInventory(); });
+
+$('bulkGo').addEventListener('click', () => {
+  if (!ACC || !Cosmetics.byName) return;
+  const lines = $('bulk').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  let added = 0; const missing = [];
+  for (const line of lines) {
+    const list = Cosmetics.byName.get(line.toLowerCase());
+    if (!list) { missing.push(line); continue; }
+    const pick = list.find(x => x.t === 'outfit') || list[0];
+    if (!LOCKER.has(pick.id)) { LOCKER.add(pick.id); added++; }
+  }
+  Store.saveLocker(ACC, LOCKER);
+  if (!$('editor').hidden) renderDb();
+  $('bulkMsg').textContent = added + ' hinzugefügt' + (missing.length ? ' · nicht gefunden: ' + missing.slice(0, 20).join(', ') + (missing.length > 20 ? ' …' : '') : '');
+  lockerChanged();
+});
+$('clearAll').addEventListener('click', () => {
+  if (!ACC || !LOCKER.size) return;
+  if (!confirm('Alle ' + LOCKER.size + ' Items aus dem Spind entfernen?')) return;
+  LOCKER.clear(); Store.saveLocker(ACC, LOCKER); lockerChanged(); renderDb();
+});
+
+/* ---------------- Formular, Zeitraum, Verlauf ---------------- */
+$('sform').addEventListener('submit', e => { e.preventDefault(); search($('q').value, $('plat').value, 'lifetime'); });
+$('q').addEventListener('input', () => { if ($('ferr').textContent) showFormError(''); });
+$('winSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !ACC || b.dataset.w === ACC.window) return;
+  search(ACC.query || ACC.name, ACC.platform, b.dataset.w);
+});
+function renderRecent() {
+  const h = Store.get('history', []), box = $('recent');
+  box.replaceChildren();
+  if (!h.length) { box.hidden = true; return; }
+  box.hidden = false;
+  box.append(el('span', 'sm', 'Zuletzt gesucht:'));
+  for (const x of h.slice(0, 6)) {
+    const b = el('button', 'pill', x.name + (x.platform !== 'epic' ? ' (' + { psn: 'PS', xbl: 'Xbox' }[x.platform] + ')' : '')); b.type = 'button';
+    b.addEventListener('click', () => { $('q').value = x.name; $('plat').value = x.platform; search(x.name, x.platform, 'lifetime'); });
+    box.append(b);
+  }
+}
+
+/* ---------- Farbschema (wie auf der Hauptseite, Hell nur nach Bestätigung) ---------- */
+function setTheme(th, save) {
+  document.documentElement.dataset.theme = th;
+  if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
+  $('themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === th)));
+}
+$('themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.th === document.documentElement.dataset.theme) return;
+  if (b.dataset.th !== 'light') return setTheme(b.dataset.th, true);
+  const d = $('lightDlg');
+  if (typeof d.showModal !== 'function') return setTheme('light', true);
+  d.returnValue = ''; d.showModal(); $('lightNo').focus();
+});
+$('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
+setTheme(document.documentElement.dataset.theme, false);
+
+/* ---------- Kopfzeile: beim Runterscrollen weg, beim Hochscrollen wieder da ---------- */
+(function () {
+  const top = document.querySelector('.top');
+  let lastY = window.scrollY, hidden = false, queued = false;
+  const root = document.documentElement;
+  function measure() { root.style.setProperty('--hdrH', top.offsetHeight + 'px'); }
+  function set(h) {
+    if (h === hidden) return;
+    hidden = h; top.classList.toggle('hide', h); root.classList.toggle('hdr-on', !h);
+  }
+  root.classList.add('hdr-on'); measure();
+  addEventListener('resize', measure);
+  top.addEventListener('focusin', () => set(false));
+  function check() {
+    queued = false;
+    const y = Math.max(0, window.scrollY), dy = y - lastY;
+    if ((y > 4) !== top.classList.contains('lift')) top.classList.toggle('lift', y > 4);
+    if (y <= top.offsetHeight) { set(false); lastY = y; return; }
+    if (!document.getElementById('menu').hidden) { set(false); lastY = y; return; }
+    if (dy > 6) { set(true); lastY = y; }
+    else if (dy < -6) { set(false); lastY = y; }
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive:true });
+  top.classList.add('noanim'); check();
+  requestAnimationFrame(() => requestAnimationFrame(() => top.classList.remove('noanim')));
+})();
+
+/* ---------- Menü oben rechts ---------- */
+(function () {
+  const btn = $('menuBtn'), menu = $('menu');
+  function setOpen(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
+  btn.addEventListener('click', () => setOpen(menu.hidden));
+  $('themeSeg').addEventListener('click', e => { if (e.target.closest('button')) setOpen(false); });
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuWrap')) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+})();
+
+/* ---------- Start ---------- */
+(async function init() {
+  renderRecent();
+  const [cfg] = await Promise.all([fetch('data/tracker/value-config.json').then(r => r.json()).catch(() => null), Api.init()]);
+  CFG = cfg;
+  if (!CFG) { showFormError('Bewertungs-Einstellungen konnten nicht geladen werden. Bitte Seite neu laden.'); $('go').disabled = true; return; }
+  Cosmetics.load().catch(() => {});        // schon mal im Hintergrund laden
+  const p = new URLSearchParams(location.search), n = p.get('name');
+  if (n) {
+    $('q').value = n;
+    const pl = p.get('platform'); if (['epic', 'psn', 'xbl'].includes(pl)) $('plat').value = pl;
+    search(n, $('plat').value, p.get('window') === 'season' ? 'season' : 'lifetime');
+  }
+})();
+</script>
+</body>
+</html>
