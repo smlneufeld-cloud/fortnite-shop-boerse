@@ -20,3 +20,4 @@ jobs:
           git add data/tracker/cosmetics.json
           git commit -m "TEMP: Cosmetics-Testlauf"
           git push
+# lauf 2

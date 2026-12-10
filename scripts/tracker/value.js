@@ -51,7 +51,8 @@
     const hasShopData = item.sd != null;
 
     if (isCollab(item, cfg)) parts.push({ cat: 'special', key: 'collab', f: b.collab, why: 'Kollaboration / Icon-Serie' });
-    if (hasShopData && item.sd === 0) parts.push({ cat: 'special', key: 'never', f: b.neverInShop, why: 'Nie im Item Shop (Battle Pass, Aktion oder Paket)' });
+    if (hasShopData && item.sd === 0 && (cfg.neverInShopTypes || []).includes(normType(item.t)))
+      parts.push({ cat: 'special', key: 'never', f: b.neverInShop, why: 'Keine Shop-Historie (Battle Pass, Aktion oder nur im Paket)' });
 
     if (item.iv != null && item.iv <= b.ogSeasonMax) parts.push({ cat: 'historical', key: 'og', f: b.og, why: 'OG: eingeführt ' + (item.it || 'Kapitel 1, Saison ' + item.iv) });
     else if (item.iv != null && item.iv <= b.chapter1SeasonMax) parts.push({ cat: 'historical', key: 'ch1', f: b.chapter1, why: 'Aus Kapitel 1 (' + (item.it || 'Saison ' + item.iv) + ')' });
