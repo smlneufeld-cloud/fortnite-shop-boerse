@@ -513,7 +513,7 @@ function renderMain() {
   const t = FC.today;
   $('todayS').textContent = `${Math.round(t.score)} / 100 · ${t.debuts} Erstauftritte, ${t.longBack} Rückkehrer nach 90+ Tagen`;
   // Kurzfazit unter dem Score und ein Hinweis, wenn die Prognose unsicher ist (nur Anzeige, gleiche Zahlen)
-  $('lead').textContent = `${day(FC.period.from)} – ${day(FC.period.to)}. 50 = typischer Shop-Tag.`;
+  $('lead').textContent = `${day(FC.period.from)} – ${day(FC.period.to)}. 50 = typischer Shop-Tag. Eigene Skala, nicht die Shop-Bewertung der Startseite.`;
   const cb = $('confBadge');
   if (FC.confidence < 35) { cb.hidden = false; cb.className = 'badge warn2'; cb.textContent = 'sehr unsicher'; }
   else if (FC.confidence < 60) { cb.hidden = false; cb.className = 'badge ev'; cb.textContent = 'unsicher'; }
