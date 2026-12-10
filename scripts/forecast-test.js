@@ -64,6 +64,7 @@ assert.ok(bt.hitRate >= 0 && bt.hitRate <= 1);
   const i1 = R.prepare(st1, meta), i2 = R.prepare(st2, meta);
   const m1 = R.train(i1, Tc, { years: 1, step: 28 }), m2 = R.train(i2, Tc, { years: 1, step: 28 });
   const p1 = R.predictAll(i1, m1, Tc), p2 = R.predictAll(i2, m2, Tc);
+  assert.ok(p1.length > 100, 'Rückkehr: zu wenige Prognosen im Test');
   assert.strictEqual(p1.length, p2.length, 'Rückkehr: andere Item-Zahl');
   p1.forEach((x, k) => x.p.forEach((v, j) => assert.ok(Math.abs(v - p2[k].p[j]) < 1e-9, 'Leakage in der Rückkehr-Prognose')));
 }

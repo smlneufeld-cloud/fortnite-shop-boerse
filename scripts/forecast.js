@@ -79,7 +79,13 @@ async function main() {
   fs.mkdirSync(DIR, { recursive: true });
   const cfg = loadConfig();
   const prev = read(FILES.latest, null);
-  if (!FORCE && prev && prev.dataDate === TODAY) { console.log('Prognose für heute existiert schon, nichts zu tun.'); return; }
+  if (!FORCE && prev && prev.dataDate === TODAY) {
+    // Rückkehr-Prognose beim ersten Lauf fehlgeschlagen? Dann jetzt nachholen (braucht keinen API-Aufruf).
+    const ret = read(FILES.returns, null);
+    if (!ret || ret.dataDate !== TODAY) { console.log('Prognose für heute existiert schon, hole die Rückkehr-Prognose nach.'); runReturns(prev.source || {}); }
+    else console.log('Prognose für heute existiert schon, nichts zu tun.');
+    return;
+  }
 
   const shop = read(FILES.shop, {});
   const sections = [...new Set((shop.offers || []).map(o => o.section).filter(Boolean))];

@@ -73,7 +73,7 @@ function backtestReturns(items, T) {
   return {
     cutoffs: cuts.length, from: ds(cuts[0]), to: ds(cuts[cuts.length - 1]),
     horizons,
-    topWeek: tw.n ? { size: TOP_WEEK, lift: tw.exp ? Math.round(tw.hit / tw.exp * 100) / 100 : null, hits: Math.round(tw.hit / tw.n * 10) / 10, random: Math.round(tw.exp / tw.n * 10) / 10 } : null,
+    topWeek: tw.n ? { size: TOP_WEEK, lift: tw.exp ? tw.hit / tw.exp : null, hits: Math.round(tw.hit / tw.n * 10) / 10, random: Math.round(tw.exp / tw.n * 10) / 10 } : null,
     topMonth: tm.n ? { size: TOP_MONTH, hits: Math.round(tm.hit / tm.n * 10) / 10, random: Math.round(tm.exp / tm.n * 10) / 10 } : null,
     date: dErr.length ? {
       n: dErr.length, medianErr: med(dErr), within7: pc(w7 / dErr.length), within14: pc(w14 / dErr.length), inRange: pc(inRange / dErr.length),
