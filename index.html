@@ -254,6 +254,34 @@
   .stage { position:relative; min-height:0; overflow:hidden; perspective:900px;
            background:radial-gradient(ellipse 70% 75% at 50% 42%, color-mix(in srgb, var(--rc, #888) 70%, #fff 8%), color-mix(in srgb, var(--rc, #888) 35%, #07090c) 70%, #07090c);
            touch-action:pan-y; cursor:grab; }
+  .idDesc { margin:2px 0 10px; font-style:italic; color:var(--ink); line-height:1.45; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:5px 18px; margin:0 0 14px; font-size:.9375rem; }
+  .facts dt { color:var(--muted); font:600 .8125rem/1.6 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
+  .facts dd { margin:0; font-weight:500; }
+  .facts dd .now { color:var(--up); font-weight:600; }
+  .htab { width:100%; border-collapse:collapse; font-size:.875rem; }
+  .htab th { position:static; background:none; text-align:left; color:var(--muted); font:600 .75rem/1.2 var(--fc); letter-spacing:.1em; text-transform:uppercase; padding:0 0 6px; border-bottom:1px solid var(--line); }
+  .htab td { padding:6px 0; border-bottom:1px solid var(--line); }
+  .htab td:not(:first-child), .htab th:not(:first-child) { text-align:right; }
+  .htab tr.now td { color:var(--accent); font-weight:600; }
+  .hmore { margin-top:8px; }
+  .msec { border-top:1px solid var(--line); padding-top:14px; margin-bottom:16px; }
+  .msec .lbl { margin-bottom:9px; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:6px; }
+  .thumb { position:relative; display:block; padding:0; border:1px solid var(--line); border-top:2px solid var(--rc, var(--line)); border-radius:2px;
+           background:var(--ph); cursor:pointer; overflow:hidden; color:inherit; font:inherit; text-align:left; }
+  .thumb img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
+  .thumb span { display:block; padding:3px 5px 4px; font:600 .75rem/1.15 var(--fc); letter-spacing:.02em; background:var(--surface);
+                white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .thumb[aria-pressed="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .thumb:hover { border-color:var(--ink); }
+  .tech { font-size:.8125rem; color:var(--muted); line-height:1.7; overflow-wrap:anywhere; }
+  .tech code { color:var(--ink); font-size:.8125rem; }
+  .tech a { color:var(--accent); margin-right:12px; }
+  .vidBtn { position:absolute; right:12px; bottom:12px; z-index:3; cursor:pointer; padding:7px 12px 6px; border:0; border-radius:2px;
+            background:rgba(0,0,0,.62); color:#fff; font:700 .875rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
+  .vidBtn:hover { background:rgba(0,0,0,.8); }
+  .stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; z-index:2; background:#000; }
   .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
                   background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
   .tilt { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.7,.2,1); will-change:transform; }
@@ -609,6 +637,7 @@
     <div class="stage" id="idStage">
       <div class="tilt" id="idTilt"><div class="spin"><img id="idBig" alt="" referrerpolicy="no-referrer" draggable="false"></div></div>
       <i class="floor"></i>
+      <button type="button" class="vidBtn" id="idVidBtn" hidden>▶ Video</button>
     </div>
     <div class="idInfo">
     <div class="idTop">
@@ -617,11 +646,13 @@
         <div class="lbl" id="idSection"></div>
         <h2 id="idName"></h2>
         <div class="idPrice" id="idPrice"></div>
+        <p class="idDesc" id="idDesc" hidden></p>
         <div class="sm" id="idMeta"></div>
       </div>
     </div>
     <div class="idHist" id="idHist" hidden></div>
     <div class="idVote" id="idVote"></div>
+    <div id="idMore"></div>
     <div class="dlgBtns">
       <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg ansehen ↗</a>
       <button type="button" id="idRate" hidden>Eigener Wert</button>
@@ -1102,6 +1133,35 @@ $('rFile').addEventListener('change', async () => {
 
 /* ---------- Detailfenster ---------- */
 const VOTES = [['4', '🔥'], ['3', '😍'], ['2', '😐'], ['1', '🤮'], ['0', '💩']];
+function renderVote(o) {
+  const v = $('idVote'); v.textContent = '';
+  const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Bewertung der Spieler auf fortnite.gg';
+  v.append(h);
+  if (o.gg && o.gg.votes) {
+    const bar = document.createElement('div'); bar.className = 'vbar';
+    const fire = document.createElement('i'); fire.style.width = o.gg.score + '%'; bar.append(fire);
+    v.append(bar);
+    if (o.gg.counts && Object.keys(o.gg.counts).length) {
+      const grid = document.createElement('div'); grid.className = 'vopts';
+      for (const [k, emo] of VOTES) {
+        const c = document.createElement('div'); c.className = 'vopt';
+        const e = document.createElement('span'); e.textContent = emo;
+        const b = document.createElement('b'); b.textContent = o.gg.counts[k] ?? '–';
+        c.append(e, b); grid.append(c);
+      }
+      v.append(grid);
+    }
+    const sum = document.createElement('div'); sum.className = 'vsum';
+    const sc = document.createElement('span'); sc.innerHTML = '<span class="big"></span> / 100';
+    sc.firstChild.textContent = fmtPct(o.gg.score);
+    const vt = document.createElement('span'); vt.textContent = fmt(o.gg.votes) + ' Stimmen';
+    sum.append(sc, vt); v.append(sum);
+  } else {
+    const p = document.createElement('p'); p.className = 'sm';
+    p.textContent = SHOP && SHOP.ggSource ? 'Für dieses Angebot gibt es auf fortnite.gg keine Bewertung.' : 'Noch keine Daten von fortnite.gg. Sie kommen mit dem nächsten Lauf des Workflows.';
+    v.append(p);
+  }
+}
 function openItem(o, kind) {
   const d = $('itemDlg');
   // Großes Bild links: das Shop-Bild des Angebots, Hintergrund in der Farbe des Shop-Bereichs
@@ -1159,38 +1219,13 @@ function openItem(o, kind) {
   }
   hi.hidden = !hi.childNodes.length;
 
-  const v = $('idVote'); v.textContent = '';
-  const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Bewertung der Spieler auf fortnite.gg';
-  v.append(h);
-  if (o.gg && o.gg.votes) {
-    const bar = document.createElement('div'); bar.className = 'vbar';
-    const fire = document.createElement('i'); fire.style.width = o.gg.score + '%'; bar.append(fire);
-    v.append(bar);
-    if (o.gg.counts && Object.keys(o.gg.counts).length) {
-      const grid = document.createElement('div'); grid.className = 'vopts';
-      for (const [k, emo] of VOTES) {
-        const c = document.createElement('div'); c.className = 'vopt';
-        const e = document.createElement('span'); e.textContent = emo;
-        const b = document.createElement('b'); b.textContent = o.gg.counts[k] ?? '–';
-        c.append(e, b); grid.append(c);
-      }
-      v.append(grid);
-    }
-    const sum = document.createElement('div'); sum.className = 'vsum';
-    const sc = document.createElement('span'); sc.innerHTML = '<span class="big"></span> / 100';
-    sc.firstChild.textContent = fmtPct(o.gg.score);
-    const vt = document.createElement('span'); vt.textContent = fmt(o.gg.votes) + ' Stimmen';
-    sum.append(sc, vt); v.append(sum);
-  } else {
-    const p = document.createElement('p'); p.className = 'sm';
-    p.textContent = SHOP && SHOP.ggSource ? 'Für dieses Angebot gibt es auf fortnite.gg keine Bewertung.' : 'Noch keine Daten von fortnite.gg. Sie kommen mit dem nächsten Lauf des Workflows.';
-    v.append(p);
-  }
+  renderVote(o);
+  loadDetail({ offer: o });
   const link = $('idLink');
   link.href = o.gg && o.gg.ggId ? 'https://fortnite.gg/cosmetics?id=' + o.gg.ggId
     : 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + o.name);
   d.returnValue = '';
-  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   d.scrollTop = 0; d.querySelector('.idInfo').scrollTop = 0;   // oben anfangen (Bild zuerst), auch am Handy
 }
 $('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
@@ -1908,8 +1943,8 @@ function openCos(c) {
   // "added" ist bei alten Items das Datum, an dem die API sie erfasst hat; früherer Shop-Tag gewinnt
   const since = c.a && c.f && c.f < c.a ? c.f : c.a;
   if (since) meta.push('Im Spiel seit ' + day(since));
+  // Set, Reihe, Eingeführt usw. stehen in der Faktenliste darunter
   $('idMeta').textContent = '';
-  meta.forEach((m, i) => { if (i) $('idMeta').append(document.createElement('br')); $('idMeta').append(document.createTextNode(m)); });
   const hi = $('idHist'); hi.textContent = '';
   const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Shop-Historie'; hi.append(h);
   const p = document.createElement('p'); p.className = 'sm';
@@ -1922,9 +1957,176 @@ function openCos(c) {
   else p.textContent = 'Für dieses Item ist keine Shop-Historie bekannt.';
   hi.append(p); hi.hidden = false;
   $('idLink').href = 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + (c.e || c.n));
+  loadDetail({ cos: c });
   d.returnValue = '';
-  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
   d.scrollTop = 0; d.querySelector('.idInfo').scrollTop = 0;
+}
+
+/* ---------- Item-Details (wie eine Item-Seite): live von fortnite-api.com nachgeladen ----------
+   Beschreibung, komplette Shop-Historie, Stile, Video; dazu aus unseren Daten: Set, Bundle, Preis, Bewertung. */
+const DETAIL = new Map();
+let detailToken = 0;
+const offerParts = o => { const [ids, bundle] = String(o.id).split('|'); return { ids: ids ? ids.split('+') : [], bundle: bundle || '' }; };
+const lc = x => String(x || '').toLowerCase();
+function fetchDetail(id) {
+  const k = lc(id);
+  if (!DETAIL.has(k)) DETAIL.set(k, fetch('https://fortnite-api.com/v2/cosmetics/br/' + encodeURIComponent(id) + '?language=de&responseFlags=4')
+    .then(r => r.ok ? r.json() : null).then(j => (j && j.data) || null).catch(() => null));
+  return DETAIL.get(k);
+}
+// Zusammenhängende Shop-Tage = ein Auftritt
+function stintsOf(dates) {
+  const out = [];
+  for (const d of [...new Set(dates)].sort()) {
+    const last = out[out.length - 1];
+    if (last && t(d) - t(last.end) <= DAY_MS) { last.end = d; last.n++; } else out.push({ start: d, end: d, n: 1 });
+  }
+  return out.reverse();
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function thumbBtn(name, src, color, onClick) {
+  const b = el('button', 'thumb'); b.type = 'button'; b.title = name;
+  if (color) b.style.setProperty('--rc', color);
+  if (src) { const i = el('img'); i.loading = 'lazy'; i.alt = ''; i.referrerPolicy = 'no-referrer'; i.src = src; i.onerror = () => i.remove(); b.append(i); }
+  b.append(el('span', null, name));
+  b.addEventListener('click', onClick);
+  return b;
+}
+function stopVideo() {
+  const f = $('idStage').querySelector('iframe'); if (f) f.remove();
+  $('idVidBtn').textContent = '▶ Video';
+}
+$('idVidBtn').addEventListener('click', () => {
+  const st = $('idStage'), vid = $('idVidBtn').dataset.v;
+  if (st.querySelector('iframe')) { stopVideo(); return; }
+  if (!vid) return;
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&mute=1&loop=1&playlist=' + encodeURIComponent(vid) + '&rel=0&modestbranding=1';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.title = 'Video';
+  st.append(f); $('idVidBtn').textContent = '✕ Bild';
+});
+$('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
+
+async function loadDetail({ offer, cos }) {
+  const my = ++detailToken;
+  $('idDesc').hidden = true; $('idDesc').textContent = '';
+  $('idMore').textContent = ''; $('idVidBtn').hidden = true; stopVideo();
+  let id = cos ? cos.id : null, bundleIds = null;
+  if (offer) {
+    const p = offerParts(offer);
+    if (p.bundle && p.ids.length > 1) bundleIds = p.ids;
+    else id = p.ids[0] || (offer.track && !String(offer.track).startsWith('bundle:') ? offer.track : null);
+  }
+  const [api] = await Promise.all([id ? fetchDetail(id) : null, loadItems()]);
+  if (my !== detailToken) return;
+  const byId = new Map((ITEMS || []).map(x => [lc(x.id), x]));
+  const c = cos || (id ? byId.get(lc(id)) : null);
+  // Im Shop von heute? (Preis, Restzeit, Bewertung auch für "Alle Items")
+  const live = !offer && SHOP && id ? SHOP.offers.find(o => { const p = offerParts(o); return !p.bundle && p.ids.some(x => lc(x) === lc(id)); }) : null;
+  const bundles = SHOP && id ? SHOP.offers.filter(o => { const p = offerParts(o); return p.bundle && p.ids.some(x => lc(x) === lc(id)); }) : [];
+
+  if (api && api.description) { $('idDesc').textContent = api.description; $('idDesc').hidden = false; }
+  if (live) {
+    const pr = $('idPrice'); pr.textContent = ''; pr.hidden = false;
+    pr.append(vbImg(), document.createTextNode(fmt(live.price)));
+    if (live.gg) { $('idVote').hidden = false; renderVote(live); }
+    const left = leftText(live.until);
+    $('idMeta').textContent = left ? 'Gerade im Shop, noch ' + left : 'Gerade im Shop';
+  }
+
+  // Fakten + Shop-Historie (Tabelle der Auftritte)
+  const dates = (api && Array.isArray(api.shopHistory) ? api.shopHistory.map(d => String(d).slice(0, 10)) : (offer && offer.hist) || []).filter(d => d <= shopDay());
+  const hi = $('idHist');
+  if (!bundleIds) {
+    hi.textContent = ''; hi.hidden = false;
+    const dl = el('dl', 'facts');
+    const fact = (k, v) => { if (v == null || v === '') return; dl.append(el('dt', null, k)); const dd = el('dd'); if (v instanceof Node) dd.append(v); else dd.textContent = v; dl.append(dd); };
+    const stints = stintsOf(dates);
+    const never = c ? c.sd === 0 && !dates.length : false;
+    // Ohne Live-Daten (API nicht erreichbar) zählen die Werte aus data/items.json
+    const lastD = dates.length ? dates[dates.length - 1] : c && c.l;
+    const nSt = stints.length || (c && c.sa) || 0, nDays = dates.length || (c && c.sd) || 0;
+    fact('Quelle', nDays ? 'Item-Shop' : never ? 'Nicht über den Shop (z. B. Battle Pass, Event, Belohnung)' : null);
+    const intro = api && api.introduction ? api.introduction.text : (c && c.iv != null && ITEMS_META && ITEMS_META.seasons ? ITEMS_META.seasons[c.iv] : null);
+    fact('Eingeführt', intro ? String(intro).replace(/^Eingeführt in:?\s*/i, '').replace(/^Eingeführt:?\s*/i, '') : null);
+    const added = (api && api.added ? String(api.added).slice(0, 10) : c && c.a) || null;
+    const first = dates[0] || (c && c.f);
+    const rel = first && (!added || first < added) ? first : added;
+    if (rel) fact('Erschienen', day(rel));
+    if (lastD) {
+      const n = daysSince(lastD);
+      const sp = el('span', n <= 0 ? 'now' : null, n <= 0 ? day(lastD) + ' (heute)' : `${day(lastD)} (vor ${fmt(n)} ${n === 1 ? 'Tag' : 'Tagen'})`);
+      fact('Zuletzt gesehen', sp);
+      if (nSt) fact('Auftritte', `${fmt(nSt)} (${fmt(nDays)} ${nDays === 1 ? 'Tag' : 'Tage'} im Shop)`);
+    }
+    if (api && api.set && api.set.text) fact('Set', api.set.value || api.set.text);
+    else if (c && c.set) fact('Set', c.set);
+    if (api && api.series && api.series.value) fact('Reihe', api.series.value);
+    if (c && c.e) fact('Englisch', c.e);
+    hi.append(dl);
+    if (stints.length) {
+      hi.append(el('div', 'lbl', 'Shop-Historie'));
+      const tb = el('table', 'htab');
+      const head = el('tr'); head.append(el('th', null, 'Datum'), el('th', null, 'Tage'), el('th', null, 'Vor'));
+      const th = el('thead'); th.append(head); tb.append(th);
+      const body = el('tbody'); tb.append(body);
+      const row = s0 => {
+        const tr = el('tr', daysSince(s0.end) <= 0 ? 'now' : null);
+        tr.append(el('td', null, s0.n > 1 ? `${day(s0.start).slice(0, 6)} – ${day(s0.end)}` : day(s0.start)),
+          el('td', null, fmt(s0.n)), el('td', null, daysSince(s0.end) <= 0 ? 'heute' : fmt(daysSince(s0.end)) + ' T.'));
+        body.append(tr);
+      };
+      stints.slice(0, 12).forEach(row);
+      hi.append(tb);
+      if (stints.length > 12) {
+        const b = el('button', 'link hmore', `Alle ${fmt(stints.length)} Auftritte zeigen`); b.type = 'button';
+        b.addEventListener('click', () => { stints.slice(12).forEach(row); b.remove(); });
+        hi.append(b);
+      }
+    }
+  }
+
+  const more = $('idMore');
+  const section = (title, nodes) => { if (!nodes.length) return; const sec = el('div', 'msec'); sec.append(el('div', 'lbl', title)); const g = el('div', 'thumbs'); g.append(...nodes); sec.append(g); more.append(sec); };
+  // Bundle-Inhalt
+  if (bundleIds) section('Enthält', bundleIds.map(x => byId.get(lc(x))).filter(Boolean)
+    .map(x => thumbBtn(x.n, aImg(x), rarOf(x).c, () => openCos(x))));
+  // Stile: Klick zeigt den Stil groß links
+  const opts = api && Array.isArray(api.variants) ? api.variants.flatMap(v => (v.options || []).filter(o => o.image).map(o => ({ ...o, ch: v.type || v.channel }))) : [];
+  if (opts.length > 1) {
+    const btns = opts.slice(0, 40).map((o, i) => {
+      const b = thumbBtn(o.name || o.ch || 'Stil', o.image, null, () => {
+        btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        stopVideo(); showStage([o.image], $('idStage').style.getPropertyValue('--rc'), o.name || '');
+      });
+      b.setAttribute('aria-pressed', 'false');
+      return b;
+    });
+    section(`Stile (${fmt(opts.length)})`, btns);
+  }
+  // Gleiches Set
+  const setName = (api && api.set && api.set.value) || (c && c.set);
+  if (setName && ITEMS) {
+    const same = ITEMS.filter(x => x.set === setName && lc(x.id) !== lc(id)).slice(0, 30);
+    section(`Teil des Sets „${setName}“`, same.map(x => thumbBtn(x.n, aImg(x), rarOf(x).c, () => openCos(x))));
+  }
+  // Im Bundle (heute im Shop)
+  if (bundles.length) section('Gerade im Bundle', bundles.map(b => thumbBtn(`${b.name} · ${fmt(b.price)}`, b.image, b.color, () => openItem(b, 'neutral'))));
+  // Technisches + Bilder
+  if (id) {
+    const sec = el('div', 'msec'); sec.append(el('div', 'lbl', 'Technisches'));
+    const tech = el('div', 'tech');
+    tech.append('ID: ', el('code', null, api ? api.id : id));
+    const imgs = api && api.images ? [['Icon', api.images.icon], ['Featured', api.images.featured], ['LEGO', api.images.lego && (api.images.lego.large || api.images.lego.small)]].filter(x => x[1]) : [];
+    if (imgs.length) {
+      tech.append(el('br'), 'Bilder: ');
+      for (const [n, u] of imgs) { const a = el('a', null, n + ' ↗'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; tech.append(a); }
+    }
+    sec.append(tech); more.append(sec);
+  }
+  // Video-Vorschau (YouTube, nur auf Klick)
+  if (api && api.showcaseVideo) { $('idVidBtn').dataset.v = api.showcaseVideo; $('idVidBtn').hidden = false; }
 }
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
