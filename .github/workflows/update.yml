@@ -23,6 +23,10 @@ jobs:
       - name: Shop-Prognose berechnen
         run: node scripts/forecast.js
         continue-on-error: true
+      # Alle Items für den Reiter „Alle Items“: einmal pro Tag, ein Fehler hält nichts auf
+      - name: Alle Items aktualisieren
+        run: node scripts/items.js
+        continue-on-error: true
       - name: Änderungen speichern
         run: |
           git config user.name "github-actions"

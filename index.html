@@ -146,6 +146,23 @@
 
   #listSeg { margin:0 0 14px; }
 
+  /* Reiter "Alle Items": Seltenheit als farbige Kante oben */
+  .card.cos { border-top:3px solid var(--rc, var(--line)); }
+  .card.cos .bd.now { background:var(--up); color:#fff; }
+  .card.cos .meta { flex-wrap:nowrap; padding-bottom:2px; }
+  .card.cos .rar { color:var(--rc); font:600 .875rem/1.2 var(--fc); letter-spacing:.02em;
+                   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .card.cos .meta2 { flex-wrap:nowrap; }
+  .card.cos .ty { color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .card.cos .sh { flex:none; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+  .card.cos .sh::before { content:""; width:12px; height:12px; background:currentColor; opacity:.85;
+    -webkit-mask:var(--cart) center/contain no-repeat; mask:var(--cart) center/contain no-repeat; }
+  .card.cos .sh.now { color:var(--up); }
+  .card.cos .sh.long { color:var(--accent); }
+  :root { --cart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.6'/%3E%3Ccircle cx='18' cy='20' r='1.6'/%3E%3Cpath d='M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.9a1.5 1.5 0 0 0 1.5-1.1L21.5 7H6.2'/%3E%3C/svg%3E"); }
+  .more { color:var(--muted); font-size:.875rem; text-align:center; padding:18px 0 4px; }
+  .tchip i { width:8px; height:8px; border-radius:50%; background:var(--rc); flex:none; }
+
   /* Timer im Kennzahlenband */
   .strip .first { display:flex; flex-wrap:wrap; align-items:stretch; justify-content:space-between; gap:14px 24px; }
   .clock { flex:1 1 230px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
@@ -324,8 +341,10 @@
            background:transparent; color:var(--muted); font:600 .875rem/1.1 var(--fc); letter-spacing:.04em; text-decoration:line-through; }
   .tchip b { font-weight:500; color:var(--muted); }
   .tchip[aria-pressed="true"] { color:var(--ink); border-color:var(--ink); text-decoration:none; background:color-mix(in srgb, var(--ink) 6%, transparent); }
-  #pChips .tchip { text-decoration:none; }
-  #pChips .tchip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); background:transparent; }
+  #pChips .tchip, #aSort .tchip, #aShop .tchip { text-decoration:none; }
+  #pChips .tchip[aria-pressed="true"], #aSort .tchip[aria-pressed="true"], #aShop .tchip[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); background:transparent; }
+  /* langes Filter-Panel (Alle Items) auf kleinen Bildschirmen scrollbar */
+  .fpanel { max-height:calc(100vh - var(--hdrH, 0px) - 140px); overflow-y:auto; overscroll-behavior:contain; }
   .fsec .fld { display:block; margin-top:8px; }
   .fsec .fld input { width:140px; }
   .ffoot { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:12px; }
@@ -490,6 +509,7 @@
       <button data-l="out" aria-pressed="false">Nicht mehr im Shop <b id="cOut"></b></button>
       <button data-l="leaving" aria-pressed="false">Läuft heute aus <b id="cLeave"></b></button>
       <button data-l="money" aria-pressed="false">Echtgeld <b id="cMoney"></b></button>
+      <button data-l="all" aria-pressed="false">Alle Items <b id="cItems"></b></button>
     </div>
     <div class="tools">
       <label class="fld search"><span class="vh">Suche</span><input id="q" type="search" placeholder="Suchen …"></label>
@@ -507,11 +527,23 @@
               <button data-v="az" aria-pressed="false">A–Z</button>
             </div>
           </div>
+          <div class="fsec" id="fSort" hidden>
+            <div class="lbl">Sortierung</div>
+            <div class="tchips" id="aSort"></div>
+          </div>
+          <div class="fsec" id="fShop" hidden>
+            <div class="lbl">Item-Shop</div>
+            <div class="tchips" id="aShop"></div>
+          </div>
           <div class="fsec">
             <div class="lbl fhead">Was anzeigen <span><button type="button" class="link" id="tAll">Alle</button> · <button type="button" class="link" id="tNone">Keine</button></span></div>
             <div class="tchips" id="tChips"></div>
           </div>
-          <div class="fsec">
+          <div class="fsec" id="fRar" hidden>
+            <div class="lbl fhead">Seltenheit <span><button type="button" class="link" id="rAll">Alle</button></span></div>
+            <div class="tchips" id="aRar"></div>
+          </div>
+          <div class="fsec" id="fPrice">
             <div class="lbl">Preis bis</div>
             <div class="tchips" id="pChips"></div>
             <label class="fld"><span class="vh">Max. Preis in V-Bucks</span><input id="maxp" type="number" min="0" step="100" placeholder="Eigener Wert"></label>
@@ -533,6 +565,7 @@
     <p class="warn" id="warn" hidden></p>
     <div class="grid" id="todayGrid" hidden></div>
     <div id="todaySections"></div>
+    <div id="allMore" class="more" hidden></div>
   </section>
 
   <p class="note">Gesamtwert = Summe aller Angebote im Shop zum aktuellen V-Bucks-Preis, Bundles zählen einmal.
@@ -1038,6 +1071,7 @@ function openItem(o, kind) {
   const d = $('itemDlg');
   itemCur = o;
   $('idRate').hidden = !o.outfit;
+  $('idPrice').hidden = false; $('idVote').hidden = false;
   $('idRate').textContent = typeof RATINGS[o.track] === 'number' ? 'Eigenen Wert ändern' : 'Eigenen Wert eintragen';
   $('idSection').textContent = o.section || '';
   $('idName').textContent = o.name;
@@ -1335,7 +1369,11 @@ async function loadShop() {
     try { localStorage.setItem('view', view); } catch (err) {}
     renderToday();
   });
-  $('q').addEventListener('input', renderToday);
+  let qTimer = 0;   // bei "Alle Items" (15.000 Einträge) erst kurz nach dem Tippen filtern
+  $('q').addEventListener('input', () => {
+    clearTimeout(qTimer);
+    if (tab === 'all') qTimer = setTimeout(renderToday, 140); else renderToday();
+  });
   $('maxp').addEventListener('input', renderToday);
   renderToday();
   renderRating();
@@ -1405,9 +1443,21 @@ $('fBtn').addEventListener('click', e => { e.stopPropagation(); setPanel($('fPan
 $('fPanel').addEventListener('click', e => e.stopPropagation());   // Klicks im Panel lassen es offen
 document.addEventListener('click', () => { if (!$('fPanel').hidden) setPanel(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('fPanel').hidden) { setPanel(false); $('fBtn').focus(); } });
-$('tAll').addEventListener('click', () => { HIDDEN.clear(); saveHidden(); renderToday(); });
-$('tNone').addEventListener('click', () => { for (const [k] of TYPES) HIDDEN.add(k); saveHidden(); renderToday(); });
+$('tAll').addEventListener('click', () => {
+  if (tab === 'all') { aHidden.clear(); lsSet('aHidden', []); } else { HIDDEN.clear(); saveHidden(); }
+  renderToday();
+});
+$('tNone').addEventListener('click', () => {
+  if (tab === 'all') { for (const [k] of ATYPES) aHidden.add(k); lsSet('aHidden', [...aHidden]); }
+  else { for (const [k] of TYPES) HIDDEN.add(k); saveHidden(); }
+  renderToday();
+});
 $('fReset').addEventListener('click', () => {
+  if (tab === 'all') {
+    aHidden.clear(); aRarOff.clear(); aShop = 'any'; aSort = 'new'; $('q').value = '';
+    lsSet('aHidden', []); lsSet('aRarOff', []); lsSet('aShop', aShop); lsSet('aSort', aSort);
+    renderToday(); return;
+  }
   HIDDEN.clear(); saveHidden(); $('maxp').value = ''; $('q').value = '';
   view = 'shop'; try { localStorage.setItem('view', view); } catch (e) {}
   $('viewSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
@@ -1415,6 +1465,16 @@ $('fReset').addEventListener('click', () => {
 });
 
 function renderToday() {
+  const isAll = tab === 'all';
+  for (const id of ['fSort', 'fShop', 'fRar']) $(id).hidden = !isAll;
+  $('fPrice').hidden = isAll;
+  if (!isAll) $('allMore').hidden = true;
+  if (isAll) {
+    $('cbRow').hidden = true; $('fView').hidden = true;
+    $('todayGrid').hidden = false; $('todaySections').hidden = true;
+    renderAll();
+    return;
+  }
   $('cCb').textContent = SHOP.offers.filter(o => isComeback(o, SHOP.date)).length;
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
@@ -1583,6 +1643,223 @@ function fill(el, list, emptyText, kind) {
   }
   el.append(frag);
 }
+
+/* ---------- Alle Items: jedes Cosmetic, das es je gab (data/items.json, täglich aus fortnite-api.com) ---------- */
+const ATYPES = [
+  ['outfit', 'Skins'], ['backpack', 'Backblings'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'], ['emote', 'Emotes'],
+  ['wrap', 'Lackierungen'], ['shoe', 'Kicks'], ['contrail', 'Kondensstreifen'], ['loadingscreen', 'Ladebildschirme'],
+  ['music', 'Musik'], ['pet', 'Haustiere'], ['sidekick', 'Sidekicks'], ['aura', 'Auren'], ['toy', 'Spielzeuge'],
+  ['spray', 'Sprays'], ['emoji', 'Emoticons'], ['banner', 'Banner'], ['other', 'Sonstiges'],
+];
+const ATYPE = new Map(ATYPES);
+// Einzahl für die Karten
+const ATYPE1 = new Map([['outfit', 'Skin'], ['backpack', 'Backbling'], ['pickaxe', 'Spitzhacke'], ['glider', 'Gleiter'], ['emote', 'Emote'],
+  ['wrap', 'Lackierung'], ['shoe', 'Kicks'], ['contrail', 'Kondensstreifen'], ['loadingscreen', 'Ladebildschirm'], ['music', 'Musik'],
+  ['pet', 'Haustier'], ['sidekick', 'Sidekick'], ['aura', 'Aura'], ['toy', 'Spielzeug'], ['spray', 'Spray'], ['emoji', 'Emoticon'],
+  ['banner', 'Banner'], ['other', 'Sonstiges']]);
+const ARAR = [
+  ['common', 'Gewöhnlich', '#8A9099'], ['uncommon', 'Ungewöhnlich', '#45A834'], ['rare', 'Selten', '#2F86E0'],
+  ['epic', 'Episch', '#A25BE0'], ['legendary', 'Legendär', '#E58A2E'], ['mythic', 'Mythisch', '#D9AE00'],
+  ['exotic', 'Exotisch', '#2BB8CC'], ['icon', 'Ikonen', '#2CB5AE'], ['marvel', 'Marvel', '#D23A3A'],
+  ['dc', 'DC', '#4A6BDB'], ['starwars', 'Star Wars', '#B9A15E'], ['gaminglegends', 'Gaming-Legenden', '#7A55D6'],
+  ['lava', 'Lava', '#E8622F'], ['frozen', 'Eis', '#78B9E8'], ['slurp', 'Schlürf', '#21C2AE'], ['dark', 'Dunkel', '#C03AAE'],
+  ['shadow', 'Schatten', '#77777F'],
+];
+const RAR = new Map(ARAR.map(([k, l, c]) => [k, { l, c }]));
+const rarOf = c => RAR.get(c.r) || { l: c.r ? c.r[0].toUpperCase() + c.r.slice(1) : 'Unbekannt', c: '#8A9099' };
+const tyOf = c => c.t === 'petcarrier' ? 'pet' : ATYPE.has(c.t) ? c.t : 'other';
+const ASORTS = [['new', 'Neueste zuerst'], ['az', 'A–Z'], ['last', 'Zuletzt im Shop'], ['pause', 'Am längsten weg'], ['often', 'Am häufigsten im Shop']];
+const ASHOP = [['any', 'Alle'], ['now', 'Gerade im Shop'], ['shop', 'Schon im Shop'], ['never', 'Nie im Shop']];
+const aImg = c => c.img === 0 ? null : c.img || 'https://fortnite-api.com/images/cosmetics/br/' + c.id.toLowerCase() + '/smallicon.png';
+
+let ITEMS = null, ITEMS_META = null, itemsLoading = null;
+const COLL = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let aSort = lsGet('aSort', 'new'), aShop = lsGet('aShop', 'any');
+let aHidden = new Set(lsGet('aHidden', [])), aRarOff = new Set(lsGet('aRarOff', []));
+if (!ASORTS.some(x => x[0] === aSort)) aSort = 'new';
+if (!ASHOP.some(x => x[0] === aShop)) aShop = 'any';
+
+function loadItems() {
+  if (!itemsLoading) itemsLoading = fetch('data/items.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !Array.isArray(j.items)) return null;
+    ITEMS_META = j;
+    // Suchtext einmal vorbereiten (deutscher + englischer Name, Set, Reihe)
+    for (const c of j.items) { c.q = [c.n, c.e, c.set, c.s].filter(Boolean).join(' ').toLowerCase(); c.ty = tyOf(c); }
+    ITEMS = j.items;
+    $('cItems').textContent = fmt(ITEMS.length);
+    return ITEMS;
+  }).catch(() => null);
+  return itemsLoading;
+}
+// "Gerade im Shop": im Shop von heute (Datenstand der Seite) oder laut API zuletzt an/nach diesem Tag
+const shopDay = () => (SHOP && SHOP.date) || new Date().toISOString().slice(0, 10);
+const inShopNow = c => !!c.l && c.l >= shopDay();
+const daysSince = d => Math.round((t(shopDay()) - t(d)) / DAY_MS);
+
+function chipRow(box, opts, isOn, onClick) {
+  box.textContent = '';
+  for (const [k, label, extra] of opts) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tchip';
+    b.setAttribute('aria-pressed', String(isOn(k)));
+    if (extra && extra.color) { const i = document.createElement('i'); i.style.setProperty('--rc', extra.color); b.append(i); }
+    b.append(document.createTextNode(label));
+    if (extra && extra.n !== undefined) { const n = document.createElement('b'); n.textContent = fmt(extra.n); b.append(' ', n); }
+    b.addEventListener('click', () => onClick(k));
+    box.append(b);
+  }
+}
+
+let allToken = 0, allList = [], allShown = 0, allObs = null;
+const ALL_STEP = 120;
+async function renderAll() {
+  const my = ++allToken;
+  const grid = $('todayGrid'), more = $('allMore');
+  if (!ITEMS) {
+    grid.textContent = ''; const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Alle Items werden geladen …'; grid.append(p);
+    $('cmp').hidden = true; more.hidden = true;
+    await loadItems();
+    if (my !== allToken || tab !== 'all') return;
+    if (!ITEMS) { p.textContent = 'Die Item-Liste konnte nicht geladen werden. Bitte später noch einmal versuchen.'; return; }
+  }
+  const q = $('q').value.trim().toLowerCase();
+  const words = q ? q.split(/\s+/) : [];
+  // Zuerst nach Suche + Item-Shop + Seltenheit filtern, die Typ-Zahlen beziehen sich darauf
+  const base = ITEMS.filter(c => (!words.length || words.every(w => c.q.includes(w)))
+    && (aShop === 'any' || (aShop === 'now' ? inShopNow(c) : aShop === 'shop' ? c.sd > 0 : !c.sd))
+    && !aRarOff.has(c.r));
+  const counts = {};
+  for (const c of base) counts[c.ty] = (counts[c.ty] || 0) + 1;
+  const list = base.filter(c => !aHidden.has(c.ty));
+  const cmpName = (a, b) => COLL.compare(a.n, b.n);
+  const by = {
+    new: (a, b) => (b.a || '').localeCompare(a.a || '') || cmpName(a, b),
+    az: cmpName,
+    last: (a, b) => (b.l || '').localeCompare(a.l || '') || cmpName(a, b),
+    pause: (a, b) => (!a.l) - (!b.l) || (a.l || '').localeCompare(b.l || '') || cmpName(a, b),
+    often: (a, b) => (b.sd || 0) - (a.sd || 0) || cmpName(a, b),
+  }[aSort];
+  list.sort(by);
+
+  // Filter-Panel
+  chipRow($('aSort'), ASORTS, k => k === aSort, k => { aSort = k; lsSet('aSort', k); renderToday(); });
+  chipRow($('aShop'), ASHOP, k => k === aShop, k => { aShop = k; lsSet('aShop', k); renderToday(); });
+  const rarCount = {};
+  for (const c of ITEMS) rarCount[c.r] = (rarCount[c.r] || 0) + 1;
+  chipRow($('aRar'), ARAR.filter(([k]) => rarCount[k]).map(([k, l, c]) => [k, l, { color: c }]), k => !aRarOff.has(k),
+    k => { aRarOff.has(k) ? aRarOff.delete(k) : aRarOff.add(k); lsSet('aRarOff', [...aRarOff]); renderToday(); });
+  chipRow($('tChips'), ATYPES.filter(([k]) => counts[k] || aHidden.has(k)).map(([k, l]) => [k, l, { n: counts[k] || 0 }]), k => !aHidden.has(k),
+    k => { aHidden.has(k) ? aHidden.delete(k) : aHidden.add(k); lsSet('aHidden', [...aHidden]); renderToday(); });
+  const active = (aHidden.size ? 1 : 0) + (aRarOff.size ? 1 : 0) + (aShop !== 'any' ? 1 : 0);
+  $('fBadge').hidden = !active; $('fBadge').textContent = active;
+  $('fBtn').classList.toggle('on', !!active);
+  $('fcount').textContent = `${fmt(list.length)} von ${fmt(ITEMS.length)} Items`;
+
+  const sum = $('cmp'); sum.textContent = ''; sum.hidden = false;
+  const b = document.createElement('b'); b.textContent = fmt(list.length) + (list.length === 1 ? ' Item' : ' Items');
+  const everShop = ITEMS.filter(c => c.sd > 0).length;
+  sum.append(b, ` von ${fmt(ITEMS.length)}, die es je gab. ${fmt(everShop)} davon waren schon im Item-Shop`
+    + (ITEMS_META && ITEMS_META.date ? `. Stand: ${day(ITEMS_META.date)}.` : '.'));
+
+  allList = list; allShown = 0;
+  grid.textContent = '';
+  if (!list.length) {
+    const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Keine Treffer. Passe die Suche oder den Filter an.'; grid.append(p);
+    more.hidden = true; return;
+  }
+  if (!allObs) allObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && tab === 'all') allMore(); }, { rootMargin: '1200px 0px' });
+  allMore();
+}
+// Immer nur einen Teil der Karten zeichnen; beim Runterscrollen kommen die nächsten dazu
+function allMore() {
+  if (allShown >= allList.length) return;
+  const next = allList.slice(allShown, allShown + ALL_STEP);
+  allShown += next.length;
+  $('todayGrid').append(cosCards(next));
+  const more = $('allMore');
+  more.hidden = false;
+  more.textContent = allShown < allList.length ? `${fmt(allShown)} von ${fmt(allList.length)} angezeigt, weiter scrollen für mehr` : `Alle ${fmt(allList.length)} angezeigt`;
+  // Neu beobachten: Ist das Ende noch in Sichtweite, kommt gleich (im nächsten Frame) der nächste Teil
+  if (allShown < allList.length) { allObs.unobserve(more); allObs.observe(more); }
+}
+function cosCards(list) {
+  const frag = document.createDocumentFragment();
+  for (const c of list) {
+    const rar = rarOf(c);
+    const card = document.createElement('div'); card.className = 'card cos';
+    card.style.setProperty('--rc', rar.c);
+    card.title = c.n + ' – Details anzeigen'; card.tabIndex = 0;
+    card.addEventListener('click', () => openCos(c));
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCos(c); } });
+    const art = document.createElement('div'); art.className = 'art';
+    const ph = () => { const d = document.createElement('div'); d.className = 'ph'; return d; };
+    const src = aImg(c);
+    if (src) {
+      const img = document.createElement('img');
+      img.alt = c.n; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.replaceWith(ph());
+      img.src = src; art.append(img);
+    } else art.append(ph());
+    if (inShopNow(c)) { const bd = document.createElement('span'); bd.className = 'bd now'; bd.textContent = 'IM SHOP'; art.append(bd); }
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.n; art.append(nm);
+    // Zeile 1: Seltenheit in ihrer Farbe. Zeile 2: Typ links, rechts (Wagen-Symbol) wann zuletzt im Shop
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const r = document.createElement('span'); r.className = 'rar'; r.textContent = rar.l; meta.append(r);
+    const m2 = document.createElement('div'); m2.className = 'meta2';
+    const ty = document.createElement('span'); ty.className = 'ty'; ty.textContent = ATYPE1.get(c.ty);
+    const h = document.createElement('span'); h.className = 'sh';
+    if (inShopNow(c)) { h.textContent = 'jetzt'; h.className = 'sh now'; h.title = 'Gerade im Item-Shop'; }
+    else if (c.l) {
+      const n = daysSince(c.l);
+      h.textContent = n >= 365 ? `vor ${(n / 365).toLocaleString('de-DE', { maximumFractionDigits: 1 })} J.` : `vor ${fmt(n)} T.`;
+      h.title = 'Zuletzt im Item-Shop am ' + day(c.l);
+      if (n >= 365) h.className = 'sh long';
+    } else if (c.sd === 0) { h.textContent = 'nie'; h.className = 'sh never'; h.title = 'Laut Fortnite-API nie im Item-Shop'; }
+    m2.append(ty);
+    if (h.textContent) m2.append(h);
+    card.append(art, meta, m2);
+    frag.append(card);
+  }
+  return frag;
+}
+function openCos(c) {
+  const d = $('itemDlg'); itemCur = null;
+  const rar = rarOf(c);
+  $('idRate').hidden = true; $('idVote').hidden = true;
+  $('idSection').textContent = ATYPE1.get(c.ty) + ' · ' + rar.l;
+  $('idName').textContent = c.n;
+  const img = $('idImg'), src = aImg(c);
+  img.hidden = !src; $('idPh').hidden = !!src;
+  if (src) { img.src = src; img.alt = c.n; img.onerror = () => { img.hidden = true; $('idPh').hidden = false; }; }
+  $('idPrice').hidden = true;
+  const meta = [];
+  if (c.e) meta.push('Englisch: ' + c.e);
+  if (c.set) meta.push('Set: ' + c.set);
+  if (c.s) meta.push('Reihe: ' + c.s);
+  const intro = c.iv != null && ITEMS_META && ITEMS_META.seasons ? ITEMS_META.seasons[c.iv] : null;
+  if (intro) meta.push('Eingeführt: ' + intro);
+  // "added" ist bei alten Items das Datum, an dem die API sie erfasst hat; früherer Shop-Tag gewinnt
+  const since = c.a && c.f && c.f < c.a ? c.f : c.a;
+  if (since) meta.push('Im Spiel seit ' + day(since));
+  $('idMeta').textContent = '';
+  meta.forEach((m, i) => { if (i) $('idMeta').append(document.createElement('br')); $('idMeta').append(document.createTextNode(m)); });
+  const hi = $('idHist'); hi.textContent = '';
+  const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Shop-Historie'; hi.append(h);
+  const p = document.createElement('p'); p.className = 'sm';
+  if (c.sd > 0) {
+    const bits = [`${fmt(c.sd)} ${c.sd === 1 ? 'Tag' : 'Tage'} im Shop` + (c.sa ? ` bei ${fmt(c.sa)} ${c.sa === 1 ? 'Auftritt' : 'Auftritten'}` : '')];
+    if (c.f) bits.push('zum ersten Mal am ' + day(c.f));
+    if (c.l) bits.push(inShopNow(c) ? 'gerade im Shop' : `zuletzt am ${day(c.l)} (vor ${fmt(daysSince(c.l))} Tagen)`);
+    p.textContent = bits.join(' · ');
+  } else if (c.sd === 0) p.textContent = 'Laut Fortnite-API war dieses Item nie im Item-Shop (zum Beispiel Battle Pass, Event, Belohnung oder Standard-Item).';
+  else p.textContent = 'Für dieses Item ist keine Shop-Historie bekannt.';
+  hi.append(p); hi.hidden = false;
+  $('idLink').href = 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + (c.e || c.n));
+  d.returnValue = '';
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+}
+$('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
 init();
 loadShop();
