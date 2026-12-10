@@ -17,10 +17,12 @@ function buildStints(items, today) {
     let s = null, prev = null;
     for (const d of [...new Set(it.dates)].sort()) {
       const n = dn(d);
+      if (!Number.isFinite(n)) continue;                // unlesbares Datum überspringen
       if (prev !== null && n - prev <= 1) { prev = n; continue; }
       if (s !== null) arr.push(s - base, prev - s + 1);
       s = n; prev = n;
     }
+    if (s === null) continue;
     arr.push(s - base, prev - s + 1);
     out[it.id] = arr;
   }
