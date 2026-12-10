@@ -57,7 +57,7 @@ function backtestReturns(items, T) {
       if (nd !== null) { const ne = Math.abs(nd - x.ret); nErr.push(ne); if (ne <= 7) nw7++; }
     }
   }
-  const med = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+  const med = a => a.length ? R.median(a) : null;
   const horizons = {};
   for (const h of [7, 30, 90]) {
     const a = hz[h];
@@ -85,7 +85,8 @@ function backtestReturns(items, T) {
 // Stufe der Verlässlichkeit aus dem Backtesting
 function levelOf(bt) {
   const s30 = bt.horizons[30] ? bt.horizons[30].skill : 0;
-  const lift = bt.topWeek && bt.topWeek.random ? bt.topWeek.hits / bt.topWeek.random : 1;
+  const tw = bt.topWeek;
+  const lift = !tw ? 1 : tw.random > 0 ? tw.hits / tw.random : tw.hits > 0 ? Infinity : 1;   // Zufall gerundet 0: jeder Treffer zählt
   if (s30 >= 25 && lift >= 5) return 'HOCH';
   if (s30 >= 12 && lift >= 3) return 'ORDENTLICH';
   if (s30 >= 4 && lift >= 2) return 'MÄSSIG';

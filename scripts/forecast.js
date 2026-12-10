@@ -39,7 +39,8 @@ async function loadDaily(sections) {
     const { items, count, withHist } = await loadItems(TODAY);
     const daily = buildDaily(items, TODAY), meta = deriveMeta(items, TODAY, sections);
     write(FILES.daily, { v: 1, generated: TODAY, ...daily, meta });
-    write(FILES.stints, buildStints(items, TODAY));
+    try { write(FILES.stints, buildStints(items, TODAY)); }               // eigener Fehler: Tageswerte bleiben frisch
+    catch (e) { console.warn('Auftritte nicht gespeichert: ' + e.message); }
     return { daily, meta, source: { api: 'fortnite-api.com /v2/cosmetics/br (shopHistory)', items: count, itemsWithHistory: withHist, fresh: true } };
   } catch (e) {
     console.warn('Item-Historie nicht abrufbar: ' + e.message + '. Nutze den gespeicherten Stand.');
