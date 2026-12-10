@@ -170,22 +170,6 @@
   .notice.warn::before { content:"!"; background:var(--accent); color:var(--on-accent); }
   .notice b { display:block; }
 
-  /* Wert */
-  .valwrap { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
-  @media (min-width:980px) { .valwrap { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); } }
-  .valcard { position:relative; overflow:hidden; padding:26px 26px 22px; border-radius:18px; color:#fff; box-shadow:var(--shadow);
-             background:radial-gradient(120% 140% at 100% 0%, rgba(255,255,255,.14), transparent 55%), linear-gradient(135deg, #4C1D95, #1E3A8A 70%, #0F172A); }
-  .valcard .lbl { color:rgba(255,255,255,.75); }
-  .valcard .big { font:700 clamp(2.6rem,6vw,4.4rem)/1 var(--fc); font-variant-numeric:tabular-nums; letter-spacing:.01em; margin:6px 0 4px; }
-  .valcard .cap { font:600 1rem/1.2 var(--fc); letter-spacing:.12em; text-transform:uppercase; opacity:.85; }
-  .tier { display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.14);
-          font:700 .9375rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
-  .valcard .disc { margin:16px 0 0; font-size:.8125rem; line-height:1.45; color:rgba(255,255,255,.78); max-width:60ch; }
-  .kv { display:grid; grid-template-columns:auto 1fr; gap:9px 16px; margin:0; font-size:.9375rem; }
-  .kv dt { color:var(--muted); } .kv dd { margin:0; font:600 1.0625rem/1.3 var(--fc); letter-spacing:.02em; overflow-wrap:anywhere; }
-  .acc { height:8px; border-radius:99px; background:var(--line); overflow:hidden; margin-top:4px; }
-  .acc i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--tv), var(--tb)); transform-origin:left; transition:transform .6s cubic-bezier(.2,.7,.2,1); }
-
   /* Statistiken */
   .modes { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin-top:12px; }
   .mode h3 { margin:0 0 10px; font:700 1.0625rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; display:flex; justify-content:space-between; align-items:baseline; }
@@ -195,88 +179,22 @@
   .mrows div b { font:700 1.25rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
   .twin { display:flex; gap:6px; }
 
-  /* Cosmetics */
-  .cgrid { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
-  @media (max-width:480px) { .cgrid { grid-template-columns:repeat(2, minmax(0,1fr)); } }
-  .cos { position:relative; display:flex; flex-direction:column; text-align:left; padding:0; cursor:pointer; overflow:hidden; border-radius:14px;
-         background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow); transition:transform .2s ease, border-color .2s, box-shadow .2s; contain:layout paint; }
-  .cos:hover { transform:translateY(-3px); border-color:var(--rc, var(--tv)); box-shadow:0 14px 30px -18px var(--rc, var(--tv)); }
-  .cos .im { position:relative; aspect-ratio:1; background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rc, #888) 55%, transparent), color-mix(in srgb, var(--rc, #888) 14%, var(--card2)) 75%); }
-  .cos img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-  .cos .ph { position:absolute; inset:0; display:grid; place-items:center; font:700 2rem/1 var(--fc); color:rgba(255,255,255,.7); }
-  .cos .tx { padding:9px 11px 11px; display:grid; gap:3px; border-top:3px solid var(--rc, var(--line)); }
-  .cos .nm { font:700 1rem/1.15 var(--fc); letter-spacing:.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .cos .mt { color:var(--muted); font-size:.75rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .cos .vl { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px; }
-  .cos .vl b { font:700 .9375rem/1 var(--fc); font-variant-numeric:tabular-nums; }
-  .badge { font:700 .6875rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; padding:3px 6px 2px; border-radius:6px; color:#fff; background:var(--tv); white-space:nowrap; }
-  .badge.og { background:linear-gradient(135deg,#B8860B,#F5C542); color:#231A00; }
-  .badge.rel { background:transparent; color:var(--muted); border:1px solid var(--line); }
-  .badge.rel.hi { color:var(--tv); border-color:color-mix(in srgb, var(--tv) 55%, transparent); }
-  .cos .tags { position:absolute; top:8px; left:8px; display:flex; gap:4px; flex-wrap:wrap; z-index:1; }
-  .cos.own::after { content:""; position:absolute; top:8px; right:8px; width:22px; height:22px; border-radius:50%; z-index:1;
-        background:var(--up) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat; }
-  .ctl { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .sbox { height:40px; border-radius:10px; border:1px solid var(--line); background:var(--card2); padding:0 12px; min-width:min(260px,100%); }
-  .sbox:focus { outline:none; border-color:var(--tv); box-shadow:0 0 0 3px var(--tglow); }
-  .btnS { height:40px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:var(--card); cursor:pointer;
-          font:600 .9375rem/1 var(--fc); letter-spacing:.08em; text-transform:uppercase; transition:border-color .2s, color .2s; }
-  .btnS:hover { border-color:var(--tv); color:var(--tv); }
-  .btnS.pri { background:linear-gradient(135deg, var(--tv), var(--tb)); color:#fff; border-color:transparent; }
-  .btnS.pri:hover { color:#fff; filter:brightness(1.08); }
-  .more { display:flex; justify-content:center; margin-top:14px; }
-  .empty { padding:28px 18px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:14px; }
-  .editor { margin-top:14px; padding:16px; border-radius:16px; border:1px solid color-mix(in srgb, var(--tv) 40%, var(--line)); background:var(--card2); }
-  .editor h3 { margin:0 0 4px; font:700 1.0625rem/1 var(--fc); letter-spacing:.12em; text-transform:uppercase; }
-  .editor textarea { width:100%; min-height:110px; border-radius:10px; border:1px solid var(--line); background:var(--card); padding:10px 12px; resize:vertical; }
-  .cnt { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); }
-
-  /* Aufschlüsselung */
-  .bd { display:grid; gap:14px; }
-  .bdr { display:grid; grid-template-columns:minmax(130px, 220px) minmax(0,1fr) 112px; gap:6px 14px; align-items:center; }
-  .bdr .l { font:600 1.0625rem/1.2 var(--fc); letter-spacing:.03em; }
-  .bdr .l small { display:block; color:var(--muted); font:500 .8125rem/1.3 "Barlow",sans-serif; letter-spacing:0; }
-  .bar2 { height:12px; border-radius:99px; background:var(--line); overflow:hidden; }
-  .bar2 i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--tv), var(--tb)); transform-origin:left; transform:scaleX(0); transition:transform .7s cubic-bezier(.2,.7,.2,1); }
-  .bdr .v { text-align:right; font:700 1.0625rem/1.1 var(--fc); font-variant-numeric:tabular-nums; }
-  .bdr .v small { display:block; color:var(--muted); font-weight:600; font-size:.8125rem; }
-  @media (max-width:600px) { .bdr { grid-template-columns:1fr auto; } .bdr .bar2 { grid-column:1 / -1; grid-row:2; } }
-  .method { margin-top:16px; color:var(--muted); font-size:.875rem; }
-  .method p { margin:0 0 8px; max-width:100ch; }
-  .method ul { margin:0 0 8px; padding-left:18px; }
-  .note { color:var(--muted); font-size:.8125rem; margin:44px 0 0; max-width:100ch; }
-  .note p { margin:0 0 8px; }
-
-  /* Item-Details */
-  .idlg { border:1px solid var(--line); border-radius:18px; padding:0; background:var(--card); color:var(--ink); width:min(440px, calc(100vw - 24px)); box-shadow:0 30px 60px -20px rgba(0,0,0,.6); }
-  .idlg::backdrop { background:rgba(0,0,0,.6); }
-  .idlg .im { aspect-ratio:16/10; position:relative; background:radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc, #888) 60%, transparent), color-mix(in srgb, var(--rc, #888) 12%, var(--card2)) 75%); }
-  .idlg .im img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-  .idlg .bd2 { padding:16px 20px 18px; }
-  .idlg h3 { margin:0 0 2px; font:700 1.5rem/1.1 var(--fc); letter-spacing:.03em; }
-  .idlg ul { margin:6px 0 0; padding-left:18px; font-size:.9375rem; }
-  .idlg .dlgBtns { margin-top:16px; }
-  .idlg .dlgBtns button { border-radius:10px; }
-
   /* sanftes Einblenden der Ergebnisse (nur opacity/transform) */
   .reveal { animation:rv .45s cubic-bezier(.2,.7,.2,1) both; }
   @keyframes rv { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
-  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .cos, .kpi, .btnP { transition:none; } }
+  @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .kpi, .btnP { transition:none; } }
   @media (max-width:600px) {
     .g-auto { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
     .kpi { padding:12px 13px; }
     .kpi .ic { width:28px; height:28px; margin-bottom:8px; border-radius:8px; }
     .kpi .lbl { font-size:.6875rem; letter-spacing:.1em; }
-    .kv { grid-template-columns:1fr; gap:2px; }
-    .kv dd { margin-bottom:10px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><b><a href="./">Shop Tracker</a></b><span>Account Tracker: Statistiken und Sammlerwert deines Accounts</span></div>
+    <div class="brand"><b><a href="./">Shop Tracker</a></b><span>Account Tracker: Statistiken zu jedem Fortnite-Account</span></div>
     <div class="topr">
       <div class="menuWrap">
         <button class="menuBtn" id="menuBtn" type="button" aria-label="Menü" aria-expanded="false" aria-controls="menu">
@@ -299,7 +217,7 @@
   <!-- Suche -->
   <section class="hero" aria-labelledby="h1">
     <h1 id="h1">Fortnite <em>Account Tracker</em></h1>
-    <p class="sub">Discover your Fortnite Account Value</p>
+    <p class="sub">Fortnite-Statistiken zu jedem Epic-, PlayStation- oder Xbox-Account</p>
     <form class="sform" id="sform" novalidate autocomplete="off">
       <div class="field">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -323,8 +241,6 @@
     <ol class="steps" id="steps">
       <li data-s="account">Searching Fortnite Account...</li>
       <li data-s="stats">Fetching available statistics...</li>
-      <li data-s="cosmetics">Analyzing cosmetics...</li>
-      <li data-s="value">Calculating estimated value...</li>
     </ol>
   </section>
 
@@ -334,31 +250,8 @@
     <div id="acctNote"></div>
     <div class="grid g-auto" id="overview"></div>
 
-    <!-- 2 -->
-    <div class="sech"><span class="n">2</span><h2>Estimated Account Value</h2></div>
-    <div class="valwrap">
-      <div class="valcard">
-        <div class="lbl">Fortnite Account Value</div>
-        <div class="big" id="vEur">–</div>
-        <div class="cap">Estimated Account Value</div>
-        <div class="tier" id="vTier">–</div>
-        <p class="disc">Unverbindlicher, hypothetischer Sammlerwert-Indikator aus typischen Item-Shop-Preisen und transparenten Aufschlägen.
-          Kein Markt- oder Verkaufspreis. Der Handel mit Fortnite-Accounts verstößt gegen die Nutzungsbedingungen von Epic Games.</p>
-      </div>
-      <div class="card cardp">
-        <dl class="kv">
-          <dt>Bewertungsstufe</dt><dd id="vTier2">–</dd>
-          <dt>Bewertete Cosmetics</dt><dd id="vRated">–</dd>
-          <dt>V-Bucks-Gegenwert</dt><dd id="vVb">–</dd>
-          <dt>Bewertungsgenauigkeit</dt><dd><span id="vAcc">–</span><div class="acc"><i id="vAccBar" style="transform:scaleX(0)"></i></div></dd>
-          <dt>Letzte Bewertung</dt><dd id="vWhen">–</dd>
-          <dt>Datengrundlage</dt><dd id="vBasis">–</dd>
-        </dl>
-      </div>
-    </div>
-
     <!-- 3 -->
-    <div class="sech"><span class="n">3</span><h2>Fortnite Statistics</h2></div>
+    <div class="sech"><span class="n">2</span><h2>Fortnite Statistics</h2></div>
     <div class="ctl">
       <div class="chips twin" id="winSeg" role="group" aria-label="Zeitraum">
         <button class="pill" data-w="lifetime" aria-pressed="true">Gesamt</button>
@@ -370,59 +263,12 @@
     <div class="grid g-auto" id="kpis"></div>
     <div class="modes" id="modes"></div>
 
-    <!-- 4 -->
-    <div class="sech"><span class="n">4</span><h2>Cosmetic Overview</h2></div>
-    <div class="notice" id="invNote"><div><b>Woher kommen die Cosmetics?</b>
-      Epic Games bietet keine öffentliche oder autorisierte Schnittstelle, die das Inventar fremder Accounts zeigt. Deshalb liest dieser Tracker
-      kein Inventar aus. Du stellst deinen Spind selbst aus der vollständigen Cosmetics-Datenbank zusammen (unten unter „Full Inventory“).
-      Er wird nur in diesem Browser gespeichert, zu diesem Accountnamen.</div></div>
-    <div class="cnt" id="counts"></div>
-
-    <!-- 5 -->
-    <div class="sech"><span class="n">5</span><h2>Rare Cosmetics</h2></div>
-    <p class="sm" style="margin:-4px 0 12px">Die Items mit dem höchsten Sammlerwert-Score in deinem Spind. Nachfrage auf dem Markt lässt sich mit keiner verlässlichen Quelle messen und fließt deshalb nicht ein.</p>
-    <div class="cgrid" id="rare"></div>
-
-    <!-- 6 -->
-    <div class="sech"><span class="n">6</span><h2>Full Inventory</h2></div>
-    <div class="ctl">
-      <div class="chips" id="filters" role="group" aria-label="Filter"></div>
-      <div class="chips">
-        <input class="sbox" id="invQ" type="search" placeholder="Im Spind suchen" aria-label="Im Spind suchen">
-        <button class="btnS pri" id="editBtn" type="button" aria-expanded="false" aria-controls="editor">Spind bearbeiten</button>
-      </div>
-    </div>
-    <div class="editor" id="editor" hidden>
-      <h3>Cosmetics hinzufügen</h3>
-      <p class="sm" style="margin:0 0 12px">Suche in allen <span id="dbCount">–</span> Battle-Royale-Cosmetics (Deutsch oder Englisch) und tippe ein Item an, um es zum Spind hinzuzufügen oder zu entfernen.</p>
-      <div class="ctl">
-        <div class="chips" id="dbFilters" role="group" aria-label="Typ"></div>
-        <input class="sbox" id="dbQ" type="search" placeholder="Name eingeben, z. B. Schwarzer Ritter" aria-label="Cosmetics-Datenbank durchsuchen">
-      </div>
-      <div class="cgrid" id="dbGrid"></div>
-      <details style="margin-top:16px">
-        <summary class="sm" style="cursor:pointer">Viele Items auf einmal: Namensliste einfügen</summary>
-        <p class="sm">Ein Name pro Zeile (Deutsch oder Englisch). Gibt es einen Namen mehrfach, wird das Outfit genommen; nicht gefundene Namen werden angezeigt.</p>
-        <textarea id="bulk" aria-label="Namensliste"></textarea>
-        <div class="chips" style="margin-top:8px"><button class="btnS pri" id="bulkGo" type="button">Hinzufügen</button><button class="btnS" id="clearAll" type="button">Spind leeren</button></div>
-        <p class="sm" id="bulkMsg" role="status"></p>
-      </details>
-    </div>
-    <div style="margin-top:14px" class="cgrid" id="inv"></div>
-    <div class="more"><button class="btnS" id="invMore" type="button" hidden>Mehr anzeigen</button></div>
-
-    <!-- 7 -->
-    <div class="sech"><span class="n">7</span><h2>Value Breakdown</h2></div>
-    <section class="card cardp">
-      <div class="bd" id="breakdown"></div>
-      <div class="method" id="method"></div>
-    </section>
   </div>
 
   <div class="note">
-    <p>Datenquellen: Account und Statistiken über fortnite-api.com (Abfrage über unseren Server, der API-Key liegt nur dort). Cosmetics und Shop-Historie: fortnite-api.com, täglich aktualisiert.
-      Nicht verfügbar über autorisierte Quellen und deshalb nicht angezeigt: Inventar fremder Accounts, Erstellungsdatum, Account-Status, Plattform des Accounts.</p>
-    <p>Inoffizielles Fan-Projekt, nicht von Epic Games. Alle Werte sind unverbindliche Schätzungen.</p>
+    <p>Datenquelle: Account und Statistiken über fortnite-api.com (Abfrage über unseren Server, der API-Key liegt nur dort).
+      Nicht verfügbar über autorisierte Quellen und deshalb nicht angezeigt: Erstellungsdatum, Account-Status, Plattform des Accounts.</p>
+    <p>Inoffizielles Fan-Projekt, nicht von Epic Games.</p>
   </div>
 </div>
 
@@ -437,27 +283,11 @@
   </form>
 </dialog>
 
-<dialog id="itemDlg" class="idlg" aria-labelledby="iName">
-  <form method="dialog">
-    <div class="im" id="iIm"></div>
-    <div class="bd2">
-      <h3 id="iName"></h3>
-      <div class="sm" id="iMeta"></div>
-      <dl class="kv" style="margin-top:12px" id="iKv"></dl>
-      <div class="lbl" style="margin-top:14px">Wertfaktoren</div>
-      <ul id="iWhy"></ul>
-      <div class="dlgBtns"><button value="toggle" id="iToggle" class="pri"></button><button value="close">Schließen</button></div>
-    </div>
-  </form>
-</dialog>
-
-<script src="scripts/tracker/value.js"></script>
 <script>
 'use strict';
 /* =====================================================================
    Fortnite Account Tracker (Frontend)
-   Module: Api (Backend-Client) · Cosmetics (Datenbank) · Store (localStorage:
-   Spind, Suchverlauf, Wert-Historie) · Valuation (scripts/tracker/value.js) · UI
+   Module: Api (Backend-Client) · Store (localStorage: Suchverlauf) · UI
    ===================================================================== */
 const $ = id => document.getElementById(id);
 function el(tag, cls, text) {
@@ -467,31 +297,9 @@ function el(tag, cls, text) {
   return e;
 }
 const nf = (x, d = 0) => x == null ? null : Number(x).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
-const eur = x => Number(x || 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
 const dDate = s => s ? new Date(s.length === 10 ? s + 'T00:00:00Z' : s).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: s.length === 10 ? 'UTC' : undefined }) : null;
 const dTime = s => s ? new Date(s).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null;
-const TODAY = new Date().toISOString().slice(0, 10);
 
-const TYPE_DE = { outfit: 'Outfit', emote: 'Emote', pickaxe: 'Spitzhacke', glider: 'Gleiter', backpack: 'Rückenschmuck', wrap: 'Lackierung',
-  loadingscreen: 'Ladebildschirm', contrail: 'Kondensstreifen', music: 'Musik', pet: 'Begleiter', petcarrier: 'Begleiter-Träger', toy: 'Spielzeug',
-  shoe: 'Schuhe', sidekick: 'Sidekick', aura: 'Aura', spray: 'Spray', emoji: 'Emoticon', banner: 'Banner' };
-const RAR_DE = { common: 'Gewöhnlich', uncommon: 'Ungewöhnlich', rare: 'Selten', epic: 'Episch', legendary: 'Legendär', mythic: 'Mythisch',
-  marvel: 'Marvel', dc: 'DC', icon: 'Icon-Serie', starwars: 'Star Wars', gaminglegends: 'Gaming Legends', dark: 'Dunkle Serie', frozen: 'Frost-Serie',
-  lava: 'Lava-Serie', shadow: 'Schatten-Serie', slurp: 'Schlürf-Serie', cube: 'Würfel-Serie' };
-const RAR_COLOR = { common: '#8A8F98', uncommon: '#5EBC2F', rare: '#2F9BEA', epic: '#B04FE0', legendary: '#E08A2E', mythic: '#E8C33B',
-  marvel: '#D2323C', dc: '#3B5BCE', icon: '#22B3C9', starwars: '#9AA3AE', gaminglegends: '#6A55E0', dark: '#E23BD0', frozen: '#8FCDF0',
-  lava: '#E8673B', shadow: '#6E7580', slurp: '#13C8C8', cube: '#B33BE0' };
-const FILTERS = [['all', 'Alle'], ['outfit', 'Outfits'], ['emote', 'Emotes'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'],
-  ['backpack', 'Rückenschmuck'], ['wrap', 'Wraps'], ['special', 'OG / Besondere']];
-const COUNT_CARDS = [['outfit', 'Skins / Outfits'], ['emote', 'Emotes'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'], ['backpack', 'Rückenschmuck'],
-  ['wrap', 'Wraps'], ['loadingscreen', 'Ladebildschirme'], ['special', 'Besondere Cosmetics']];
-const BD_TXT = {
-  collection: ['Cosmetic Collection', 'Grundwert: typischer Shop-Preis je Typ und Seltenheit'],
-  special: ['Special Cosmetics', 'Kollaborationen/Icon-Serie und Items ohne Shop-Historie'],
-  historical: ['Historical Rarity', 'OG/Kapitel 1, lange nicht im Shop, selten im Shop'],
-  size: ['Collection Size', 'Bonus für viele bewertete Items'],
-  other: ['Other Factors', 'Seltenheitsstufe Legendär/Episch'],
-};
 const ERR_TXT = {
   INVALID_USERNAME: ['Invalid username.', 'Bitte einen gültigen Namen eingeben (3–32 Zeichen, Buchstaben, Zahlen, Leerzeichen, . _ -).'],
   ACCOUNT_NOT_FOUND: ['Account not found.', 'Zu diesem Namen gibt es keinen Account auf der gewählten Plattform. Schreibweise und Plattform prüfen.'],
@@ -499,30 +307,21 @@ const ERR_TXT = {
   NO_STATS: ['Statistics currently unavailable.', 'Für diesen Account sind keine Statistiken vorhanden.'],
   RATE_LIMITED: ['API rate limit reached.', 'Zu viele Suchen in kurzer Zeit. Bitte etwas warten und erneut suchen.'],
   SOURCE_OFFLINE: ['Data source temporarily offline.', 'Die Statistik-Quelle antwortet gerade nicht. Später nochmal versuchen.'],
-  NOT_CONFIGURED: ['Statistics currently unavailable.', 'Der Statistik-Server ist noch nicht eingerichtet. Spind und Bewertung funktionieren trotzdem.'],
+  NOT_CONFIGURED: ['Statistics currently unavailable.', 'Der Statistik-Server ist noch nicht eingerichtet.'],
   NETWORK: ['Data source temporarily offline.', 'Der Statistik-Server ist nicht erreichbar.'],
 };
 // Gleiche Regel wie im Backend (backend/src/services/accountSearch.js)
 const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} ._\-]{1,31}$/u;
 const cleanName = s => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
 
-/* ---------------- Store: alles Lokale an einer Stelle (später: Favoriten, Vergleich, Wishlist) ---------------- */
+/* ---------------- Store: alles Lokale an einer Stelle (später: Favoriten, Vergleich) ---------------- */
 const Store = {
   get(k, d) { try { const v = localStorage.getItem('tracker:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('tracker:' + k, JSON.stringify(v)); } catch {} },
-  lockerKey: a => 'locker:' + a.platform + ':' + a.name.toLowerCase(),
-  locker(a) { return new Set(Store.get(Store.lockerKey(a), [])); },
-  saveLocker(a, set) { Store.set(Store.lockerKey(a), [...set]); },
   addHistory(a) {
     const h = Store.get('history', []).filter(x => !(x.name.toLowerCase() === a.name.toLowerCase() && x.platform === a.platform));
     h.unshift({ name: a.name, platform: a.platform, at: new Date().toISOString() });
     Store.set('history', h.slice(0, 8));
-  },
-  // Wert-Historie pro Account und Tag (Grundlage für spätere Verlaufsdiagramme)
-  addValue(a, v) {
-    const k = 'values:' + a.platform + ':' + a.name.toLowerCase(), list = Store.get(k, []).filter(x => x.d !== TODAY);
-    list.push({ d: TODAY, eur: v.eur, n: v.total });
-    Store.set(k, list.slice(-365));
   },
 };
 
@@ -550,41 +349,9 @@ const Api = {
   },
 };
 
-/* ---------------- Cosmetics: Datenbank (einmal laden, dann im Speicher) ---------------- */
-const Cosmetics = {
-  data: null, byId: null, byName: null, promise: null,
-  load() {
-    if (!Cosmetics.promise) Cosmetics.promise = (async () => {
-      const r = await fetch('data/tracker/cosmetics.json');
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const j = await r.json();
-      const seasons = j.seasons || {};
-      Cosmetics.byId = new Map(); Cosmetics.byName = new Map();
-      for (const it of j.items) {
-        if (it.iv != null && seasons[it.iv]) it.it = seasons[it.iv];
-        it._q = (it.n + ' ' + (it.e || '')).toLowerCase();
-        Cosmetics.byId.set(it.id, it);
-        for (const nm of [it.n, it.e]) if (nm) {
-          const k = nm.trim().toLowerCase();
-          if (!Cosmetics.byName.has(k)) Cosmetics.byName.set(k, []);
-          Cosmetics.byName.get(k).push(it);
-        }
-      }
-      Cosmetics.data = j;
-      return j;
-    })().catch(e => { Cosmetics.promise = null; throw e; });
-    return Cosmetics.promise;
-  },
-  img: it => it.img === 0 ? null : (it.img || 'https://fortnite-api.com/images/cosmetics/br/' + it.id.toLowerCase() + '/smallicon.png'),
-};
-
 /* ---------------- Zustand ---------------- */
-let CFG = null;           // data/tracker/value-config.json
-let ACC = null;           // { name, platform, window, data (Backend-Antwort oder null), err }
-let LOCKER = new Set();
-let VAL = null;           // Ergebnis von TrackerValue.accountValue
+let ACC = null;           // { name, query, platform, window, data (Backend-Antwort oder null), err }
 let busy = false, ctrl = null;
-const view = { filter: 'all', q: '', shown: 96, dbFilter: 'all', dbQ: '' };
 
 /* ---------------- Ladeanzeige ---------------- */
 const Steps = {
@@ -609,9 +376,9 @@ async function search(name, platform, window) {
   busy = true; $('go').disabled = true; $('go').textContent = 'Searching…';
   ctrl = new AbortController();
   Steps.reset(); $('loader').hidden = false;
-  Steps.set('account', 'active'); Steps.set('stats', 'active'); Steps.set('cosmetics', 'active');
+  Steps.set('account', 'active'); Steps.set('stats', 'active');
 
-  // Beides parallel: Account+Statistik (ein Backend-Aufruf) und die Cosmetics-Datenbank
+  // Account und Statistik kommen aus einem Backend-Aufruf
   const pAcc = Api.account(name, platform, window, ctrl.signal).then(res => {
     const code = res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
     if (res.ok) { Steps.set('account', 'ok'); Steps.set('stats', 'ok', res.cached ? 'aus dem Zwischenspeicher' : null); }
@@ -620,44 +387,29 @@ async function search(name, platform, window) {
     else { Steps.set('account', 'skip', 'Quelle nicht erreichbar'); Steps.set('stats', 'fail', 'nicht verfügbar'); }
     return res;
   });
-  const pCos = Cosmetics.load().then(() => { Steps.set('cosmetics', 'ok'); return true; }, () => { Steps.set('cosmetics', 'fail', 'Cosmetic inventory unavailable'); return false; });
-
   try {
-    const [res, cosOk] = await Promise.all([pAcc, pCos]);
+    const res = await pAcc;
     const code = res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
     if (code === 'ACCOUNT_NOT_FOUND' || code === 'INVALID_USERNAME') {
-      Steps.set('value', 'skip');
       $('loader').hidden = true;
       showFormError(ERR_TXT[code][0] + ' ' + ERR_TXT[code][1]);
       return;
     }
     const shownName = res.ok ? res.account.name : name;
     ACC = { name: shownName, query: name, platform, window, data: res.ok ? res : null, err: code };
-    LOCKER = Store.locker(ACC);
-    Steps.set('value', 'active');
-    if (cosOk) recompute();
-    Steps.set('value', cosOk ? 'ok' : 'fail');
     $('loader').classList.add('done');
     Store.addHistory({ name: shownName, platform });
     renderRecent();
     const u = new URL(location.href); u.searchParams.set('name', shownName); u.searchParams.set('platform', platform);
     if (window !== 'lifetime') u.searchParams.set('window', window); else u.searchParams.delete('window');
     history.replaceState(null, '', u);
-    renderAll(cosOk);
+    renderAll();
     setTimeout(() => { if (!busy) $('loader').hidden = true; }, 900);
   } catch (e) {
     if (e.name !== 'AbortError') { $('loader').hidden = true; showFormError('Data source temporarily offline. Bitte erneut versuchen.'); }
   } finally {
     busy = false; $('go').disabled = false; $('go').textContent = 'Search';
   }
-}
-
-function recompute() {
-  if (!Cosmetics.byId) return;
-  const items = [...LOCKER].map(id => Cosmetics.byId.get(id)).filter(Boolean);
-  VAL = TrackerValue.accountValue(items, CFG, Cosmetics.data.date || TODAY);
-  VAL.byId = new Map(VAL.rows.map(r => [r.item.id, r.v]));
-  if (ACC && items.length) Store.addValue(ACC, VAL);
 }
 
 /* ---------------- Darstellung ---------------- */
@@ -689,14 +441,9 @@ function notice(box, cls, title, text) {
   n.append(d); box.replaceChildren(n);
 }
 
-function renderAll(cosOk) {
+function renderAll() {
   $('results').hidden = false;
   renderOverview(); renderStats();
-  if (cosOk) { renderValue(); renderCounts(); renderRare(); renderFilters(); renderInventory(); renderBreakdown(); }
-  else {
-    for (const id of ['counts', 'rare', 'inv', 'breakdown']) $(id).replaceChildren(el('div', 'empty', 'Cosmetic inventory unavailable: Die Cosmetics-Datenbank konnte nicht geladen werden. Bitte später erneut versuchen.'));
-    $('vEur').textContent = '–';
-  }
 }
 
 function renderOverview() {
@@ -753,222 +500,6 @@ function renderStats() {
     m.append(c);
   }
 }
-
-function renderValue() {
-  const v = VAL;
-  $('vEur').textContent = eur(v.eur);
-  $('vTier').textContent = 'Stufe: ' + v.tier;
-  $('vTier2').textContent = v.tier;
-  $('vRated').textContent = nf(v.rated) + ' von ' + nf(v.total) + (v.total ? '' : ' · Spind ist leer');
-  $('vVb').textContent = nf(v.vb) + ' V-Bucks (Grundwert ohne Aufschläge)';
-  $('vAcc').textContent = v.total ? v.accuracy + ' % · ' + v.accLabel : 'Keine Bewertung ohne Spind';
-  requestAnimationFrame(() => { $('vAccBar').style.transform = `scaleX(${v.accuracy / 100})`; });
-  $('vWhen').textContent = dTime(new Date().toISOString()) + ' · Daten vom ' + dDate(Cosmetics.data.date);
-  $('vBasis').textContent = 'Selbst angegebener Spind (' + nf(v.total) + ' Items) · Shop-Historie fortnite-api.com · ' + nf(CFG.eurPerVbuck * 100, 2) + ' € je 100 V-Bucks';
-}
-
-function renderCounts() {
-  const box = $('counts'); box.replaceChildren();
-  for (const [k, l] of COUNT_CARDS) {
-    const d = el('div', 'kpi');
-    d.append(el('div', 'lbl', l), el('b', null, nf(VAL.counts[k] || 0)));
-    if (k === 'special') d.append(el('div', 'sm', 'OG, Kollaboration oder ohne Shop-Historie'));
-    box.append(d);
-  }
-}
-
-function cosCard(it, v, opts = {}) {
-  const b = el('button', 'cos' + (opts.own ? ' own' : '')); b.type = 'button';
-  b.style.setProperty('--rc', RAR_COLOR[it.r] || '#8A8F98');
-  const im = el('div', 'im'), src = Cosmetics.img(it);
-  if (src) {
-    const img = new Image(); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = src; img.width = 256; img.height = 256;
-    img.onerror = () => { img.remove(); im.append(el('div', 'ph', it.n.slice(0, 1))); };
-    im.append(img);
-  } else im.append(el('div', 'ph', it.n.slice(0, 1)));
-  const tags = el('div', 'tags');
-  if (v && v.flags.og) tags.append(el('span', 'badge og', 'OG'));
-  if (v && v.flags.collab) tags.append(el('span', 'badge', 'Collab'));
-  if (tags.childElementCount) im.append(tags);
-  const tx = el('div', 'tx');
-  tx.append(el('div', 'nm', it.n), el('div', 'mt', (TYPE_DE[it.t] || it.t) + ' · ' + (RAR_DE[it.r] || it.r || '–')));
-  if (v) {
-    const vl = el('div', 'vl');
-    vl.append(el('b', null, eur(v.total)), el('span', 'badge rel' + (v.factorSum >= 0.45 ? ' hi' : ''), v.relevance));
-    tx.append(vl);
-  }
-  b.append(im, tx);
-  b.setAttribute('aria-label', it.n + ', ' + (TYPE_DE[it.t] || it.t) + (opts.own ? ', im Spind' : ''));
-  b.addEventListener('click', opts.onClick || (() => openItem(it)));
-  return b;
-}
-
-function renderRare() {
-  const box = $('rare'); box.replaceChildren();
-  const top = VAL.top.filter(r => r.v.factorSum > 0).slice(0, 12);
-  if (!top.length) { box.append(el('div', 'empty', LOCKER.size ? 'Keine besonderen Items im Spind gefunden.' : 'Füge unter „Full Inventory“ deine Cosmetics hinzu, dann erscheinen hier die seltensten.')); return; }
-  for (const r of top) box.append(cosCard(r.item, r.v));
-}
-
-function chipBar(box, active, onPick, list) {
-  box.replaceChildren();
-  for (const [k, l] of list) {
-    const b = el('button', 'pill', l); b.type = 'button'; b.dataset.k = k;
-    b.setAttribute('aria-pressed', String(k === active));
-    b.addEventListener('click', () => { box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); onPick(k); });
-    box.append(b);
-  }
-}
-function renderFilters() {
-  chipBar($('filters'), view.filter, k => { view.filter = k; view.shown = 96; renderInventory(); }, FILTERS);
-}
-const matchFilter = (it, v, f) => f === 'all' || (f === 'special' ? v && v.flags.special : TrackerValue.normType(it.t) === f);
-
-function renderInventory() {
-  const box = $('inv'), q = view.q.trim().toLowerCase();
-  const rows = VAL.rows.filter(r => matchFilter(r.item, r.v, view.filter) && (!q || r.item._q.includes(q)))
-    .sort((a, b) => b.v.total - a.v.total || a.item.n.localeCompare(b.item.n, 'de'));
-  box.replaceChildren();
-  if (!rows.length) {
-    box.append(el('div', 'empty', LOCKER.size ? 'Keine Items für diesen Filter.' : 'Dein Spind ist noch leer. Tippe auf „Spind bearbeiten“ und füge deine Cosmetics hinzu.'));
-    $('invMore').hidden = true; return;
-  }
-  const frag = document.createDocumentFragment();
-  for (const r of rows.slice(0, view.shown)) frag.append(cosCard(r.item, r.v, { own: true }));
-  box.append(frag);
-  $('invMore').hidden = rows.length <= view.shown;
-  $('invMore').textContent = 'Mehr anzeigen (' + nf(rows.length - view.shown) + ' weitere)';
-}
-
-function renderBreakdown() {
-  const box = $('breakdown'); box.replaceChildren();
-  for (const b of VAL.breakdown) {
-    const [t, s] = BD_TXT[b.key];
-    const r = el('div', 'bdr'), l = el('div', 'l', t), bar = el('div', 'bar2'), i = el('i'), v = el('div', 'v', nf(b.pct, 1) + ' %');
-    l.append(el('small', null, s)); bar.append(i); v.append(el('small', null, eur(b.eur)));
-    r.append(l, bar, v); box.append(r);
-    requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transform = `scaleX(${Math.min(1, b.pct / 100)})`; }));
-  }
-  const c = CFG.bonuses, m = $('method');
-  m.replaceChildren();
-  const ps = [
-    'So wird gerechnet: Jedes Item bekommt einen Grundwert aus dem typischen Item-Shop-Preis für seinen Typ und seine Seltenheit (z. B. legendäres Outfit ' + CFG.basePrices.outfit.legendary + ' V-Bucks), umgerechnet mit ' + nf(CFG.eurPerVbuck * 100, 2) + ' € je 100 V-Bucks (' + CFG.eurSource + '). Standard-Skins zählen 0.',
-    'Aufschläge auf den Grundwert: Kollaboration/Icon-Serie +' + c.collab * 100 + ' %, keine Shop-Historie bei Outfits, Spitzhacken, Gleitern, Emotes und Wraps +' + c.neverInShop * 100 + ' %, OG (Kapitel 1, Saison 1–' + c.ogSeasonMax + ') +' + c.og * 100 + ' %, sonst Kapitel 1 +' + c.chapter1 * 100 + ' %, über ' + c.absentDays1 + ' / ' + c.absentDays2 + ' Tage nicht im Shop +' + c.absent1 * 100 + ' / +' + c.absent2 * 100 + ' %, höchstens ' + c.fewAppearancesMax + '× im Shop +' + c.fewAppearances * 100 + ' %, Legendär +' + c.legendary * 100 + ' %, Episch +' + c.epic * 100 + ' %. Dazu je ' + CFG.collectionSize.per + ' bewertete Items +' + CFG.collectionSize.step * 100 + ' % auf die Summe (max. +' + CFG.collectionSize.max * 100 + ' %).',
-    'Die Prozentwerte oben sind keine festen Gewichte, sondern zeigen, wie viel jeder Faktor zu deinem Ergebnis beiträgt. Alle Parameter stehen in data/tracker/value-config.json und lassen sich dort anpassen.',
-    'Wichtig: Seltenheit im Shop ist nicht automatisch ein hoher Geldwert. Der Wert ist ein hypothetischer Sammler-Indikator, kein Verkaufspreis. Die Genauigkeit ist höchstens 80 %, weil der Spind selbst angegeben ist und Epic ihn nicht bestätigt.',
-  ];
-  for (const p of ps) m.append(el('p', null, p));
-}
-
-/* ---------------- Item-Details ---------------- */
-let dlgItem = null;
-function openItem(it) {
-  dlgItem = it;
-  const v = TrackerValue.itemValue(it, CFG, Cosmetics.data.date || TODAY), own = LOCKER.has(it.id);
-  const d = $('itemDlg'), im = $('iIm');
-  im.style.setProperty('--rc', RAR_COLOR[it.r] || '#8A8F98');
-  im.replaceChildren();
-  const src = Cosmetics.img(it);
-  if (src) { const img = new Image(); img.alt = ''; img.src = src.replace('/smallicon.png', '/icon.png'); img.onerror = () => { img.onerror = null; img.src = src; }; im.append(img); }
-  $('iName').textContent = it.n;
-  $('iMeta').textContent = (TYPE_DE[it.t] || it.t) + ' · ' + (RAR_DE[it.r] || it.r || '–') + (it.e && it.e !== it.n ? ' · Englisch: ' + it.e : '');
-  const kv = $('iKv'); kv.replaceChildren();
-  const add = (k, val) => { if (val == null || val === '') return; kv.append(el('dt', null, k), el('dd', null, val)); };
-  add('Erschienen', it.a ? dDate(it.a) + (it.it ? ' · ' + it.it : '') : it.it);
-  add('Serie / Set', [it.s, it.set].filter(Boolean).join(' · ') || null);
-  add('Im Item Shop', it.sd == null ? 'Keine Daten' : it.sd === 0 ? 'Keine Shop-Historie' : nf(it.sd) + ' Tage, ' + nf(it.sa) + ' Auftritte · zuletzt ' + dDate(it.l));
-  add('Grundwert', nf(v.baseVb) + ' V-Bucks = ' + eur(v.baseEur));
-  add('Sammlerwert', eur(v.total) + ' · Relevanz ' + v.relevance);
-  const ul = $('iWhy'); ul.replaceChildren();
-  if (!v.parts.length) ul.append(el('li', null, v.baseVb ? 'Keine Aufschläge: normales Item' : 'Kein Grundwert für diesen Typ'));
-  for (const p of v.parts) ul.append(el('li', null, p.why + ': +' + Math.round(p.f * 100) + ' %'));
-  $('iToggle').textContent = own ? 'Aus Spind entfernen' : 'Zum Spind hinzufügen';
-  $('iToggle').hidden = !ACC;
-  d.returnValue = '';
-  d.showModal();
-}
-$('itemDlg').addEventListener('close', () => { if ($('itemDlg').returnValue === 'toggle' && dlgItem) toggleOwn(dlgItem.id); });
-$('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
-
-function toggleOwn(id) {
-  if (!ACC) return;
-  if (LOCKER.has(id)) LOCKER.delete(id); else LOCKER.add(id);
-  Store.saveLocker(ACC, LOCKER);
-  lockerChanged();
-}
-let rerenderT = 0;
-function lockerChanged() {
-  recompute();
-  clearTimeout(rerenderT);
-  rerenderT = setTimeout(() => { renderValue(); renderCounts(); renderRare(); renderInventory(); renderBreakdown(); }, 60);
-}
-
-/* ---------------- Spind-Editor ---------------- */
-function renderDb() {
-  const box = $('dbGrid'), q = view.dbQ.trim().toLowerCase(), f = view.dbFilter;
-  box.replaceChildren();
-  if (!Cosmetics.data) return;
-  if (q.length < 2 && f === 'all') { box.append(el('div', 'empty', 'Mindestens 2 Buchstaben eingeben oder einen Typ wählen.')); return; }
-  const out = [];
-  for (const it of Cosmetics.data.items) {
-    if (f !== 'all' && TrackerValue.normType(it.t) !== f) continue;
-    if (q && !it._q.includes(q)) continue;
-    out.push(it);
-  }
-  // Exakte Treffer und Namensanfänge zuerst
-  out.sort((a, b) => {
-    const sa = a._q.startsWith(q) ? 0 : 1, sb = b._q.startsWith(q) ? 0 : 1;
-    return sa - sb || a.n.localeCompare(b.n, 'de');
-  });
-  if (!out.length) { box.append(el('div', 'empty', 'Nichts gefunden.')); return; }
-  const frag = document.createDocumentFragment();
-  for (const it of out.slice(0, 60)) {
-    // Im Editor schaltet ein Klick direkt um (statt Details zu öffnen)
-    const c = cosCard(it, null, { own: LOCKER.has(it.id), onClick: () => { toggleOwn(it.id); c.classList.toggle('own', LOCKER.has(it.id)); } });
-    frag.append(c);
-  }
-  box.append(frag);
-  if (out.length > 60) box.append(el('div', 'empty', nf(out.length - 60) + ' weitere Treffer: Suche genauer eingeben.'));
-}
-$('editBtn').addEventListener('click', async () => {
-  const open = $('editor').hidden;
-  $('editor').hidden = !open;
-  $('editBtn').setAttribute('aria-expanded', String(open));
-  $('editBtn').textContent = open ? 'Fertig' : 'Spind bearbeiten';
-  if (open) {
-    await Cosmetics.load().catch(() => {});
-    $('dbCount').textContent = Cosmetics.data ? nf(Cosmetics.data.items.length) : '–';
-    chipBar($('dbFilters'), view.dbFilter, k => { view.dbFilter = k; renderDb(); }, FILTERS.filter(x => x[0] !== 'special').concat([['loadingscreen', 'Ladebildschirme']]));
-    renderDb();
-    $('dbQ').focus({ preventScroll: true });
-  }
-});
-let dbT = 0;
-$('dbQ').addEventListener('input', e => { clearTimeout(dbT); dbT = setTimeout(() => { view.dbQ = e.target.value; renderDb(); }, 150); });
-let invT = 0;
-$('invQ').addEventListener('input', e => { clearTimeout(invT); invT = setTimeout(() => { view.q = e.target.value; view.shown = 96; renderInventory(); }, 150); });
-$('invMore').addEventListener('click', () => { view.shown += 96; renderInventory(); });
-
-$('bulkGo').addEventListener('click', () => {
-  if (!ACC || !Cosmetics.byName) return;
-  const lines = $('bulk').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  let added = 0; const missing = [];
-  for (const line of lines) {
-    const list = Cosmetics.byName.get(line.toLowerCase());
-    if (!list) { missing.push(line); continue; }
-    const pick = list.find(x => x.t === 'outfit') || list[0];
-    if (!LOCKER.has(pick.id)) { LOCKER.add(pick.id); added++; }
-  }
-  Store.saveLocker(ACC, LOCKER);
-  if (!$('editor').hidden) renderDb();
-  $('bulkMsg').textContent = added + ' hinzugefügt' + (missing.length ? ' · nicht gefunden: ' + missing.slice(0, 20).join(', ') + (missing.length > 20 ? ' …' : '') : '');
-  lockerChanged();
-});
-$('clearAll').addEventListener('click', () => {
-  if (!ACC || !LOCKER.size) return;
-  if (!confirm('Alle ' + LOCKER.size + ' Items aus dem Spind entfernen?')) return;
-  LOCKER.clear(); Store.saveLocker(ACC, LOCKER); lockerChanged(); renderDb();
-});
 
 /* ---------------- Formular, Zeitraum, Verlauf ---------------- */
 $('sform').addEventListener('submit', e => { e.preventDefault(); search($('q').value, $('plat').value, 'lifetime'); });
@@ -1047,10 +578,7 @@ setTheme(document.documentElement.dataset.theme, false);
 /* ---------- Start ---------- */
 (async function init() {
   renderRecent();
-  const [cfg] = await Promise.all([fetch('data/tracker/value-config.json').then(r => r.json()).catch(() => null), Api.init()]);
-  CFG = cfg;
-  if (!CFG) { showFormError('Bewertungs-Einstellungen konnten nicht geladen werden. Bitte Seite neu laden.'); $('go').disabled = true; return; }
-  Cosmetics.load().catch(() => {});        // schon mal im Hintergrund laden
+  await Api.init();
   const p = new URLSearchParams(location.search), n = p.get('name');
   if (n) {
     $('q').value = n;

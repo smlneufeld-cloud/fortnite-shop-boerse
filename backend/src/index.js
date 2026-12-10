@@ -4,7 +4,7 @@
 // GET /api/account?name=&platform=&window=  → Account + Statistiken (normalisiert, gecacht)
 //
 // Inventar fremder Accounts gibt es bei keiner offiziellen/autorisierten API; dieses Backend
-// liefert deshalb nur Account und Statistiken. Cosmetics kommen aus data/tracker/cosmetics.json.
+// liefert deshalb nur Account und Statistiken.
 import { ApiError, ERR, corsHeaders, json, errorBody } from './lib/http.js';
 import { cacheGet, cachePut } from './lib/cache.js';
 import { allow } from './lib/rateLimit.js';

@@ -1,6 +1,6 @@
 # Fortnite Account Tracker – Backend
 
-Kleiner Cloudflare Worker, damit der API-Key für die Statistiken **nie im Browser** landet.
+Kleiner Cloudflare Worker für die Statistik-Suche, damit der API-Key für die Statistiken **nie im Browser** landet.
 Die Website selbst bleibt statisch auf GitHub Pages.
 
 ## Aufbau
@@ -13,8 +13,6 @@ Die Website selbst bleibt statisch auf GitHub Pages.
 | Caching System | `src/lib/cache.js` | Cloudflare Cache API + Speicher: Treffer 10 Min., „nicht gefunden/privat“ 2 Min. |
 | Rate Limit | `src/lib/rateLimit.js` | max. 20 Suchen pro Minute und IP (nur echte Abrufe, Cache-Treffer zählen nicht) |
 | Fehler/CORS | `src/lib/http.js` | Fehlercodes, nur erlaubte Seiten (`ALLOWED_ORIGINS`) dürfen abfragen |
-| Cosmetic Data Service | `../scripts/tracker/build-cosmetics.js` | läuft täglich in der GitHub Action, schreibt `data/tracker/cosmetics.json` (kein Key nötig) |
-| Account Value Calculation Service | `../scripts/tracker/value.js` | Bewertung, Einstellungen in `data/tracker/value-config.json` |
 
 ## Endpunkte
 
@@ -26,8 +24,7 @@ Fehlercodes: `INVALID_USERNAME`, `ACCOUNT_NOT_FOUND`, `STATS_PRIVATE`, `NO_STATS
 ## Datenquellen
 
 - **fortnite-api.com** `/v2/stats/br/v2` (inoffizielle, öffentlich dokumentierte API; braucht einen kostenlosen Key von https://dash.fortnite-api.com): Account-ID, Anzeigename, Battle-Pass-Level, Statistiken gesamt/Solo/Duo/Trio/Squad, genutzte Eingabegeräte.
-- **fortnite-api.com** `/v2/cosmetics/br?responseFlags=4`: alle Cosmetics mit Shop-Historie.
-- **Nicht verfügbar** über offizielle oder autorisierte Quellen: Inventar fremder Accounts, Erstellungsdatum, Account-/Sperrstatus, Plattform des Accounts. Diese Felder zeigt die Seite als „Nicht verfügbar“. Den Spind stellt der Nutzer selbst zusammen (nur im eigenen Browser gespeichert).
+- **Nicht verfügbar** über offizielle oder autorisierte Quellen: Inventar fremder Accounts (deshalb gibt es keine Cosmetics-Analyse und keinen Account-Wert), Erstellungsdatum, Account-/Sperrstatus, Plattform des Accounts. Diese Felder zeigt die Seite als „Nicht verfügbar“.
 
 ## Einrichten (einmalig)
 
@@ -42,4 +39,4 @@ Lokal testen: `cd backend && node --test test/*.test.js` (ohne Netz, Quelle wird
 
 ## Später erweiterbar
 
-Account-Vergleich, Favoriten, Wert-Historie (wird schon pro Account/Tag im Browser gespeichert), Wishlist: neue Endpunkte in `src/index.js`, neue Dienste in `src/services/`. Für geräteübergreifende Speicherung kann Cloudflare KV/D1 ergänzt werden.
+Account-Vergleich, Favoriten, erweiterte Statistiken: neue Endpunkte in `src/index.js`, neue Dienste in `src/services/`. Für geräteübergreifende Speicherung kann Cloudflare KV/D1 ergänzt werden.

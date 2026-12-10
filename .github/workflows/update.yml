@@ -23,10 +23,6 @@ jobs:
       - name: Shop-Prognose berechnen
         run: node scripts/forecast.js
         continue-on-error: true
-      # Account Tracker: Cosmetics-Datenbank mit Shop-Historie, einmal pro Tag. Fehler blockieren nichts.
-      - name: Cosmetics für den Account Tracker aktualisieren
-        run: node scripts/tracker/build-cosmetics.js
-        continue-on-error: true
       - name: Änderungen speichern
         run: |
           git config user.name "github-actions"
