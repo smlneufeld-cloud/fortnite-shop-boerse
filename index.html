@@ -654,7 +654,6 @@
       <div class="stageBtns">
         <a class="vidBtn" id="idYt" target="_blank" rel="noopener noreferrer" hidden>YouTube ↗</a>
         <button type="button" class="vidBtn" id="idVidBtn" hidden>▶ Video</button>
-        <a class="vidBtn" id="id3d" target="_blank" rel="noopener noreferrer" hidden>3D auf fortnite.gg ↗</a>
       </div>
     </div>
     <div class="idInfo">
@@ -2020,13 +2019,14 @@ async function loadTurns() {
   catch (e) { TURNS = new Map(); }
   return TURNS;
 }
-function startTurn(file) {
+function startTurn(turnId) {
   const st = $('idStage'); if (st.querySelector('video.turn')) return;
+  const file = 'turntables/' + encodeURIComponent(turnId);
   const v = document.createElement('video');
   v.className = 'turn'; v.muted = true; v.defaultMuted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
   v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto';
-  v.addEventListener('playing', () => v.classList.add('on'), { once: true });
-  v.src = file; st.append(v); st.classList.add('hasTurn');
+  v.poster = file + '.jpg'; v.classList.add('on');
+  v.src = file + '.mp4'; st.append(v); st.classList.add('hasTurn');
   const p = v.play(); if (p && p.catch) p.catch(() => {});
 }
 function stopVideo() {
@@ -2067,8 +2067,16 @@ $('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
 async function loadDetail({ offer, cos }) {
   const my = ++detailToken;
   $('idDesc').hidden = true; $('idDesc').textContent = '';
-  $('idMore').textContent = ''; $('idVidBtn').hidden = true; $('idYt').hidden = true; $('id3d').hidden = true; stopVideo();
+  $('idMore').textContent = ''; $('idVidBtn').hidden = true; $('idYt').hidden = true; stopVideo();
   let id = cos ? cos.id : null, bundleIds = null;
+  // Dreh-Video sofort starten (die Liste ist schon geladen), nicht erst nach den Item-Details
+  let earlyId = null;
+  if (TURNS) {
+    const pp = offer ? offerParts(offer) : null;
+    const ids = cos ? [cos.id] : (pp && !(pp.bundle && pp.ids.length > 1) ? pp.ids : []);
+    earlyId = ids.find(x => TURNS.has(lc(x))) || null;
+    if (earlyId) startTurn(TURNS.get(lc(earlyId)));
+  }
   await loadItems();
   if (my !== detailToken) return;
   const byId = new Map((ITEMS || []).map(x => [lc(x.id), x]));
@@ -2080,6 +2088,7 @@ async function loadDetail({ offer, cos }) {
       const rank = x => { const c0 = byId.get(lc(x)); return (c0 && c0.v ? 0 : 10) + (['outfit', 'pickaxe', 'glider', 'emote', 'wrap'].indexOf(c0 && c0.t) + 1 || 6); };
       id = [...p.ids].sort((a, b) => rank(a) - rank(b))[0];
     } else id = offer.track && !String(offer.track).startsWith('bundle:') ? offer.track : null;
+    if (earlyId) id = earlyId;
   }
   const api = id ? await fetchDetail(id) : null;
   if (my !== detailToken) return;
@@ -2197,20 +2206,17 @@ async function loadDetail({ offer, cos }) {
   const turnId = turns && turns.get(lc(id));
   if (turnId) {
     // Eigenes 3D-Dreh-Video wie auf fortnite.gg: startet sofort, stumm, in Schleife
-    startTurn('turntables/' + encodeURIComponent(turnId) + '.mp4');
-    $('id3d').href = $('idLink').href; $('id3d').hidden = false;
+    startTurn(turnId);
   } else if (vid) {
     $('idVidBtn').dataset.v = vid; $('idVidBtn').hidden = false;
     $('idYt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(vid); $('idYt').hidden = false;
     startVideo();
-  } else {
-    // Kein offizielles Video: Bild bleibt, dazu der Weg zur 3D-Ansicht auf fortnite.gg
-    $('id3d').href = $('idLink').href; $('id3d').hidden = false;
   }
 }
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
 init();
+loadTurns();
 loadShop();
 </script>
 </body>
