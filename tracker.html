@@ -64,35 +64,6 @@
   .dlgBtns button { cursor:pointer; padding:8px 16px; border:1px solid var(--line); border-radius:2px; background:transparent; color:var(--ink); font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
   .dlgBtns .pri { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
 
-  /* Menü oben rechts (drei Striche) */
-  .menuWrap { position:relative; }
-  .menuBtn { display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer; background:transparent;
-             border:1px solid var(--line); border-radius:2px; color:var(--ink); }
-  .menuBtn:hover, .menuBtn[aria-expanded="true"] { border-color:var(--accent); }
-  .menuBtn svg { width:20px; height:20px; display:block; }
-  .menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:220px; background:var(--surface);
-          border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:6px 0;
-          box-shadow:0 10px 28px rgba(0,0,0,.25); }
-  .menu .lbl { padding:10px 16px 2px; margin:0; }
-  .menu .tabs { padding:0 16px 8px; }
-  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
-  .menu .mlink { display:flex; justify-content:space-between; gap:12px; padding:10px 16px; text-decoration:none; color:var(--ink);
-                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
-  .menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
-  .menu .mlink span { color:var(--accent); }
-  /* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen weg und kommt beim Hochscrollen zurück (nur transform) */
-  .wrap { --gut:clamp(14px,2vw,40px); }
-  .top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
-         background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
-  .top.hide { transform:translateY(calc(-100% - 2px)); }
-  .top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
-  @media (max-width:760px) {
-    .top { padding-right:calc(var(--gut) + 52px); }
-    .menuWrap { position:absolute; top:12px; right:var(--gut); }
-  }
-  .top.noanim { transition:none; }
-  html.hdr-on .bar { top:var(--hdrH, 0px); }
-  @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
 
   /* ===================== Account Tracker ===================== */
   .hero { position:relative; margin:26px 0 8px; padding:clamp(22px,4vw,44px) clamp(18px,4vw,48px); border-radius:2px; overflow:hidden;
@@ -223,6 +194,7 @@
   @keyframes rv { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
   @media (prefers-reduced-motion:reduce) { .reveal { animation:none; } .btnP, .ptabs button, .bp .bar i { transition:none; } }
 </style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <div class="wrap">
@@ -336,6 +308,7 @@
   </form>
 </dialog>
 
+<script src="assets/site.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -410,9 +383,9 @@ const Api = {
     const o = new URLSearchParams(location.search).get('api');
     if (o && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) Api.base = o;
   },
-  async account(name, platform, window, signal) {
+  async account(name, platform, timeWindow, signal) {
     if (!Api.base) return { ok: false, error: { code: 'NOT_CONFIGURED' } };
-    const qs = new URLSearchParams({ name, platform, window });
+    const qs = new URLSearchParams({ name, platform, window: timeWindow });
     let r;
     try { r = await fetch(Api.base + '/api/account?' + qs, { signal, headers: { Accept: 'application/json' } }); }
     catch (e) { if (e.name === 'AbortError') throw e; return { ok: false, error: { code: 'NETWORK' } }; }
@@ -437,9 +410,11 @@ const Steps = {
 };
 
 /* ---------------- Suche ---------------- */
+const errorCode = res => res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
+const LOADER_HIDE_MS = 900;     // so lange bleibt die fertige Ladeanzeige stehen
 function showFormError(t) { $('ferr').textContent = t || ''; $('q').setAttribute('aria-invalid', t ? 'true' : 'false'); }
 
-async function search(name, platform, window) {
+async function search(name, platform, timeWindow) {
   name = cleanName(name);
   if (!name) return showFormError('Bitte einen Epic-Games-Benutzernamen eingeben.');
   if (name.length < 3 || name.length > 32 || !NAME_RE.test(name)) return showFormError('Invalid username. ' + ERR_TXT.INVALID_USERNAME[1]);
@@ -451,8 +426,8 @@ async function search(name, platform, window) {
   Steps.set('account', 'active'); Steps.set('stats', 'active');
 
   // Account und Statistik kommen aus einem Backend-Aufruf
-  const pAcc = Api.account(name, platform, window, ctrl.signal).then(res => {
-    const code = res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
+  const pAcc = Api.account(name, platform, timeWindow, ctrl.signal).then(res => {
+    const code = errorCode(res);
     if (res.ok) { Steps.set('account', 'ok'); Steps.set('stats', 'ok', res.cached ? 'aus dem Zwischenspeicher' : null); }
     else if (code === 'ACCOUNT_NOT_FOUND' || code === 'INVALID_USERNAME') { Steps.set('account', 'fail'); Steps.set('stats', 'skip'); }
     else if (code === 'STATS_PRIVATE' || code === 'NO_STATS') { Steps.set('account', 'ok'); Steps.set('stats', 'fail', 'nicht verfügbar'); }
@@ -461,7 +436,7 @@ async function search(name, platform, window) {
   });
   try {
     const res = await pAcc;
-    const code = res.ok ? null : (res.error && res.error.code) || 'SOURCE_OFFLINE';
+    const code = errorCode(res);
     if (code === 'ACCOUNT_NOT_FOUND' || code === 'INVALID_USERNAME') {
       $('loader').hidden = true;
       showFormError(ERR_TXT[code][0] + ' ' + ERR_TXT[code][1]);
@@ -469,15 +444,15 @@ async function search(name, platform, window) {
     }
     const shownName = res.ok ? res.account.name : name;
     if (!ACC || ACC.name.toLowerCase() !== shownName.toLowerCase() || ACC.platform !== platform) INPUT = 'all';
-    ACC = { name: shownName, query: name, platform, window, data: res.ok ? res : null, err: code };
+    ACC = { name: shownName, query: name, platform, window: timeWindow, data: res.ok ? res : null, err: code };
     $('loader').classList.add('done');
     Store.addHistory({ name: shownName, platform });
     renderRecent();
     const u = new URL(location.href); u.searchParams.set('name', shownName); u.searchParams.set('platform', platform);
-    if (window !== 'lifetime') u.searchParams.set('window', window); else u.searchParams.delete('window');
+    if (timeWindow !== 'lifetime') u.searchParams.set('window', timeWindow); else u.searchParams.delete('window');
     history.replaceState(null, '', u);
     renderAll();
-    setTimeout(() => { if (!busy) $('loader').hidden = true; }, 900);
+    setTimeout(() => { if (!busy) $('loader').hidden = true; }, LOADER_HIDE_MS);
   } catch (e) {
     if (e.name !== 'AbortError') { $('loader').hidden = true; showFormError('Data source temporarily offline. Bitte erneut versuchen.'); }
   } finally {
@@ -656,82 +631,29 @@ $('winSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-w]'); if (!b || !ACC || b.dataset.w === ACC.window) return;
   search(ACC.query || ACC.name, ACC.platform, b.dataset.w);
 });
-function renderRecent() {
-  const fv = Store.favs(), fb = $('favs');
-  fb.replaceChildren(); fb.hidden = !fv.length;
-  if (fv.length) {
-    fb.append(el('span', 'sm', '★ Favoriten:'));
-    for (const x of fv) {
-      const b = el('button', 'pill', x.name + (x.platform !== 'epic' ? ' (' + { psn: 'PS', xbl: 'Xbox' }[x.platform] + ')' : '')); b.type = 'button';
-      b.addEventListener('click', () => { $('q').value = x.name; $('plat').value = x.platform; search(x.name, x.platform, 'lifetime'); });
-      fb.append(b);
-    }
-  }
-  const h = Store.get('history', []), box = $('recent');
+const PLATFORM_SHORT = { psn: 'PS', xbl: 'Xbox' };
+const RECENT_SHOWN = 6;
+// Zeile mit Knöpfen, die einen gespeicherten Account erneut suchen
+function accountPills(box, label, accounts) {
   box.replaceChildren();
-  if (!h.length) { box.hidden = true; return; }
-  box.hidden = false;
-  box.append(el('span', 'sm', 'Zuletzt gesucht:'));
-  for (const x of h.slice(0, 6)) {
-    const b = el('button', 'pill', x.name + (x.platform !== 'epic' ? ' (' + { psn: 'PS', xbl: 'Xbox' }[x.platform] + ')' : '')); b.type = 'button';
+  box.hidden = !accounts.length;
+  if (!accounts.length) return;
+  box.append(el('span', 'sm', label));
+  for (const x of accounts) {
+    const b = el('button', 'pill', x.name + (x.platform !== 'epic' ? ' (' + PLATFORM_SHORT[x.platform] + ')' : '')); b.type = 'button';
     b.addEventListener('click', () => { $('q').value = x.name; $('plat').value = x.platform; search(x.name, x.platform, 'lifetime'); });
     box.append(b);
   }
 }
-
-/* ---------- Farbschema (wie auf der Hauptseite, Hell nur nach Bestätigung) ---------- */
-function setTheme(th, save) {
-  document.documentElement.dataset.theme = th;
-  if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
-  $('themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === th)));
+function renderRecent() {
+  accountPills($('favs'), '★ Favoriten:', Store.favs());
+  accountPills($('recent'), 'Zuletzt gesucht:', Store.get('history', []).slice(0, RECENT_SHOWN));
 }
-$('themeSeg').addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b || b.dataset.th === document.documentElement.dataset.theme) return;
-  if (b.dataset.th !== 'light') return setTheme(b.dataset.th, true);
-  const d = $('lightDlg');
-  if (typeof d.showModal !== 'function') return setTheme('light', true);
-  d.returnValue = ''; d.showModal(); $('lightNo').focus();
-});
-$('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
-setTheme(document.documentElement.dataset.theme, false);
 
-/* ---------- Kopfzeile: beim Runterscrollen weg, beim Hochscrollen wieder da ---------- */
-(function () {
-  const top = document.querySelector('.top');
-  let lastY = window.scrollY, hidden = false, queued = false;
-  const root = document.documentElement;
-  function measure() { root.style.setProperty('--hdrH', top.offsetHeight + 'px'); }
-  function set(h) {
-    if (h === hidden) return;
-    hidden = h; top.classList.toggle('hide', h); root.classList.toggle('hdr-on', !h);
-  }
-  root.classList.add('hdr-on'); measure();
-  addEventListener('resize', measure);
-  top.addEventListener('focusin', () => set(false));
-  function check() {
-    queued = false;
-    const y = Math.max(0, window.scrollY), dy = y - lastY;
-    if ((y > 4) !== top.classList.contains('lift')) top.classList.toggle('lift', y > 4);
-    if (y <= top.offsetHeight) { set(false); lastY = y; return; }
-    if (!document.getElementById('menu').hidden) { set(false); lastY = y; return; }
-    if (dy > 6) { set(true); lastY = y; }
-    else if (dy < -6) { set(false); lastY = y; }
-  }
-  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive:true });
-  top.classList.add('noanim'); check();
-  requestAnimationFrame(() => requestAnimationFrame(() => top.classList.remove('noanim')));
-})();
-
-/* ---------- Menü oben rechts ---------- */
-(function () {
-  const btn = $('menuBtn'), menu = $('menu');
-  function setOpen(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
-  btn.addEventListener('click', () => setOpen(menu.hidden));
-  $('themeSeg').addEventListener('click', e => { if (e.target.closest('button')) setOpen(false); });
-  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuWrap')) setOpen(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
-})();
+/* ---------- Farbschema, Kopfzeile, Menü (gemeinsam: assets/site.js) ---------- */
+Site.initTheme();
+Site.initHeader();
+Site.initMenu();
 
 /* ---------- Start ---------- */
 (async function init() {

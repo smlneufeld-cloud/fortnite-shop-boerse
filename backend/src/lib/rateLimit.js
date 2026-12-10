@@ -2,6 +2,7 @@
 // Schützt das Kontingent des API-Keys bei fortnite-api.com. Bewusst einfach gehalten;
 // für harte Grenzen kann später Cloudflare Rate Limiting / Durable Objects ergänzt werden.
 const hits = new Map();
+const MAX_TRACKED_IPS = 5000;     // Speicher begrenzen: darüber fällt die älteste IP heraus
 
 export function allow(ip, limit, windowSec, now = Date.now()) {
   const from = now - windowSec * 1000;
@@ -12,7 +13,7 @@ export function allow(ip, limit, windowSec, now = Date.now()) {
   }
   list.push(now);
   hits.set(ip, list);
-  if (hits.size > 5000) hits.delete(hits.keys().next().value);
+  if (hits.size > MAX_TRACKED_IPS) hits.delete(hits.keys().next().value);
   return { ok: true };
 }
 

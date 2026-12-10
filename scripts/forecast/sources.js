@@ -3,41 +3,24 @@
 //  - Schulferien und Feiertage Deutschland: OpenHolidays API
 //  - Feiertage USA und Großbritannien: Nager.Date
 'use strict';
-const fs = require('fs');
+const { readJson: read, writeJson: write, fetchJson: getJson } = require('../lib/common');
 const { dn, ds } = require('./util');
 const { normItem } = require('./daily');
 
-const read = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
-const write = (file, obj, pretty) => fs.writeFileSync(file, JSON.stringify(obj, null, pretty ? 1 : 0));
-
-// JSON abrufen mit Zeitlimit und Wiederholungen (2 s, 4 s … Pause)
-async function getJson(url, { timeout = 60000, retries = 2 } = {}) {
-  let err;
-  for (let k = 0; k <= retries; k++) {
-    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
-    try {
-      const r = await fetch(url, { signal: ac.signal, headers: { Accept: 'application/json' } });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    } catch (e) {
-      err = e;
-      if (k < retries) await new Promise(res => setTimeout(res, 2000 * (k + 1)));
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw err;
-}
+const MIN_ITEMS = 1000;               // weniger Items = kaputte API-Antwort
+const MIN_WITH_HISTORY = 500;         // weniger Items mit Shop-Historie = die API liefert sie nicht mehr
+const REFRESH_INCOMPLETE_DAYS = 7;    // Jahr mit ausgefallener Quelle: nach so vielen Tagen neu laden
+const REFRESH_CURRENT_DAYS = 30;      // laufendes und nächstes Jahr: so oft neu laden
 
 /* ---------- Item-Historie */
 async function loadItems(today) {
   // responseFlags=4 = Shop-Historie mitliefern (dieselbe Option wie in scripts/update.js für /v2/shop)
   const j = await getJson('https://fortnite-api.com/v2/cosmetics/br?responseFlags=4', { timeout: 180000, retries: 1 });
   const list = j && Array.isArray(j.data) ? j.data : null;
-  if (!list || list.length < 1000) throw new Error('Unerwartete Antwort der Cosmetics-API');
+  if (!list || list.length < MIN_ITEMS) throw new Error('Unerwartete Antwort der Cosmetics-API');
   const items = list.map(c => normItem(c, today)).filter(Boolean);
   const withHist = items.filter(i => i.dates.length).length;
-  if (withHist < 500) throw new Error(`Nur ${withHist} Items mit Shop-Historie, die API liefert sie offenbar nicht mehr`);
+  if (withHist < MIN_WITH_HISTORY) throw new Error(`Nur ${withHist} Items mit Shop-Historie, die API liefert sie offenbar nicht mehr`);
   return { items, count: list.length, withHist };
 }
 
@@ -123,7 +106,7 @@ async function loadHolidays(file, firstYear, today) {
   for (let y = Math.max(firstYear, yNow - 5); y <= yNow + 1; y++) {
     const old = cache.years[y];
     const complete = old && SOURCES.every(k => old.ok[k]);
-    const stale = !old || (!complete && age(old.fetched) >= 7) || (y >= yNow && age(old.fetched) >= 30);
+    const stale = !old || (!complete && age(old.fetched) >= REFRESH_INCOMPLETE_DAYS) || (y >= yNow && age(old.fetched) >= REFRESH_CURRENT_DAYS);
     if (!stale) continue;
     const rec = await loadYear(y, today); calls++;
     if (old) keepWorking(rec, old);

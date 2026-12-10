@@ -1,14 +1,13 @@
 // Aus Modell und Backtesting wird alles, was forecast.html anzeigt: Tage, Abschnitte, Faktoren, Phasen,
 // Event-Kalender und die Begründung (Verdict).
 'use strict';
-const { ds, r1, mean, sdev, clamp, pct, FACTORS, SEGMENTS, H, HW, band, combine, normW, segMean, wMean } = require('./util');
+const { ds, dmy, r1, mean, sdev, clamp, pct, FACTORS, SEGMENTS, H, HW, band, combine, normW, segMean, wMean } = require('./util');
 const { makeSeries, TOP_K } = require('./daily');
 const { FN_EVENTS, FIXED_HOLIDAYS, EVENT_MIN_ITEMS } = require('./calendar');
 const { buildModel } = require('./model');
 const { accuracyOf } = require('./accuracy');
 
 /* ---------- Texthilfen */
-const dmy = d => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
 const sgn = x => { const v = Math.round(x); return (v >= 0 ? '+' : '−') + Math.abs(v); };
 const comma = x => String(x).replace('.', ',');
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -263,7 +262,6 @@ function verdictOf({ days, total, st, phase, factors, calendar, todayScore, impa
   return v;
 }
 
-/* ---------- Echt-Vergleich früherer Prognosen aus dem Log */
 /* ---------- Alles zusammen */
 function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   const weights = btOk(bt) ? bt.weights.active : normW(cfg.weights);

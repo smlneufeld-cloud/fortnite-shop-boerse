@@ -1,12 +1,11 @@
 // Treffsicherheit: Wie genau war der Analyzer bisher? Ausgewertet werden die Prognosen aus dem Backtesting (gleiche
 // Rechnung, nur mit den damals bekannten Daten) und die echten, täglich gespeicherten Prognosen aus log.json.
 'use strict';
-const { dn, ds, r1, mean, share, H, BANDS, band, wMean } = require('./util');
+const { dn, ds, dmy, r1, mean, share, H, BANDS, band, wMean } = require('./util');
 
 const BETTER = 10;           // so viele Punkte muss ein späterer Tag besser sein, damit sich Abwarten gelohnt hat
 const MIN_GROUP = 10;        // kleinere Gruppen werden angezeigt, aber nicht für Aussagen im Text verwendet
 
-const dmy = d => { const [y, m, t] = d.split('-'); return `${t}.${m}.${y}`; };
 const pc = x => x === null ? null : Math.round(x * 100);
 const tenth = x => Math.round(x * 10);
 

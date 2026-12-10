@@ -412,39 +412,8 @@
   @media (prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
   /* Link zum Shop Forecast */
 
-  /* Menü oben rechts (drei Striche) */
-  .menuWrap { position:relative; }
-  .menuBtn { display:grid; place-items:center; width:40px; height:40px; padding:0; cursor:pointer; background:transparent;
-             border:1px solid var(--line); border-radius:2px; color:var(--ink); }
-  .menuBtn:hover, .menuBtn[aria-expanded="true"] { border-color:var(--accent); }
-  .menuBtn svg { width:20px; height:20px; display:block; }
-  .menu { position:absolute; right:0; top:calc(100% + 8px); z-index:50; min-width:220px; background:var(--surface);
-          border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:2px; padding:6px 0;
-          box-shadow:0 10px 28px rgba(0,0,0,.25); }
-  .menu .lbl { padding:10px 16px 2px; margin:0; }
-  .menu .tabs { padding:0 16px 8px; }
-  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
-  .menu .mlink { display:flex; justify-content:space-between; gap:12px; padding:10px 16px; text-decoration:none; color:var(--ink);
-                 font:600 .9375rem/1.2 var(--fc); letter-spacing:.08em; text-transform:uppercase; }
-  .menu .mlink:hover, .menu .mlink:focus-visible { color:var(--accent); background:var(--bg); outline-offset:-2px; }
-  .menu .mlink span { color:var(--accent); }
-  /* Handy: Menüknopf immer oben rechts, auch wenn der Kopf umbricht */
-  /* Kopfzeile: bleibt oben kleben, gleitet beim Runterscrollen nach oben weg und kommt beim Hochscrollen zurück.
-     Animiert wird nur transform, ausgelöst durch eine einzige Klasse .hide. */
-  .wrap { --gut:clamp(14px,2vw,40px); }
-  .top { position:sticky; top:0; z-index:40; margin:0 calc(-1 * var(--gut)); padding:14px var(--gut);
-         background:var(--bg); transition:transform .35s cubic-bezier(.22,.8,.24,1), box-shadow .35s ease; }
-  .top.hide { transform:translateY(calc(-100% - 2px)); }
-  .top.lift { box-shadow:0 10px 24px -16px rgba(0,0,0,.55); }
-  @media (max-width:760px) {
-    .top { padding-right:calc(var(--gut) + 52px); }
-    .menuWrap { position:absolute; top:12px; right:var(--gut); }
-  }
-  .top.noanim { transition:none; }
-  /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
-  html.hdr-on .bar { top:var(--hdrH, 0px); }
-  @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
 </style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 <div class="wrap">
@@ -673,6 +642,7 @@
   </form>
 </dialog>
 
+<script src="assets/site.js"></script>
 <script>
 const EURO_PER_VBUCK = 8.99 / 800;
 const DAY_MS = 864e5;
@@ -708,77 +678,18 @@ function vbImg(cls) {
 document.querySelectorAll('img.vbl').forEach(vbPrepare);
 
 let HIST = [], SHOP = null, NEWIDS = new Set(), EXTRA = new Set(), MONEY = [], IN_BUNDLE = new Map(), metric = 'total', range = 0;
+// Angebots-ID "ItemA+ItemB|Bundle-Name|Preis" in ihre Teile zerlegen
+const offerParts = o => { const [ids, bundle] = String(o.id).split('|'); return { ids: ids ? ids.split('+') : [], bundle: bundle || '' }; };
 const val = p => metric === 'avg' ? p.vbucks / (p.offers || 1) : p.vbucks;
 
 function press(groupId, btn) {
   $(groupId).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
 }
 
-/* ---------- Farbschema ---------- */
-function setTheme(th, save) {
-  document.documentElement.dataset.theme = th;
-  if (save) { try { localStorage.setItem('theme', th); } catch (e) {} }
-  $('themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.th === th)));
-  if (HIST.length) draw();
-}
-$('themeSeg').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const th = b.dataset.th;
-  if (th === document.documentElement.dataset.theme) return;
-  // Hell nur nach Bestätigung, Dunkel sofort
-  if (th === 'light') askLight(); else setTheme(th, true);
-});
-function askLight() {
-  const d = $('lightDlg');
-  if (typeof d.showModal !== 'function') { if (confirm('Willst du wirklich auf den hellen Modus wechseln?')) setTheme('light', true); return; }
-  d.returnValue = '';
-  d.showModal();
-  $('lightNo').focus();
-}
-$('lightDlg').addEventListener('close', () => { if ($('lightDlg').returnValue === 'yes') setTheme('light', true); });
-$('lightDlg').addEventListener('click', e => { if (e.target === $('lightDlg')) $('lightDlg').close('no'); });
-setTheme(document.documentElement.dataset.theme, false);
-
-/* ---------- Kopfzeile: beim Runterscrollen weg, beim Hochscrollen wieder da ---------- */
-(function () {
-  const top = document.querySelector('.top');
-  let lastY = window.scrollY, hidden = false, queued = false;
-  const root = document.documentElement;
-  function measure() { root.style.setProperty('--hdrH', top.offsetHeight + 'px'); }
-  function set(h) {
-    if (h === hidden) return;
-    hidden = h; top.classList.toggle('hide', h); root.classList.toggle('hdr-on', !h);
-  }
-  root.classList.add('hdr-on'); measure();
-  addEventListener('resize', measure);
-  top.addEventListener('focusin', () => set(false));     // mit Tastatur hineinspringen zeigt sie
-  function check() {
-    queued = false;
-    const y = Math.max(0, window.scrollY), dy = y - lastY;
-    if ((y > 4) !== top.classList.contains('lift')) top.classList.toggle('lift', y > 4);
-    if (y <= top.offsetHeight) { set(false); lastY = y; return; }    // ganz oben immer sichtbar
-    if (!document.getElementById('menu').hidden) { set(false); lastY = y; return; } // Menü offen: stehen lassen
-    if (dy > 6) { set(true); lastY = y; }        // kleine Wackler ignorieren
-    else if (dy < -6) { set(false); lastY = y; }
-  }
-  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive:true });
-  top.classList.add('noanim'); check();
-  requestAnimationFrame(() => requestAnimationFrame(() => top.classList.remove('noanim')));
-})();
-
-/* ---------- Menü oben rechts ---------- */
-(function () {
-  const btn = $('menuBtn'), menu = $('menu');
-  function setOpen(open) {
-    menu.hidden = !open;
-    btn.setAttribute('aria-expanded', String(open));
-  }
-  btn.addEventListener('click', () => setOpen(menu.hidden));
-  // Nach Wahl des Designs schließen (Hell fragt danach noch per Dialog nach)
-  $('themeSeg').addEventListener('click', e => { if (e.target.closest('button')) setOpen(false); });
-  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.menuWrap')) setOpen(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
-})();
+/* ---------- Farbschema, Kopfzeile, Menü (gemeinsam: assets/site.js) ---------- */
+Site.initTheme({ onChange: () => { if (HIST.length) draw(); }, confirmFallback: true, closeOnBackdrop: true });
+Site.initHeader();
+Site.initMenu();
 
 /* ---------- Reset-Countdown ---------- */
 let lastHourLeft = null;
@@ -955,6 +866,22 @@ const RATE = [
 ];
 const W_SUM = RATE.reduce((a, r) => a + r.w, 0);
 
+const RATING = {
+  minVotes: 50,           // ab so vielen Stimmen zählt die fortnite.gg-Bewertung
+  minPause: 14,           // kürzere Pausen zählen bei der Schätzung nicht als selten
+  fullPause: 180,         // ab so vielen Tagen Pause zählt ein Skin als voll selten
+  freshFull: 0.3,         // so ein Anteil neuer Angebote gibt volle Punkte
+  rankFromDays: 7,        // ab so vielen früheren Tagen zählt beim Umfang der Rang statt des Abstands zum Schnitt
+};
+// Geschätzte Beliebtheit eines Skins (0-100) ohne Spieler-Bewertung: je zur Hälfte Kollaboration und Seltenheit
+// (Pause vor diesem Auftritt; ganz neu = halb). Ein Schnitt von 0,5 ergibt 100 Punkte.
+function estimatedPopularity(o) {
+  let rarity = 0;
+  if (o.pause === null) rarity = 0.5;
+  else if (typeof o.pause === 'number') rarity = o.pause < RATING.minPause ? 0 : Math.min(o.pause / RATING.fullPause, 1);
+  return Math.min((0.5 * (o.collab ? 1 : 0) + 0.5 * rarity) / 0.5, 1) * 100;
+}
+
 function rateShop() {
   const offers = SHOP.offers, n = offers.length;
   const res = {};
@@ -964,7 +891,7 @@ function rateShop() {
   // (gleich = 50, +50 % = 100, -50 % = 0). Ohne früheren Tag gibt es nichts zu vergleichen.
   const total = offers.reduce((a, o) => a + o.price, 0);
   const past = HIST.filter(p => p.date !== SHOP.date);
-  if (past.length >= 7) {
+  if (past.length >= RATING.rankFromDays) {
     const share = past.filter(p => p.vbucks < total).length / past.length;
     res.umfang = { score: share * 100,
       detail: `${n} Angebote, ${fmt(total)} V-Bucks. Größer als an ${Math.round(share * 100)} % der bisherigen ${past.length} Tage.` };
@@ -989,17 +916,12 @@ function rateShop() {
     res.beliebt = { score: 0, detail: 'Heute keine Skins im Shop.' };
   } else {
     // Pro Skin: eingetragene fortnite.gg-Bewertung (0-100), sonst die Schätzung (0-100).
-    let sum = 0, collab = 0, rare = 0, debut = 0, rated = 0, ratedSum = 0, ggN = 0, ggSum = 0;
+    let sum = 0, rated = 0, ratedSum = 0, ggN = 0, ggSum = 0;
     for (const o of skins) {
       const own = RATINGS[o.track];
       if (typeof own === 'number') { sum += own; rated++; ratedSum += own; continue; }
-      if (o.gg && o.gg.votes >= 50) { sum += o.gg.score; ggN++; ggSum += o.gg.score; continue; }
-      if (o.collab) collab++;
-      if (o.pause === null) debut++; else if (o.pause >= 90) rare++;
-      let r = 0;
-      if (o.pause === null) r = 0.5;
-      else if (typeof o.pause === 'number') r = o.pause < 14 ? 0 : Math.min(o.pause / 180, 1);
-      sum += Math.min((0.5 * (o.collab ? 1 : 0) + 0.5 * r) / 0.5, 1) * 100;
+      if (o.gg && o.gg.votes >= RATING.minVotes) { sum += o.gg.score; ggN++; ggSum += o.gg.score; continue; }
+      sum += estimatedPopularity(o);
     }
     res.beliebt = { score: sum / skins.length,
       detail: `${skins.length} Angebote mit Skins: ${ggN} mit Spieler-Bewertung von fortnite.gg`
@@ -1011,7 +933,7 @@ function rateShop() {
   // Neue Sachen: Anteil neuer Angebote. 30 % neu = volle Punktzahl.
   const fresh = offers.filter(isNew);
   const fShare = fresh.length / n;
-  res.frische = { score: Math.min(fShare / 0.3, 1) * 100,
+  res.frische = { score: Math.min(fShare / RATING.freshFull, 1) * 100,
     detail: `${fresh.length} von ${n} Angeboten sind neu (${Math.round(fShare * 100)} %)${SHOP.compared ? '' : ', nach dem Shop-Banner'}. Ab 30 % gibt es volle Punkte.` };
 
   let ws = 0, acc = 0;
@@ -1045,10 +967,10 @@ function renderRating() {
     const fillEl = document.createElement('i');
     fillEl.style.width = p.score === null ? '0%' : Math.round(p.score) + '%';
     bar.append(fillEl);
-    const val = document.createElement('span'); val.className = 'rv' + (p.score === null ? ' mu' : '');
-    val.textContent = p.score === null ? '–' : Math.round(p.score);
+    const valEl = document.createElement('span'); valEl.className = 'rv' + (p.score === null ? ' mu' : '');
+    valEl.textContent = p.score === null ? '–' : Math.round(p.score);
     const dt = document.createElement('span'); dt.className = 'rdt'; dt.textContent = p.detail;
-    row.append(l, bar, val, dt);
+    row.append(l, bar, valEl, dt);
     box.append(row);
   }
   updateRCount();
@@ -1073,7 +995,7 @@ function openRate(o) {
   $('rateDel').hidden = typeof cur !== 'number';
   $('rateLink').href = 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + o.name);
   d.returnValue = '';
-  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  Site.openDialog(d);
   $('rateVal').focus();
 }
 $('rateVal').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('rateDlg').close('save'); } });
@@ -1149,7 +1071,7 @@ function renderVote(o) {
 function openItem(o, kind) {
   const d = $('itemDlg');
   // Großes Bild links: das Shop-Bild des Angebots, Hintergrund in der Farbe des Shop-Bereichs
-  showStage(o.image ? [o.image] : [], o.color || css('--accent'), o.name);
+  showStage(o.image ? [o.image] : [], o.name);
   itemCur = o;
   $('idRate').hidden = !o.outfit;
   $('idPrice').hidden = false; $('idVote').hidden = false;
@@ -1209,13 +1131,13 @@ function openItem(o, kind) {
   link.href = o.gg && o.gg.ggId ? 'https://fortnite.gg/cosmetics?id=' + o.gg.ggId
     : 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + o.name);
   d.returnValue = '';
-  if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+  if (!d.open) Site.openDialog(d);
   d.scrollTop = 0; d.querySelector('.idInfo').scrollTop = 0;   // oben anfangen (Bild zuerst), auch am Handy
 }
 $('itemDlg').addEventListener('click', e => { if (e.target === $('itemDlg')) $('itemDlg').close(); });
 let itemCur = null;
 $('idRate').addEventListener('click', () => { const o = itemCur; $('itemDlg').close(); if (o) openRate(o); });
-const openRating = () => { const d = $('rating'); if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); };
+const openRating = () => Site.openDialog($('rating'));
 $('rOpen').addEventListener('click', openRating);
 $('gauge').addEventListener('click', () => { if (!$('rOpen').hidden) openRating(); });
 $('rating').addEventListener('click', e => { if (e.target === $('rating')) $('rating').close(); });
@@ -1377,10 +1299,9 @@ async function loadShop() {
   // kaufbaren Teile ebenfalls unter "Neu". Waren sie schon vorher einzeln im Shop, zählen sie
   // dabei nicht mit (EXTRA), damit die Neu-Zahl die echten neuen Angebote zeigt.
   IN_BUNDLE = new Map(); EXTRA = new Set();
-  const partsOf = o => { const [ids, bundle] = String(o.id).split('|'); return { ids: ids ? ids.split('+') : [], bundle: bundle || '' }; };
-  const bundles = s.offers.map(o => ({ o, ...partsOf(o) })).filter(b => b.bundle && b.ids.length);
+  const bundles = s.offers.map(o => ({ o, ...offerParts(o) })).filter(b => b.bundle && b.ids.length);
   for (const o of s.offers) {
-    const p = partsOf(o);
+    const p = offerParts(o);
     if (p.bundle || !p.ids.length) continue;
     for (const b of bundles) {
       if (!p.ids.every(id => b.ids.includes(id))) continue;
@@ -1452,12 +1373,11 @@ const TYPE_RX = [
 const typeCache = new Map();
 function typeOf(o) {
   if (typeCache.has(o.id)) return typeCache.get(o.id);
-  const [ids, bundle] = String(o.id).split('|');
+  const { ids, bundle } = offerParts(o);
   let t = 'other';
   if (bundle) t = 'bundle';
   else {
-    const list = (ids || '').split('+');
-    for (const [k, rx] of TYPE_RX) if (list.some(id => rx.test(id))) { t = k; break; }   // Reihenfolge = Vorrang (Skin vor Backbling)
+    for (const [k, rx] of TYPE_RX) if (ids.some(id => rx.test(id))) { t = k; break; }   // Reihenfolge = Vorrang (Skin vor Backbling)
   }
   typeCache.set(o.id, t);
   return t;
@@ -1734,7 +1654,8 @@ const COLL = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let aSort = lsGet('aSort', 'new'), aShop = lsGet('aShop', 'any');
-let aHidden = new Set(lsGet('aHidden', [])), aRarOff = new Set(lsGet('aRarOff', []));
+const lsList = k => { const v = lsGet(k, []); return Array.isArray(v) ? v : []; };   // kaputte Werte dürfen die Seite nicht stoppen
+let aHidden = new Set(lsList('aHidden')), aRarOff = new Set(lsList('aRarOff'));
 if (!ASORTS.some(x => x[0] === aSort)) aSort = 'new';
 if (!ASHOP.some(x => x[0] === aShop)) aShop = 'any';
 
@@ -1747,7 +1668,10 @@ function loadItems() {
     ITEMS = j.items;
     $('cItems').textContent = fmt(ITEMS.length);
     return ITEMS;
-  }).catch(() => null);
+  }).catch(() => null).then(list => {
+    if (!list) itemsLoading = null;           // beim nächsten Öffnen erneut versuchen
+    return list;
+  });
   return itemsLoading;
 }
 // "Gerade im Shop": im Shop von heute (Datenstand der Seite) oder laut API zuletzt an/nach diesem Tag
@@ -1888,7 +1812,7 @@ function fitBig(big, w, h) {
   big.style.maxWidth = w ? Math.round(w * 1.5) + 'px' : '';
   big.style.maxHeight = h ? Math.round(h * 1.5) + 'px' : '';
 }
-function showStage(srcs, color, alt, keep) {
+function showStage(srcs, alt, keep) {
   const big = $('idBig'), my = ++stageTok;
   if (!keep) { big.classList.remove('on'); big.removeAttribute('src'); }
   big.alt = alt;
@@ -1919,18 +1843,9 @@ function openCos(c) {
   img.hidden = !src; $('idPh').hidden = !!src;
   if (src) { img.src = src; img.alt = c.n; img.onerror = () => { img.hidden = true; $('idPh').hidden = false; }; }
   const base = 'https://fortnite-api.com/images/cosmetics/br/' + c.id.toLowerCase() + '/';
-  showStage(c.img === 0 ? [] : c.img ? [c.img] : [base + 'featured.png', base + 'icon.png', base + 'smallicon.png'], rar.c, c.n);
+  showStage(c.img === 0 ? [] : c.img ? [c.img] : [base + 'featured.png', base + 'icon.png', base + 'smallicon.png'], c.n);
   $('idPrice').hidden = true;
-  const meta = [];
-  if (c.e) meta.push('Englisch: ' + c.e);
-  if (c.set) meta.push('Set: ' + c.set);
-  if (c.s) meta.push('Reihe: ' + c.s);
-  const intro = c.iv != null && ITEMS_META && ITEMS_META.seasons ? ITEMS_META.seasons[c.iv] : null;
-  if (intro) meta.push('Eingeführt: ' + intro);
-  // "added" ist bei alten Items das Datum, an dem die API sie erfasst hat; früherer Shop-Tag gewinnt
-  const since = c.a && c.f && c.f < c.a ? c.f : c.a;
-  if (since) meta.push('Im Spiel seit ' + day(since));
-  // Set, Reihe, Eingeführt usw. stehen in der Faktenliste darunter
+  // Set, Reihe, Eingeführt usw. stehen in der Faktenliste (loadDetail)
   $('idMeta').textContent = '';
   const hi = $('idHist'); hi.textContent = '';
   const h = document.createElement('div'); h.className = 'lbl'; h.textContent = 'Shop-Historie'; hi.append(h);
@@ -1946,20 +1861,23 @@ function openCos(c) {
   $('idLink').href = 'https://www.google.com/search?q=' + encodeURIComponent('site:fortnite.gg ' + (c.e || c.n));
   loadDetail({ cos: c });
   d.returnValue = '';
-  if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
+  if (!d.open) Site.openDialog(d);
   d.scrollTop = 0; d.querySelector('.idInfo').scrollTop = 0;
 }
 
 /* ---------- Item-Details (wie eine Item-Seite): live von fortnite-api.com nachgeladen ----------
-   Beschreibung, komplette Shop-Historie, Stile, Video; dazu aus unseren Daten: Set, Bundle, Preis, Bewertung. */
+   Beschreibung, komplette Shop-Historie, Stile; dazu aus unseren Daten: Set, Bundle, Preis, Bewertung. */
 const DETAIL = new Map();
 let detailToken = 0;
-const offerParts = o => { const [ids, bundle] = String(o.id).split('|'); return { ids: ids ? ids.split('+') : [], bundle: bundle || '' }; };
 const lc = x => String(x || '').toLowerCase();
 function fetchDetail(id) {
   const k = lc(id);
-  if (!DETAIL.has(k)) DETAIL.set(k, fetch('https://fortnite-api.com/v2/cosmetics/br/' + encodeURIComponent(id) + '?language=de&responseFlags=4')
-    .then(r => r.ok ? r.json() : null).then(j => (j && j.data) || null).catch(() => null));
+  if (!DETAIL.has(k)) {
+    const req = fetch('https://fortnite-api.com/v2/cosmetics/br/' + encodeURIComponent(id) + '?language=de&responseFlags=4')
+      .then(r => r.ok ? r.json() : null).then(j => (j && j.data) || null).catch(() => null);
+    // Nur Erfolge merken: nach einem Netzwerkfehler lädt das nächste Öffnen neu
+    DETAIL.set(k, req.then(d => { if (!d) DETAIL.delete(k); return d; }));
+  }
   return DETAIL.get(k);
 }
 // Zusammenhängende Shop-Tage = ein Auftritt
@@ -2080,7 +1998,7 @@ async function loadDetail({ offer, cos }) {
     const btns = opts.slice(0, 40).map((o, i) => {
       const b = thumbBtn(o.name || o.ch || 'Stil', o.image, null, () => {
         btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-        showStage([o.image], null, o.name || '', true);
+        showStage([o.image], o.name || '', true);
       });
       b.setAttribute('aria-pressed', 'false');
       return b;

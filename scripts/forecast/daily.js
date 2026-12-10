@@ -5,10 +5,8 @@
 //  Tages-Score: Rang dieses Rohwerts unter den 365 Tagen DAVOR (Perzentil). 50 = typischer Tag, 80+ = Top 20 %.
 //              Es fließt nur ein, was am Tag selbst schon bekannt war, deshalb gibt es hier kein Daten-Leakage.
 'use strict';
+const { COLLAB_SERIES } = require('../lib/common');
 const { dn, ds, isDate } = require('./util');
-
-// gleiche Erkennung wie scripts/update.js
-const COLLAB = /icon|marvel|\bdc\b|star wars|gaming legends|lego/i;
 // Gewicht je Item-Typ
 const TYPE_W = {
   outfit: 1, emote: 0.5, sidekick: 0.5, pickaxe: 0.45, glider: 0.45, shoe: 0.4, shoes: 0.4, backpack: 0.35,
@@ -60,7 +58,7 @@ function buildDaily(items, today) {
 
   for (const it of items) {
     const typeW = TYPE_W[it.type] ?? DEFAULT_TYPE_W;
-    const isCollab = COLLAB.test(it.series);
+    const isCollab = COLLAB_SERIES.test(it.series);
     let prev = null;
     for (const d of it.dates) {
       const n = dn(d), i = n - start;
