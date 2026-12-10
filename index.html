@@ -281,7 +281,10 @@
   .vidBtn { position:absolute; right:12px; bottom:12px; z-index:3; cursor:pointer; padding:7px 12px 6px; border:0; border-radius:2px;
             background:rgba(0,0,0,.62); color:#fff; font:700 .875rem/1 var(--fc); letter-spacing:.1em; text-transform:uppercase; }
   .vidBtn:hover { background:rgba(0,0,0,.8); }
-  .stage iframe { position:absolute; inset:0; width:100%; height:100%; border:0; z-index:2; background:#000; }
+  /* Offizielles Showcase-Video (YouTube): füllt die volle Höhe, Seiten werden abgeschnitten, Figur bleibt in der Mitte */
+  .stage iframe { position:absolute; top:0; left:50%; height:100%; width:auto; aspect-ratio:16/9; transform:translateX(-50%) scale(1.02);
+                  border:0; z-index:2; background:#000; pointer-events:none; opacity:0; transition:opacity .4s ease; }
+  .stage iframe.on { opacity:1; }
   .stage::after { content:""; position:absolute; inset:0; pointer-events:none;
                   background:repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 2px, transparent 2px 22px); }
   .tilt { position:absolute; inset:0; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.7,.2,1); will-change:transform; }
@@ -654,7 +657,7 @@
     <div class="idVote" id="idVote"></div>
     <div id="idMore"></div>
     <div class="dlgBtns">
-      <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg ansehen ↗</a>
+      <a id="idLink" target="_blank" rel="noopener noreferrer">Auf fortnite.gg in 3D ansehen ↗</a>
       <button type="button" id="idRate" hidden>Eigener Wert</button>
       <button value="close" class="pri">Schließen</button>
     </div>
@@ -1997,15 +2000,18 @@ function stopVideo() {
   const f = $('idStage').querySelector('iframe'); if (f) f.remove();
   $('idVidBtn').textContent = '▶ Video';
 }
-$('idVidBtn').addEventListener('click', () => {
+function startVideo() {
   const st = $('idStage'), vid = $('idVidBtn').dataset.v;
-  if (st.querySelector('iframe')) { stopVideo(); return; }
-  if (!vid) return;
+  if (!vid || st.querySelector('iframe')) return;
   const f = document.createElement('iframe');
-  f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&mute=1&loop=1&playlist=' + encodeURIComponent(vid) + '&rel=0&modestbranding=1';
-  f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.title = 'Video';
+  f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&mute=1&loop=1&playlist=' + encodeURIComponent(vid)
+    + '&controls=0&disablekb=1&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3';
+  f.allow = 'autoplay; encrypted-media'; f.title = 'Showcase-Video'; f.tabIndex = -1;
+  f.addEventListener('load', () => setTimeout(() => f.classList.add('on'), 300));
   st.append(f); $('idVidBtn').textContent = '✕ Bild';
-});
+}
+// Knopf wechselt zwischen Video und Bild
+$('idVidBtn').addEventListener('click', () => { if ($('idStage').querySelector('iframe')) stopVideo(); else startVideo(); });
 $('itemDlg').addEventListener('close', () => { stopVideo(); detailToken++; });
 
 async function loadDetail({ offer, cos }) {
@@ -2126,7 +2132,8 @@ async function loadDetail({ offer, cos }) {
     sec.append(tech); more.append(sec);
   }
   // Video-Vorschau (YouTube, nur auf Klick)
-  if (api && api.showcaseVideo) { $('idVidBtn').dataset.v = api.showcaseVideo; $('idVidBtn').hidden = false; }
+  // Offizielles Showcase-Video (Epic, auf YouTube): startet links von selbst, stumm und in Schleife
+  if (api && api.showcaseVideo) { $('idVidBtn').dataset.v = api.showcaseVideo; $('idVidBtn').hidden = false; startVideo(); }
 }
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
