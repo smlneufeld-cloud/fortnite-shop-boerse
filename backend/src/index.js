@@ -12,12 +12,19 @@ import { parseQuery, cacheKey } from './services/accountSearch.js';
 import { fetchStats, SOURCE } from './services/stats.js';
 
 const VERSION = '1.0.0';
+// Standardwerte, falls wrangler.toml [vars] nichts vorgibt
+const DEFAULT_TTL_OK_SEC = 600;
+const DEFAULT_TTL_MISS_SEC = 120;
+const DEFAULT_RATE_PER_MINUTE = 20;
+const RATE_WINDOW_SEC = 60;
+// Diese Fehler werden kurz gemerkt, damit wiederholte Suchen das Kontingent nicht aufbrauchen
+const CACHED_ERRORS = [ERR.ACCOUNT_NOT_FOUND, ERR.STATS_PRIVATE, ERR.NO_STATS];
 
 async function handleAccount(request, env, ctx, url) {
   const q = parseQuery(url);
   const key = cacheKey(q);
-  const ttlOk = Number(env.CACHE_TTL_SECONDS) || 600;
-  const ttlMiss = Number(env.CACHE_TTL_MISS_SECONDS) || 120;
+  const ttlOk = Number(env.CACHE_TTL_SECONDS) || DEFAULT_TTL_OK_SEC;
+  const ttlMiss = Number(env.CACHE_TTL_MISS_SECONDS) || DEFAULT_TTL_MISS_SEC;
 
   const hit = await cacheGet(key);
   if (hit) {
@@ -27,7 +34,7 @@ async function handleAccount(request, env, ctx, url) {
 
   // Nur echte Anfragen an die Quelle zählen gegen das Limit pro IP
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
-  const rl = allow(ip, Number(env.RATE_LIMIT_PER_MINUTE) || 20, 60);
+  const rl = allow(ip, Number(env.RATE_LIMIT_PER_MINUTE) || DEFAULT_RATE_PER_MINUTE, RATE_WINDOW_SEC);
   if (!rl.ok) throw new ApiError(ERR.RATE_LIMITED, 429, 'Zu viele Suchen in kurzer Zeit, bitte kurz warten.', { retryAfter: rl.retryAfter });
 
   try {
@@ -36,8 +43,7 @@ async function handleAccount(request, env, ctx, url) {
     await cachePut(key, out, ttlOk, ctx);
     return { ...out, cached: false };
   } catch (e) {
-    // "Nicht gefunden" / "privat" kurz merken, damit wiederholte Suchen das Kontingent nicht aufbrauchen
-    if (e instanceof ApiError && [ERR.ACCOUNT_NOT_FOUND, ERR.STATS_PRIVATE, ERR.NO_STATS].includes(e.code)) {
+    if (e instanceof ApiError && CACHED_ERRORS.includes(e.code)) {
       await cachePut(key, { error: { code: e.code, status: e.status, message: e.message } }, ttlMiss, ctx);
     }
     throw e;
