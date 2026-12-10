@@ -1881,13 +1881,31 @@ function cosCards(list) {
   return frag;
 }
 // Großes Bild: zuerst das "featured"-Bild (ganze Figur), sonst das Icon, sonst das kleine Icon
-function showStage(srcs, color, alt) {
-  const big = $('idBig');
-  big.classList.remove('on'); big.alt = alt;
+// Bild erst im Hintergrund laden und dann ohne Ausblenden tauschen (kein Flackern beim Stil-Wechsel).
+// Kleine Bilder (z. B. Stil-Icons) höchstens 1,5-fach vergrößern, damit sie nicht pixelig werden.
+let stageTok = 0;
+function fitBig(big, w, h) {
+  big.style.maxWidth = w ? Math.round(w * 1.5) + 'px' : '';
+  big.style.maxHeight = h ? Math.round(h * 1.5) + 'px' : '';
+}
+function showStage(srcs, color, alt, keep) {
+  const big = $('idBig'), my = ++stageTok;
+  if (!keep) { big.classList.remove('on'); big.removeAttribute('src'); }
+  big.alt = alt;
   let k = 0;
-  const next = () => { if (k < srcs.length) big.src = srcs[k++]; else { big.removeAttribute('src'); } };
-  big.onload = () => big.classList.add('on');
-  big.onerror = next;
+  const next = () => {
+    if (my !== stageTok) return;
+    if (k >= srcs.length) { if (!keep) big.removeAttribute('src'); return; }
+    const src = srcs[k++], pre = new Image();
+    pre.referrerPolicy = 'no-referrer'; pre.decoding = 'async';
+    pre.onload = () => {
+      if (my !== stageTok) return;
+      const swap = () => { if (my !== stageTok) return; fitBig(big, pre.naturalWidth, pre.naturalHeight); big.src = src; big.classList.add('on'); };
+      pre.decode ? pre.decode().then(swap, swap) : swap();
+    };
+    pre.onerror = next;
+    pre.src = src;
+  };
   next();
 }
 
@@ -2062,7 +2080,7 @@ async function loadDetail({ offer, cos }) {
     const btns = opts.slice(0, 40).map((o, i) => {
       const b = thumbBtn(o.name || o.ch || 'Stil', o.image, null, () => {
         btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-        showStage([o.image], null, o.name || '');
+        showStage([o.image], null, o.name || '', true);
       });
       b.setAttribute('aria-pressed', 'false');
       return b;
