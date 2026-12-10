@@ -177,6 +177,27 @@
   /* Klebende Leisten weiter unten rutschen unter die Kopfzeile, solange sie sichtbar ist */
   html.hdr-on .bar { top:var(--hdrH, 0px); }
   @media (prefers-reduced-motion:reduce) { .top { transition:none; } }
+  /* Treffsicherheit: Balken wachsen beim ersten Sichtbarwerden von links (nur transform, ruckelfrei) */
+  #treffsicherheit { scroll-margin-top:calc(var(--hdrH, 0px) + 12px); }
+  .acchead { display:grid; gap:6px 28px; padding:16px 20px 18px; grid-template-columns:minmax(0,1fr); border-bottom:1px solid var(--line); }
+  @media (min-width:900px) { .acchead { grid-template-columns:minmax(170px,auto) minmax(0,1fr); } }
+  .acchead .num2 { letter-spacing:.06em; }
+  .acchead p { margin:0 0 7px; max-width:95ch; }
+  .acchead p.fazit { font:600 1.0625rem/1.35 var(--fc); letter-spacing:.02em; margin-top:10px; }
+  .agrid { display:grid; gap:1px; background:var(--line); border-top:1px solid var(--line); grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px) { .agrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (min-width:1300px) { .agrid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  .agrid > div { background:var(--surface); }
+  .agrid .sm.pad { padding:0 18px 14px; margin:0; }
+  #accTiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  @media (min-width:700px) { #accTiles { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (min-width:1250px) { #accTiles { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+  .rbar.grow i { transform:scaleX(0); transform-origin:left center; will-change:transform;
+                 transition:transform .9s cubic-bezier(.2,.7,.2,1); transition-delay:calc(var(--i, 0) * 70ms); }
+  .rbar.grow.base i { background:var(--muted); }
+  .acc.vis .rbar.grow i { transform:scaleX(1); }
+  .rrow.thin { opacity:.62; }
+  @media (prefers-reduced-motion:reduce) { .rbar.grow i { transition:none; } }
 </style>
 </head>
 <body>
@@ -223,6 +244,7 @@
       <div class="lbl">Prognosesicherheit</div>
       <div class="num2" id="conf">–</div>
       <div class="sm" id="confWhy"></div>
+      <div class="sm"><a href="#treffsicherheit">Wie genau war der Forecast bisher? ›</a></div>
       <dl class="kv">
         <dt>Zeitraum</dt><dd id="period">–</dd>
         <dt>Datenstand</dt><dd id="asOf">–</dd>
@@ -250,6 +272,24 @@
     <div class="readout" id="readout" aria-live="polite"></div>
     <div class="legend"><span><i></i>Echte Tageswerte (letzte 30 Tage)</span><span><i class="fc"></i>Prognose</span><span><i class="band"></i>Bereich, in dem 80 % der Backtest-Ergebnisse lagen</span></div>
     <div class="segs" id="segs"></div>
+  </section>
+
+  <!-- Treffsicherheit: Wie genau war der Analyzer bisher? -->
+  <div class="sech" id="treffsicherheit"><h2>Treffsicherheit</h2></div>
+  <section class="box acc" id="acc" aria-label="Wie genau ist der Forecast?">
+    <div class="acchead">
+      <div><div class="lbl">Verlässlichkeit</div><div class="num2" id="accLevel">–</div><div class="sm" id="accBasis"></div></div>
+      <div id="accSum"></div>
+    </div>
+    <div class="mgrid" id="accTiles"></div>
+    <div class="agrid">
+      <div><div class="bh"><h3>Treffer nach Prognose-Stufe</h3></div><div class="rbody" id="accBand"></div><p class="sm pad" id="accBandNote"></p></div>
+      <div><div class="bh"><h3>Treffer nach Abstand</h3></div><div class="rbody" id="accHor"></div><p class="sm pad" id="accHorNote"></p></div>
+      <div><div class="bh"><h3>Wie weit daneben?</h3></div><div class="rbody" id="accDist"></div><p class="sm pad" id="accDistNote"></p></div>
+      <div><div class="bh"><h3>Token-Empfehlung richtig?</h3></div><div class="rbody" id="accRec"></div><p class="sm pad" id="accRecNote"></p></div>
+      <div><div class="bh"><h3>Über die Zeit</h3></div><div class="rbody" id="accYear"></div><p class="sm pad" id="accYearNote"></p></div>
+      <div><div class="bh"><h3>Echte Prognosen</h3></div><div class="rbody" id="accLive"></div><p class="sm pad" id="accLiveNote"></p></div>
+    </div>
   </section>
 
   <div class="two">
@@ -423,7 +463,7 @@ async function init() {
   if (age >= 2) showWarning('stale', `Die Prognose basiert auf dem Shop vom ${day(FC.dataDate)} und ist ${age} Tage alt.`);
   if (FC.source && FC.source.fresh === false) showWarning('stale', 'Die Item-Historie konnte beim letzten Lauf nicht neu geladen werden, es gilt der ' + FC.source.api + '.');
 
-  renderMain(); renderRecommendation(shop); renderVerdict(); drawChart(); renderSegments();
+  renderMain(); renderRecommendation(shop); renderVerdict(); drawChart(); renderSegments(); renderAccuracy();
   renderFactors(); renderCalendar(); renderPhases(); renderBacktest(); renderMethod();
   let timer;
   addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawChart, 120); });
@@ -634,6 +674,107 @@ function renderPhases() {
     [w.day, 'd'], [w.eff === null ? '–' : sg(w.eff), 'n'], [w.t !== null && Math.abs(w.t) >= 2.7 ? 'ja, fließt ein' : 'nein, zählt nicht'],
   ])));
   $('mon').replaceChildren(...a.monthProfile.map(m => tableRow([[m.month, 'd'], [m.dev === null ? '–' : sg(m.dev), 'n'], [m.n]])));
+}
+
+/* ---------- Treffsicherheit ---------- */
+const LEVEL_TONE = { HOCH: 'up', ORDENTLICH: 'up', 'MÄSSIG': 'mid', GERING: 'down' };
+const pctTxt = v => v === null || v === undefined ? '–' : v + ' %';
+
+// Zeile mit Balken (0–100), der beim ersten Sichtbarwerden von links wächst
+function barRow(box, label, sub, value, opts) {
+  const o = opts || {}, row = el('div', 'rrow' + (o.thin ? ' thin' : ''));
+  const l = el('div', 'rl', label);
+  if (sub) l.append(el('small', null, sub));
+  const bar = el('div', 'rbar grow' + (o.base ? ' base' : '')), fill = el('i');
+  fill.style.width = Math.max(0, Math.min(100, value || 0)) + '%';
+  fill.style.setProperty('--i', box.children.length);
+  bar.append(fill);
+  if (o.mark !== undefined && o.mark !== null) { const u = el('u'); u.style.left = o.mark + '%'; bar.append(u); }
+  row.append(l, bar, el('div', 'rv', o.text !== undefined ? o.text : pctTxt(value)));
+  box.append(row);
+}
+
+function renderAccuracy() {
+  const a = FC.accuracy, sec = $('acc');
+  if (!a || a.status !== 'ok') {
+    $('accLevel').textContent = 'offen';
+    $('accSum').replaceChildren(...((a && a.summary) || ['Noch keine Auswertung vorhanden.']).map(t => el('p', null, t)));
+    sec.querySelector('.agrid').hidden = true;
+    return;
+  }
+  $('accLevel').textContent = a.level;
+  $('accLevel').className = 'num2 ' + (LEVEL_TONE[a.level] || '');
+  $('accBasis').textContent = `${a.n} geprüfte Prognosen, ${day(a.from)} – ${day(a.to)}`;
+  const sum = a.summary.slice();
+  const fazit = sum.pop();
+  $('accSum').replaceChildren(...sum.map(t => el('p', null, t)), el('p', 'fazit', fazit));
+
+  const tiles = $('accTiles');
+  tiles.textContent = '';
+  tile(tiles, 'Treffer', pctTxt(a.hit), `14-Tage-Wert höchstens ±${n1(a.tol)} Punkte daneben`);
+  tile(tiles, 'Höchstens ±10 daneben', pctTxt(a.within[10]), 'aller geprüften Prognosen');
+  tile(tiles, 'Richtige Stufe', pctTxt(a.sameBand), 'SCHLECHT … EXCELLENT getroffen');
+  tile(tiles, 'Genauer als Faustregel', (a.skill > 0 ? '+' : '') + a.skill + ' %', `Ø ${n1(a.mae)} statt ${n1(a.maeNaive)} Punkte daneben`, a.skill > 0 ? '' : 'down');
+  tile(tiles, 'Empfehlung richtig', pctTxt(a.recommendation.correct), `immer abwarten: ${a.recommendation.alwaysWait} %`,
+    a.recommendation.correct > Math.max(a.recommendation.alwaysWait, a.recommendation.alwaysRedeem) ? '' : 'down');
+  tile(tiles, 'Echte Prognosen geprüft', String(a.live.n), a.live.n ? `Ø ${n1(a.live.mae)} Punkte daneben` : (a.live.nextCheck ? `erste Prüfung am ${day(a.live.nextCheck)}` : 'noch keine gespeichert'));
+
+  // Nach Stufe
+  const bandBox = $('accBand'), used = a.byBand.filter(b => b.n), never = a.byBand.filter(b => !b.n).map(b => b.band);
+  bandBox.textContent = '';
+  for (const b of used) barRow(bandBox, b.band, `Prognose Ø ${n1(b.pred)}, echt Ø ${n1(b.actual)} · ${b.n}×`, b.hit, { thin: b.n < 10 });
+  $('accBandNote').textContent = 'Anteil der Prognosen dieser Stufe, die höchstens ±' + n1(a.tol) + ' Punkte daneben lagen.'
+    + (never.length ? ` ${never.join(', ')} hat der Analyzer im geprüften Zeitraum nie vorhergesagt, dafür gibt es keine Trefferquote.` : '');
+
+  // Nach Abstand
+  const horBox = $('accHor');
+  horBox.textContent = '';
+  for (const h of a.horizon) barRow(horBox, h.label, `Ø ${n1(h.mae)} Punkte daneben`, h.hit);
+  $('accHorNote').textContent = 'Einzelne Abschnitte schwanken stärker als der ganze 14-Tage-Wert und treffen deshalb seltener (gleiche Grenze ±' + n1(a.tol) + ').';
+
+  // Verteilung der Abweichungen
+  const distBox = $('accDist');
+  distBox.textContent = '';
+  for (const lim of [5, 10, 15]) barRow(distBox, `höchstens ±${lim} Punkte`, null, a.within[lim]);
+  $('accDistNote').textContent = `So oft lag der 14-Tage-Wert innerhalb dieser Grenzen. Im Schnitt lag die Prognose ${a.bias > 0 ? n1(a.bias) + ' Punkte zu hoch' : a.bias < 0 ? n1(-a.bias) + ' Punkte zu niedrig' : 'genau richtig'}.`;
+
+  // Token-Empfehlung
+  const r = a.recommendation, recBox = $('accRec');
+  recBox.textContent = '';
+  barRow(recBox, 'Analyzer-Empfehlung', `${r.wait.n}× abwarten, ${r.redeem.n}× einlösen`, r.correct);
+  barRow(recBox, 'Immer abwarten', 'Faustregel zum Vergleich', r.alwaysWait, { base: true });
+  barRow(recBox, 'Immer einlösen', 'Faustregel zum Vergleich', r.alwaysRedeem, { base: true });
+  $('accRecNote').textContent = `Abwarten zählt als richtig, wenn innerhalb von 14 Tagen ein mindestens ${r.margin} Punkte besserer Tag kam, einlösen, wenn keiner kam. `
+    + `Abwarten lag in ${pctTxt(r.wait.correct)} der Fälle richtig, einlösen in ${pctTxt(r.redeem.correct)}. Eigene ★-Bewertungen sind hier nicht eingerechnet.`;
+
+  // Über die Zeit
+  const yBox = $('accYear');
+  yBox.textContent = '';
+  for (const y of a.byYear) barRow(yBox, y.year, `Ø ${n1(y.mae)} Punkte daneben · ${y.n} Prognosen${y.n < 10 ? ', zu wenige' : ''}`, y.hit, { thin: y.n < 10 });
+  $('accYearNote').textContent = 'Treffer je Jahr der Prognosetage. Blass = zu wenige Prognosen für eine Aussage.';
+
+  // Echte Prognosen seit Trackingstart
+  const L = a.live, lBox = $('accLive');
+  lBox.textContent = '';
+  if (L.n) {
+    barRow(lBox, 'Treffer echt', `${L.n} geprüfte Prognosen`, L.hit, { mark: a.hit, thin: L.n < 10 });
+    barRow(lBox, 'Treffer Backtesting', `${a.n} Prognosen`, a.hit, { base: true });
+    $('accLiveNote').textContent = `Die echten Prognosen lagen im Schnitt ${n1(L.mae)} Punkte daneben (Backtesting: ${n1(a.mae)}).`
+      + (L.n < 10 ? ' Das sind noch zu wenige für ein sicheres Urteil.' : '') + ' Strich = Trefferquote im Backtesting.';
+  } else if (L.since && L.nextCheck) {
+    const done = Math.max(0, Math.min(14, Math.round((asDate(FC.dataDate) - asDate(L.since)) / 864e5)));
+    barRow(lBox, 'Bis zur ersten Prüfung', `gespeichert seit ${day(L.since)}`, done / 14 * 100, { text: `${done}/14` });
+    $('accLiveNote').textContent = `Jede Prognose wird täglich gespeichert und nach 14 Tagen mit dem echten Shop verglichen. Die erste ist am ${day(L.nextCheck)} fällig. Bis dahin beruhen alle Zahlen hier auf dem Backtesting.`;
+  } else {
+    $('accLiveNote').textContent = 'Noch keine gespeicherten Prognosen.';
+  }
+
+  // Balken erst animieren, wenn der Abschnitt ins Bild kommt
+  if (!('IntersectionObserver' in window)) return sec.classList.add('vis');
+  const io = new IntersectionObserver(es => {
+    if (es.some(e => e.isIntersecting)) { requestAnimationFrame(() => sec.classList.add('vis')); io.disconnect(); }
+  }, { threshold: 0.15 });
+  io.observe(sec);
 }
 
 /* ---------- Backtesting ---------- */

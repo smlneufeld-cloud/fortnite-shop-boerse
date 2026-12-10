@@ -6,6 +6,7 @@
 //  effects.js   Wie stark hängt die Shop-Qualität mit einem Merkmal zusammen (mit statistischer Absicherung)?
 //  model.js     Die sechs Faktoren und ihre Prognose für einen Prognosetag
 //  backtest.js  Prognosen für vergangene Tage, Fehler, optimierte Gewichte
+//  accuracy.js  Treffsicherheit: Backtest-Prognosen und echte Prognosen nach Stufe, Zeitabstand, Jahr, Empfehlung
 //  report.js    Inhalt von data/forecast/latest.json (Tage, Faktoren, Kalender, Verdict)
 //  sources.js   Datenabruf (fortnite-api.com, OpenHolidays, Nager.Date) und Dateizugriffe
 'use strict';
@@ -16,4 +17,5 @@ module.exports = {
   ...require('./effects'),
   ...require('./model'),
   ...require('./backtest'),
+  ...require('./accuracy'),
 };
