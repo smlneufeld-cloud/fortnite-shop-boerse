@@ -57,7 +57,7 @@ function backtestReturns(items, T) {
       if (nd !== null) { const ne = Math.abs(nd - x.ret); nErr.push(ne); if (ne <= 7) nw7++; }
     }
   }
-  const med = a => a.length ? R.median(a) : null;
+  const med = a => a.length ? Math.round(R.median(a)) : null;
   const horizons = {};
   for (const h of [7, 30, 90]) {
     const a = hz[h];
