@@ -1,117 +1,99 @@
 {
  "status": "ok",
  "version": 1,
- "generated": "2026-12-16T01:18:56.576Z",
- "dataDate": "2026-12-16",
+ "generated": "2026-12-17T01:00:23.648Z",
+ "dataDate": "2026-12-17",
  "source": {
   "api": "fortnite-api.com /v2/cosmetics/br (shopHistory)",
   "items": 17097,
   "itemsWithHistory": 8714,
   "fresh": true
  },
- "score": 71,
+ "score": 72,
  "band": "GUT",
- "confidence": 41,
+ "confidence": 40,
  "confidenceParts": {
-  "hitRate": 42,
+  "hitRate": 41,
   "quality": 100,
   "sample": 97,
-  "n": 361,
-  "tol": 6.6,
+  "n": 360,
+  "tol": 6.5,
   "maeSkill": 4
  },
  "period": {
-  "from": "2026-12-17",
-  "to": "2026-12-30"
+  "from": "2026-12-18",
+  "to": "2026-12-31"
  },
  "segments": [
   {
    "label": "Tag 1–3",
-   "from": "2026-12-17",
-   "to": "2026-12-19",
-   "score": 71.5,
+   "from": "2026-12-18",
+   "to": "2026-12-20",
+   "score": 72.7,
    "band": "GUT",
-   "lo": 48.4,
-   "hi": 97.4,
-   "confidence": 27,
-   "mae": 14.8
+   "lo": 50.5,
+   "hi": 96.7,
+   "confidence": 26,
+   "mae": 14.7
   },
   {
    "label": "Tag 4–6",
-   "from": "2026-12-20",
-   "to": "2026-12-22",
-   "score": 70.5,
+   "from": "2026-12-21",
+   "to": "2026-12-23",
+   "score": 71.5,
    "band": "GUT",
-   "lo": 47.3,
-   "hi": 97.2,
-   "confidence": 27,
+   "lo": 48.8,
+   "hi": 96,
+   "confidence": 26,
    "mae": 14.9
   },
   {
    "label": "Tag 7–9",
-   "from": "2026-12-23",
-   "to": "2026-12-25",
-   "score": 72,
+   "from": "2026-12-24",
+   "to": "2026-12-26",
+   "score": 73.1,
    "band": "GUT",
-   "lo": 48.9,
-   "hi": 98.2,
+   "lo": 50.4,
+   "hi": 97.8,
    "confidence": 26,
    "mae": 15
   },
   {
    "label": "Tag 10–12",
-   "from": "2026-12-26",
-   "to": "2026-12-28",
-   "score": 70.2,
+   "from": "2026-12-27",
+   "to": "2026-12-29",
+   "score": 70.3,
    "band": "GUT",
-   "lo": 47.5,
-   "hi": 97,
-   "confidence": 27,
+   "lo": 47.1,
+   "hi": 95.4,
+   "confidence": 26,
    "mae": 15.2
   },
   {
    "label": "Tag 13–14",
-   "from": "2026-12-29",
-   "to": "2026-12-30",
-   "score": 70.1,
+   "from": "2026-12-30",
+   "to": "2026-12-31",
+   "score": 68.9,
    "band": "GUT",
-   "lo": 41.3,
-   "hi": 99.2,
-   "confidence": 21,
-   "mae": 18.1
+   "lo": 43.2,
+   "hi": 96.5,
+   "confidence": 22,
+   "mae": 17.7
   }
  ],
  "days": [
   {
-   "date": "2026-12-17",
-   "score": 67.5,
-   "lo": 26.7,
-   "hi": 100,
-   "factors": {
-    "historisch": 57.8,
-    "saisonal": 64.9,
-    "events": 82.6,
-    "aktuell": 71,
-    "ferien": 64.9,
-    "trends": 70.3
-   },
-   "events": [
-    "winterfest"
-   ],
-   "ferien": []
-  },
-  {
    "date": "2026-12-18",
-   "score": 75.2,
-   "lo": 36.3,
+   "score": 76.1,
+   "lo": 37.7,
    "hi": 100,
    "factors": {
-    "historisch": 84.9,
-    "saisonal": 66.3,
-    "events": 82.6,
-    "aktuell": 66.1,
-    "ferien": 64.9,
-    "trends": 70.4
+    "historisch": 85.2,
+    "saisonal": 66.8,
+    "events": 83.1,
+    "aktuell": 69.9,
+    "ferien": 65.4,
+    "trends": 71.3
    },
    "events": [
     "winterfest"
@@ -120,16 +102,16 @@
   },
   {
    "date": "2026-12-19",
-   "score": 71.7,
-   "lo": 36,
+   "score": 72.2,
+   "lo": 36.5,
    "hi": 100,
    "factors": {
-    "historisch": 74.1,
-    "saisonal": 65.7,
-    "events": 82.6,
-    "aktuell": 65.1,
-    "ferien": 64.9,
-    "trends": 70.5
+    "historisch": 74.4,
+    "saisonal": 66.1,
+    "events": 83.1,
+    "aktuell": 66.3,
+    "ferien": 65.4,
+    "trends": 71.4
    },
    "events": [
     "winterfest"
@@ -138,16 +120,16 @@
   },
   {
    "date": "2026-12-20",
-   "score": 69.3,
-   "lo": 29.3,
+   "score": 69.8,
+   "lo": 29.2,
    "hi": 100,
    "factors": {
-    "historisch": 64.2,
-    "saisonal": 68.9,
-    "events": 82.6,
-    "aktuell": 65,
-    "ferien": 64.9,
-    "trends": 70.6
+    "historisch": 64.6,
+    "saisonal": 69.3,
+    "events": 83.1,
+    "aktuell": 65.5,
+    "ferien": 65.4,
+    "trends": 71.5
    },
    "events": [
     "winterfest"
@@ -156,16 +138,16 @@
   },
   {
    "date": "2026-12-21",
-   "score": 70.5,
-   "lo": 32.7,
+   "score": 71,
+   "lo": 33.3,
    "hi": 100,
    "factors": {
-    "historisch": 69.7,
-    "saisonal": 66.6,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 70.8
+    "historisch": 70,
+    "saisonal": 67.1,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 71.7
    },
    "events": [
     "winterfest"
@@ -174,16 +156,16 @@
   },
   {
    "date": "2026-12-22",
-   "score": 71.8,
-   "lo": 36,
+   "score": 72.2,
+   "lo": 36.4,
    "hi": 100,
    "factors": {
-    "historisch": 71.1,
-    "saisonal": 70.7,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 70.9
+    "historisch": 71.4,
+    "saisonal": 71.2,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 71.8
    },
    "events": [
     "winterfest"
@@ -192,16 +174,16 @@
   },
   {
    "date": "2026-12-23",
-   "score": 71,
-   "lo": 31.1,
+   "score": 71.4,
+   "lo": 31.6,
    "hi": 100,
    "factors": {
-    "historisch": 66.9,
-    "saisonal": 73.1,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71
+    "historisch": 67.2,
+    "saisonal": 73.5,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 71.9
    },
    "events": [
     "winterfest"
@@ -212,16 +194,16 @@
   },
   {
    "date": "2026-12-24",
-   "score": 69.1,
-   "lo": 30.7,
+   "score": 70.3,
+   "lo": 32.2,
    "hi": 100,
    "factors": {
-    "historisch": 57.8,
-    "saisonal": 77.3,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.1
+    "historisch": 60.6,
+    "saisonal": 77.8,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72
    },
    "events": [
     "winterfest"
@@ -233,16 +215,16 @@
   },
   {
    "date": "2026-12-25",
-   "score": 76,
-   "lo": 39.9,
+   "score": 76.5,
+   "lo": 40.2,
    "hi": 100,
    "factors": {
-    "historisch": 84.9,
-    "saisonal": 71.3,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.2
+    "historisch": 85.2,
+    "saisonal": 71.7,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.2
    },
    "events": [
     "winterfest"
@@ -256,16 +238,16 @@
   },
   {
    "date": "2026-12-26",
-   "score": 71.9,
+   "score": 72.4,
    "lo": 32.1,
    "hi": 100,
    "factors": {
-    "historisch": 74.1,
-    "saisonal": 66.9,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.3
+    "historisch": 74.4,
+    "saisonal": 67.3,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.3
    },
    "events": [
     "winterfest"
@@ -278,16 +260,16 @@
   },
   {
    "date": "2026-12-27",
-   "score": 68.6,
-   "lo": 30,
+   "score": 69,
+   "lo": 30.6,
    "hi": 100,
    "factors": {
-    "historisch": 64.2,
-    "saisonal": 64.9,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.5
+    "historisch": 64.6,
+    "saisonal": 65.4,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.4
    },
    "events": [
     "winterfest"
@@ -298,16 +280,16 @@
   },
   {
    "date": "2026-12-28",
-   "score": 70.2,
-   "lo": 33.3,
+   "score": 70.7,
+   "lo": 34.1,
    "hi": 100,
    "factors": {
-    "historisch": 69.7,
-    "saisonal": 64.9,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.6
+    "historisch": 70,
+    "saisonal": 65.4,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.6
    },
    "events": [
     "winterfest"
@@ -319,16 +301,16 @@
   },
   {
    "date": "2026-12-29",
-   "score": 70.7,
-   "lo": 30.3,
+   "score": 71.1,
+   "lo": 30.9,
    "hi": 100,
    "factors": {
-    "historisch": 71.1,
-    "saisonal": 64.9,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.7
+    "historisch": 71.4,
+    "saisonal": 65.4,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.7
    },
    "events": [
     "winterfest"
@@ -339,16 +321,16 @@
   },
   {
    "date": "2026-12-30",
-   "score": 69.4,
-   "lo": 31.3,
+   "score": 69.8,
+   "lo": 31.8,
    "hi": 100,
    "factors": {
-    "historisch": 66.9,
-    "saisonal": 64.9,
-    "events": 82.6,
-    "aktuell": 64.9,
-    "ferien": 64.9,
-    "trends": 71.8
+    "historisch": 67.2,
+    "saisonal": 65.4,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.8
    },
    "events": [
     "winterfest"
@@ -356,141 +338,162 @@
    "ferien": [
     "schulferien"
    ]
+  },
+  {
+   "date": "2026-12-31",
+   "score": 67.9,
+   "lo": 31.6,
+   "hi": 100,
+   "factors": {
+    "historisch": 60.6,
+    "saisonal": 65.4,
+    "events": 83.1,
+    "aktuell": 65.4,
+    "ferien": 65.4,
+    "trends": 72.9
+   },
+   "events": [
+    "winterfest"
+   ],
+   "ferien": [
+    "schulferien",
+    "neujahr"
+   ]
   }
  ],
  "factors": [
   {
    "key": "historisch",
    "label": "Historische Shop-Muster",
-   "score": 69.8,
+   "score": 71.3,
    "weight": 30,
    "defaultWeight": 30,
    "optimizedWeight": 0,
-   "impact": 1.5,
+   "impact": 1.8,
    "backtest": {
-    "mae": 9.6,
+    "mae": 9.4,
     "corr": 0.39,
-    "n": 361
+    "n": 360
    },
    "detail": "Normalniveau (60 und 180 Tage): 65. Wiederkehrendes Wochenmuster: Freitag +17 Punkte. Wochenrhythmus messbar (Korrelation 0,19)."
   },
   {
    "key": "saisonal",
    "label": "Saisonale Muster",
-   "score": 68,
+   "score": 68.7,
    "weight": 20,
    "defaultWeight": 20,
    "optimizedWeight": 0,
-   "impact": 0.6,
+   "impact": 0.7,
    "backtest": {
-    "mae": 10.3,
-    "corr": 0.32,
-    "n": 361
+    "mae": 10.1,
+    "corr": 0.31,
+    "n": 360
    },
-   "detail": "Gleiche Zeit in 5 Vorjahren: im Schnitt +12 Punkte gegenüber dem Jahresniveau (schwacher Hinweis)."
+   "detail": "Gleiche Zeit in 5 Vorjahren: im Schnitt +12 Punkte gegenüber dem Jahresniveau (belegt)."
   },
   {
    "key": "events",
    "label": "Fortnite-Events",
-   "score": 82.6,
+   "score": 83.1,
    "weight": 20,
    "defaultWeight": 20,
    "optimizedWeight": 0,
    "impact": 3.5,
    "backtest": {
-    "mae": 9.9,
-    "corr": 0.35,
-    "n": 361
+    "mae": 9.7,
+    "corr": 0.34,
+    "n": 360
    },
    "detail": "Winterfest: Zusammenhang belegt: im Schnitt +18 Punkte (5 Vergleiche)."
   },
   {
    "key": "aktuell",
    "label": "Aktuelle Shop-Entwicklung",
-   "score": 65.7,
+   "score": 66,
    "weight": 15,
    "defaultWeight": 15,
    "optimizedWeight": 100,
    "impact": 0.1,
    "backtest": {
-    "mae": 9.6,
-    "corr": 0.39,
-    "n": 361
+    "mae": 9.5,
+    "corr": 0.38,
+    "n": 360
    },
-   "detail": "Letzte 3 Tage: 95, letzte 7 Tage: 85. Der Einfluss klingt mit einer gemessenen Trägheit von 0,20 pro Tag ab."
+   "detail": "Letzte 3 Tage: 88, letzte 7 Tage: 87. Der Einfluss klingt mit einer gemessenen Trägheit von 0,20 pro Tag ab."
   },
   {
    "key": "ferien",
    "label": "Ferien und Feiertage",
-   "score": 64.9,
+   "score": 65.4,
    "weight": 10,
    "defaultWeight": 10,
    "optimizedWeight": 0,
    "impact": 0,
    "backtest": {
-    "mae": 9.7,
-    "corr": 0.36,
-    "n": 361
+    "mae": 9.6,
+    "corr": 0.35,
+    "n": 360
    },
-   "detail": "Schulferien (Deutschland): kein Zusammenhang nachweisbar (+1 Punkte, 5 Vergleiche). Weihnachten: kein Zusammenhang nachweisbar (+4 Punkte, 5 Vergleiche). Feiertag in Deutschland: kein Zusammenhang nachweisbar (−1 Punkte, 5 Vergleiche). Feiertag USA / Großbritannien: kein Zusammenhang nachweisbar (+3 Punkte, 5 Vergleiche)."
+   "detail": "Schulferien (Deutschland): kein Zusammenhang nachweisbar (+1 Punkte, 5 Vergleiche). Weihnachten: kein Zusammenhang nachweisbar (+4 Punkte, 5 Vergleiche). Feiertag in Deutschland: kein Zusammenhang nachweisbar (−1 Punkte, 5 Vergleiche). Feiertag USA / Großbritannien: kein Zusammenhang nachweisbar (+3 Punkte, 5 Vergleiche). Silvester und Neujahr: kein Zusammenhang nachweisbar (+2 Punkte, 5 Vergleiche)."
   },
   {
    "key": "trends",
    "label": "Sonstige Trends",
-   "score": 70.9,
+   "score": 72,
    "weight": 5,
    "defaultWeight": 5,
    "optimizedWeight": 0,
    "impact": 0.3,
    "backtest": {
-    "mae": 10.3,
+    "mae": 10.1,
     "corr": 0.38,
-    "n": 361
+    "n": 360
    },
-   "detail": "Steigung der letzten 90 Tage: +7 Punkte pro Monat (wird gedämpft fortgeschrieben)."
+   "detail": "Steigung der letzten 90 Tage: +8 Punkte pro Monat (wird gedämpft fortgeschrieben)."
   }
  ],
  "analysis": {
   "windows": [
    {
     "days": 7,
-    "mean": 84.9,
+    "mean": 86.8,
     "top": 71,
     "weak": 0,
     "n": 7
    },
    {
     "days": 14,
-    "mean": 77.5,
+    "mean": 78.6,
     "top": 64,
     "weak": 0,
     "n": 14
    },
    {
     "days": 30,
-    "mean": 78.1,
-    "top": 67,
+    "mean": 77.7,
+    "top": 63,
     "weak": 0,
     "n": 30
    },
    {
     "days": 90,
-    "mean": 67.5,
-    "top": 44,
+    "mean": 67.1,
+    "top": 43,
     "weak": 4,
     "n": 90
    },
    {
     "days": 365,
-    "mean": 54.3,
+    "mean": 54.5,
     "top": 29,
     "weak": 18,
     "n": 364
    }
   ],
   "phase": "eher gut",
-  "phaseDiff": 10,
-  "base": 64.9,
+  "phaseDiff": 11.5,
+  "base": 65.4,
   "weekday": [
    {
     "day": "Sonntag",
@@ -518,9 +521,9 @@
    },
    {
     "day": "Donnerstag",
-    "eff": -9.3,
+    "eff": -9.4,
     "t": -2.2,
-    "used": -6.5
+    "used": -6.6
    },
    {
     "day": "Freitag",
@@ -537,9 +540,9 @@
   ],
   "acf": {
    "1": 0.201,
-   "7": 0.18899999999999997,
-   "14": 0.19899999999999998,
-   "28": 0.017
+   "7": 0.187,
+   "14": 0.198,
+   "28": 0.018000000000000002
   },
   "monthProfile": [
    {
@@ -600,22 +603,22 @@
    {
     "month": "Dezember",
     "dev": 7.8,
-    "n": 267
+    "n": 268
    }
   ],
   "topGap": 3.5,
   "topCount365": 105
  },
  "today": {
-  "date": "2026-12-16",
-  "score": 97.3,
-  "raw": 12.74,
-  "inShop": 342,
-  "debuts": 4,
-  "longBack": 42,
-  "collab": 21,
-  "impact": 0.6,
-  "pBetter": 29
+  "date": "2026-12-17",
+  "score": 68.7,
+  "raw": 10.608,
+  "inShop": 248,
+  "debuts": 0,
+  "longBack": 23,
+  "collab": 13,
+  "impact": 0.1,
+  "pBetter": 100
  },
  "calendar": [
   {
@@ -660,7 +663,7 @@
    "end": "2026-12-26",
    "status": "bestätigt",
    "why": "fester Termin",
-   "effect": 4,
+   "effect": 4.2,
    "t": 0.5,
    "n": 5,
    "relation": {
@@ -745,14 +748,14 @@
    "end": "2027-01-01",
    "status": "bestätigt",
    "why": "fester Termin",
-   "effect": 2.2,
+   "effect": 2.3,
    "t": 0.2,
    "n": 5,
    "relation": {
     "key": "kein",
     "text": "kein Zusammenhang nachweisbar (+2 Punkte, 5 Vergleiche)"
    },
-   "inForecast": false
+   "inForecast": true
   },
   {
    "kind": "feiertag",
@@ -807,101 +810,101 @@
   }
  ],
  "verdict": [
-  "Für 17.12.2026 bis 30.12.2026 erwartet der Analyzer 71 von 100 Punkten (GUT). 50 entspricht einem typischen Shop-Tag des letzten Jahres.",
-  "Die letzten 14 Tage (77) liegen etwas über dem 90-Tage-Schnitt (67), eine leicht gute Phase.",
+  "Für 18.12.2026 bis 31.12.2026 erwartet der Analyzer 72 von 100 Punkten (GUT). 50 entspricht einem typischen Shop-Tag des letzten Jahres.",
+  "Die letzten 14 Tage (79) liegen etwas über dem 90-Tage-Schnitt (67), eine leicht gute Phase.",
   "Nach oben ziehen vor allem: Fortnite-Events (+4), Historische Shop-Muster (+2).",
   "Belegte Einflüsse im Zeitraum: Winterfest (+18).",
   "Ohne nachweisbaren Einfluss in den Vorjahren und deshalb neutral bewertet: Weihnachtsferien, Weihnachten, 1. Weihnachtsfeiertag (DE).",
-  "Der heutige Shop hat 97 Punkte und verschiebt die Prognose um +1 Punkte.",
-  "Im Backtesting (361 Prognosen von 17.12.2023 bis 01.12.2026) lag der 14-Tage-Wert im Schnitt 9,7 Punkte daneben, eine einfache Fortschreibung des 90-Tage-Schnitts 10,1 Punkte."
+  "Der heutige Shop hat 69 Punkte und verschiebt die Prognose um +0 Punkte.",
+  "Im Backtesting (360 Prognosen von 18.12.2023 bis 02.12.2026) lag der 14-Tage-Wert im Schnitt 9,5 Punkte daneben, eine einfache Fortschreibung des 90-Tage-Schnitts 9,9 Punkte."
  ],
  "backtest": {
-  "n": 361,
-  "nEval": 361,
-  "from": "2023-12-17",
-  "to": "2026-12-01",
+  "n": 360,
+  "nEval": 360,
+  "from": "2023-12-18",
+  "to": "2026-12-02",
   "step": 3,
-  "mae": 9.7,
-  "maeNaive": 10.1,
-  "mae50": 11.8,
-  "hitRate": 0.42382271468144045,
-  "tol": 6.6,
-  "sd14": 13.2,
-  "catHit": 0.5096952908587258,
+  "mae": 9.5,
+  "maeNaive": 9.9,
+  "mae50": 11.9,
+  "hitRate": 0.41388888888888886,
+  "tol": 6.5,
+  "sd14": 13,
+  "catHit": 0.49444444444444446,
   "seg": [
    {
     "label": "Tag 1–3",
-    "mae": 14.8,
-    "hit": 0.2742382271468144,
-    "lo": -25.894748158315018,
-    "hi": 23.10224630560301,
-    "n": 361
+    "mae": 14.7,
+    "hit": 0.26944444444444443,
+    "lo": -24.02490362129913,
+    "hi": 22.16234987064292,
+    "n": 360
    },
    {
     "label": "Tag 4–6",
     "mae": 14.9,
-    "hit": 0.2770083102493075,
-    "lo": -26.62241986354963,
-    "hi": 23.204120669640655,
-    "n": 361
+    "hit": 0.2638888888888889,
+    "lo": -24.46957312287018,
+    "hi": 22.68753357822504,
+    "n": 360
    },
    {
     "label": "Tag 7–9",
     "mae": 15,
-    "hit": 0.27146814404432135,
-    "lo": -26.17068842299055,
-    "hi": 23.12220566678775,
-    "n": 361
+    "hit": 0.2638888888888889,
+    "lo": -24.701650305763792,
+    "hi": 22.63849233340469,
+    "n": 360
    },
    {
     "label": "Tag 10–12",
     "mae": 15.2,
-    "hit": 0.28254847645429365,
-    "lo": -26.732816620521525,
-    "hi": 22.77840912078168,
-    "n": 361
+    "hit": 0.26666666666666666,
+    "lo": -25.131449113320286,
+    "hi": 23.148464087504536,
+    "n": 360
    },
    {
     "label": "Tag 13–14",
-    "mae": 18.1,
-    "hit": 0.2188365650969529,
-    "lo": -29.12234983732109,
-    "hi": 28.798472790638897,
-    "n": 361
+    "mae": 17.7,
+    "hit": 0.22777777777777777,
+    "lo": -27.67123029820685,
+    "hi": 25.60514120349832,
+    "n": 360
    }
   ],
-  "errLo": -17.39466499829551,
-  "errHi": 13.340136214378063,
+  "errLo": -17.26399488726534,
+  "errHi": 13.140904705444463,
   "perFactor": {
    "historisch": {
-    "mae": 9.6,
+    "mae": 9.4,
     "corr": 0.39,
-    "n": 361
+    "n": 360
    },
    "saisonal": {
-    "mae": 10.3,
-    "corr": 0.32,
-    "n": 361
+    "mae": 10.1,
+    "corr": 0.31,
+    "n": 360
    },
    "events": {
-    "mae": 9.9,
-    "corr": 0.35,
-    "n": 361
+    "mae": 9.7,
+    "corr": 0.34,
+    "n": 360
    },
    "aktuell": {
-    "mae": 9.6,
-    "corr": 0.39,
-    "n": 361
+    "mae": 9.5,
+    "corr": 0.38,
+    "n": 360
    },
    "ferien": {
-    "mae": 9.7,
-    "corr": 0.36,
-    "n": 361
+    "mae": 9.6,
+    "corr": 0.35,
+    "n": 360
    },
    "trends": {
-    "mae": 10.3,
+    "mae": 10.1,
     "corr": 0.38,
-    "n": 361
+    "n": 360
    }
   },
   "weights": {
@@ -931,35 +934,35 @@
    },
    "usedOptimized": false,
    "trainMae": {
-    "default": 9.9,
-    "optimized": 9.7
+    "default": 9.7,
+    "optimized": 9.5
    },
    "validMae": {
-    "default": 9.2,
-    "optimized": 9.3
+    "default": 9.1,
+    "optimized": 9.4
    },
-   "nTrain": 252,
+   "nTrain": 251,
    "nValid": 109
   }
  },
  "accuracy": {
   "status": "ok",
   "level": "MÄSSIG",
-  "n": 361,
-  "from": "2023-12-17",
-  "to": "2026-12-01",
-  "tol": 6.6,
-  "hit": 42,
-  "mae": 9.7,
-  "maeNaive": 10.1,
+  "n": 360,
+  "from": "2023-12-18",
+  "to": "2026-12-02",
+  "tol": 6.5,
+  "hit": 41,
+  "mae": 9.5,
+  "maeNaive": 9.9,
   "skill": 4,
-  "sameBand": 51,
+  "sameBand": 49,
   "within": {
    "5": 33,
-   "10": 60,
+   "10": 61,
    "15": 80
   },
-  "bias": -0.5,
+  "bias": -0.8,
   "byBand": [
    {
     "band": "SCHLECHT",
@@ -979,19 +982,19 @@
    },
    {
     "band": "MITTEL",
-    "n": 211,
-    "hit": 38,
-    "sameBand": 53,
-    "pred": 51.8,
-    "actual": 54.4
+    "n": 216,
+    "hit": 37,
+    "sameBand": 50,
+    "pred": 52.1,
+    "actual": 54.9
    },
    {
     "band": "GUT",
-    "n": 150,
-    "hit": 48,
-    "sameBand": 48,
-    "pred": 62.8,
-    "actual": 60.5
+    "n": 144,
+    "hit": 49,
+    "sameBand": 49,
+    "pred": 63,
+    "actual": 60.7
    },
    {
     "band": "EXCELLENT",
@@ -1006,114 +1009,110 @@
    {
     "label": "Tag 1–3",
     "hit": 27,
-    "mae": 14.8,
-    "n": 361
+    "mae": 14.7,
+    "n": 360
    },
    {
     "label": "Tag 4–6",
-    "hit": 28,
+    "hit": 26,
     "mae": 14.9,
-    "n": 361
+    "n": 360
    },
    {
     "label": "Tag 7–9",
-    "hit": 27,
+    "hit": 26,
     "mae": 15,
-    "n": 361
+    "n": 360
    },
    {
     "label": "Tag 10–12",
-    "hit": 28,
+    "hit": 27,
     "mae": 15.2,
-    "n": 361
+    "n": 360
    },
    {
     "label": "Tag 13–14",
-    "hit": 22,
-    "mae": 18.1,
-    "n": 361
+    "hit": 23,
+    "mae": 17.7,
+    "n": 360
    }
   ],
   "byYear": [
    {
     "year": "2023",
     "n": 5,
-    "from": "2023-12-17",
-    "to": "2023-12-29",
-    "mae": 23.2,
+    "from": "2023-12-18",
+    "to": "2023-12-30",
+    "mae": 22.3,
     "hit": 0
    },
    {
     "year": "2024",
     "n": 122,
-    "from": "2024-01-01",
-    "to": "2024-12-29",
-    "mae": 10.5,
-    "hit": 41
+    "from": "2024-01-02",
+    "to": "2024-12-30",
+    "mae": 10.8,
+    "hit": 39
    },
    {
     "year": "2025",
     "n": 122,
-    "from": "2025-01-01",
-    "to": "2025-12-30",
-    "mae": 8.4,
+    "from": "2025-01-02",
+    "to": "2025-12-31",
+    "mae": 7.9,
     "hit": 41
    },
    {
     "year": "2026",
-    "n": 112,
-    "from": "2026-01-02",
-    "to": "2026-12-01",
-    "mae": 9.6,
+    "n": 111,
+    "from": "2026-01-03",
+    "to": "2026-12-02",
+    "mae": 9.4,
     "hit": 47
    }
   ],
   "recommendation": {
-   "n": 361,
+   "n": 360,
    "margin": 10,
-   "correct": 62,
+   "correct": 59,
    "wait": {
-    "n": 140,
+    "n": 150,
     "correct": 100
    },
    "redeem": {
-    "n": 221,
-    "correct": 38
+    "n": 210,
+    "correct": 30
    },
-   "alwaysWait": 77,
-   "alwaysRedeem": 23
+   "alwaysWait": 82,
+   "alwaysRedeem": 18
   },
   "live": {
    "n": 0,
-   "stored": 7,
+   "stored": 8,
    "since": "2026-12-09",
    "nextCheck": "2026-12-23",
    "mae": null,
    "hit": null
   },
   "summary": [
-   "In 4 von 10 geprüften Fällen lag der 14-Tage-Wert höchstens ±6,6 Punkte daneben, in 6 von 10 höchstens ±10 Punkte.",
+   "In 4 von 10 geprüften Fällen lag der 14-Tage-Wert höchstens ±6,5 Punkte daneben, in 6 von 10 höchstens ±10 Punkte.",
    "Gegenüber einer einfachen Faustregel (Schnitt der letzten 90 Tage fortschreiben) liegt der Analyzer im Schnitt 4 % näher am echten Wert.",
-   "Am verlässlichsten sind Prognosen der Stufe GUT (48 % Treffer), am wenigsten MITTEL (38 %).",
-   "Nahe Tage treffen besser: Tag 1–3 zu 27 %, Tag 13–14 nur noch zu 22 %.",
-   "Die Token-Empfehlung lag in 62 % der Fälle richtig. Zum Vergleich: Immer abwarten wäre zu 77 % richtig gewesen, immer einlösen zu 23 %, die Empfehlung ist also nicht besser als die bessere Faustregel.",
+   "Am verlässlichsten sind Prognosen der Stufe GUT (49 % Treffer), am wenigsten MITTEL (37 %).",
+   "Nahe Tage treffen besser: Tag 1–3 zu 27 %, Tag 13–14 nur noch zu 23 %.",
+   "Die Token-Empfehlung lag in 59 % der Fälle richtig. Zum Vergleich: Immer abwarten wäre zu 82 % richtig gewesen, immer einlösen zu 18 %, die Empfehlung ist also nicht besser als die bessere Faustregel.",
    "Echte Prognosen werden seit 09.12.2026 gespeichert. Die erste kann am 23.12.2026 geprüft werden, bis dahin beruhen alle Zahlen auf dem Backtesting.",
    "Fazit: Nimm die Prognose als groben Hinweis auf die Richtung, nicht als genauen Wert. Einzelne Tage kann sie nicht vorhersagen."
   ]
  },
  "live": {
   "n": 0,
-  "stored": 7,
+  "stored": 8,
   "since": "2026-12-09",
   "nextCheck": "2026-12-23",
   "mae": null,
   "hit": null
  },
  "history": [
-  [
-   "2026-08-19",
-   0.3
-  ],
   [
    "2026-08-20",
    1.1
@@ -1589,6 +1588,10 @@
   [
    "2026-12-16",
    97.3
+  ],
+  [
+   "2026-12-17",
+   68.7
   ]
  ],
  "method": {
@@ -1610,6 +1613,6 @@
    0.39
   ],
   "scoredSince": "2017-12-29",
-  "daysWithData": 3271
+  "daysWithData": 3272
  }
 }
