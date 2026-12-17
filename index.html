@@ -796,6 +796,7 @@ function draw() {
   const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const up = vs[vs.length - 1] >= vs[0];
   const col = up ? UP : DOWN;
+  const segCol = i => vs[i] > vs[i - 1] ? UP : vs[i] < vs[i - 1] ? DOWN : MUTED;
 
   const rd = $('rangeDelta');
   if (h.length > 1 && vs[0] > 0) {
@@ -813,9 +814,16 @@ function draw() {
        + `<text x="${L - 10}" y="${y(v) + 4}" text-anchor="end" fill="${MUTED}" font-size="${FS}" letter-spacing=".02em">${fmt(v)}</text>`;
   }
   if (h.length > 1) {
-    const pts = h.map(p => `${x(p)},${y(val(p))}`).join(' ');
-    s += `<polygon points="${x(h[0])},${H - B} ${pts} ${x(h[h.length - 1])},${H - B}" fill="${col}" opacity=".1"/>`
-       + `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.25" stroke-linejoin="round"/>`;
+    /* Jeder Abschnitt einzeln: steigt = grün, fällt = rot, gleich = grau */
+    let area = '', lines = '';
+    for (let i = 1; i < h.length; i++) {
+      const x0 = x(h[i - 1]), y0 = y(vs[i - 1]), x1 = x(h[i]), y1 = y(vs[i]);
+      const c = segCol(i);
+      const xe = i < h.length - 1 ? x1 + .6 : x1; /* minimal überlappen, sonst feine Spalte zwischen den Flächen */
+      area += `<polygon points="${x0},${H - B} ${x0},${y0} ${x1},${y1} ${xe},${y1} ${xe},${H - B}" fill="${c}"/>`;
+      lines += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${c}" stroke-width="2.25" stroke-linecap="round"/>`;
+    }
+    s += `<g opacity=".1">${area}</g>${lines}`;
   }
 
   const ly = H - 10;
@@ -839,6 +847,7 @@ function draw() {
     const p = h[i];
     vl.setAttribute('x1', x(p)); vl.setAttribute('x2', x(p));
     dot.setAttribute('cx', x(p)); dot.setAttribute('cy', y(val(p)));
+    dot.setAttribute('fill', i > 0 ? segCol(i) : col);
     const r = $('readout'), tx = s => document.createTextNode(s);
     r.textContent = '';
     if (metric === 'avg') r.append(tx(`${day(p.date)}   Ø ${fmt(val(p))} `), vbImg(), tx(` pro Angebot (≈ ${eur(val(p))})`));
