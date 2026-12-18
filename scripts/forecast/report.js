@@ -1,9 +1,9 @@
 // Aus Modell und Backtesting wird alles, was forecast.html anzeigt: Tage, Abschnitte, Faktoren, Phasen,
 // Event-Kalender und die Begründung (Verdict).
 'use strict';
-const { ds, dmy, r1, mean, sdev, clamp, pct, FACTORS, SEGMENTS, H, HW, band, combine, normW, segMean, wMean } = require('./util');
+const { dn, ds, dmy, r1, mean, sdev, clamp, pct, FACTORS, SEGMENTS, H, HW, band, combine, normW, segMean, wMean } = require('./util');
 const { makeSeries, TOP_K } = require('./daily');
-const { FN_EVENTS, FIXED_HOLIDAYS, EVENT_MIN_ITEMS } = require('./calendar');
+const { FN_EVENTS, FIXED_HOLIDAYS, EVENT_MIN_ITEMS, eventWindow } = require('./calendar');
 const { buildModel } = require('./model');
 const { accuracyOf } = require('./accuracy');
 
@@ -12,6 +12,8 @@ const sgn = x => { const v = Math.round(x); return (v >= 0 ? '+' : '−') + Math
 const comma = x => String(x).replace('.', ',');
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+// erhöhen, wenn sich die Rechnung ändert: dann rechnet auch ein zweiter Lauf am selben Tag neu
+const FORECAST_VERSION = 2;
 const WEEKDAY_SHOWN = 2.7;      // ab diesem |t| gilt ein Wochentagsmuster als belastbar (wie im Modell)
 
 // Ist ein gemessener Effekt belegt, ein schwacher Hinweis oder nicht nachweisbar?
@@ -178,16 +180,30 @@ function calendarOf(S, o, st, meta, hol, manualEvents) {
   const add = e => { if (e.end >= from && e.start <= to) cal.push({ ...e, inForecast: e.start <= fcEnd }); };
   const yNow = Number(from.slice(0, 4));
 
-  for (const ev of FN_EVENTS) for (const y of [yNow - 1, yNow]) {
-    const [a, b] = ev.win(y);
+  const dm = n => ds(n).slice(8, 10) + '.' + ds(n).slice(5, 7) + '.';
+  for (const ev of FN_EVENTS) for (const y of [yNow - 1, yNow, yNow + 1]) {
+    const w = eventWindow(ev, meta, y, S.num(o)), a = w.a, b = w.b;
     const running = S.num(o) >= a && S.num(o) <= b;
     const sections = meta.sectionHits[ev.key] || [];
     const proof = (meta.recent[ev.key] || 0) >= 3 || sections.length > 0;
     const hint = sections.length ? `Shop-Abschnitte heute: ${sections.slice(0, 3).join(', ')}` : `${meta.recent[ev.key]} passende neue Items in den letzten 3 Wochen`;
     const years = Object.entries(meta.eventYears[ev.key] || {}).filter(([, n]) => n >= EVENT_MIN_ITEMS).map(([yy]) => Number(yy)).filter(yy => yy < y);
-    const usual = `übliche Zeit, in den Vorjahren ${years.length ? 'nachweisbar ' + years.slice(-4).join(', ') : 'nicht nachweisbar'}`;
-    add({ kind: 'fortnite', key: ev.key, name: ev.label, start: ds(a), end: ds(b), status: running && proof ? 'bestätigt' : 'vermutet',
-      why: running && proof ? hint : usual + (proof ? `. Erste Hinweise: ${hint}` : ''), ...effectInfo(st.events[ev.key]) });
+    const starts = (meta.eventStarts || {})[ev.key] || {};
+    const past = Object.keys(starts).map(Number).filter(yy => yy < y).slice(-3).map(yy => `${yy}: ${dm(dn(starts[yy]))}`);
+    let why, status = 'vermutet';
+    if (w.src === 'abschnitt') {
+      status = 'bestätigt';
+      why = `Start erkannt am ${dm(a)} (Shop-Abschnitt „${w.sections.slice(0, 2).join('“, „')}“)` +
+        (w.ended ? `, Abschnitt seit ${dm(b + 1)} weg, Event vorbei` : `, Ende geschätzt aus der üblichen Dauer von ${ev.len} Tagen`);
+    } else if (w.src === 'items') {
+      status = 'bestätigt';
+      why = `Start erkannt am ${dm(a)} (neue passende Items im Shop), Ende geschätzt aus der üblichen Dauer von ${ev.len} Tagen`;
+    } else {
+      why = (w.offYears >= 2 ? `geschätzt aus den echten Starts der Vorjahre (${past.join(', ')})` : 'übliche Zeit') +
+        `, in den Vorjahren ${years.length ? 'nachweisbar ' + years.slice(-4).join(', ') : 'nicht nachweisbar'}` +
+        (running && proof ? `. Erste Hinweise: ${hint}` : '');
+    }
+    add({ kind: 'fortnite', key: ev.key, name: ev.label, start: ds(a), end: ds(b), status, why, ...effectInfo(st.events[ev.key]) });
   }
   if (st.nextSeason !== null) {
     add({ kind: 'fortnite', key: 'saisonstart', name: 'Neue Saison (geschätzt)', start: ds(st.nextSeason), end: ds(st.nextSeason + 6),
@@ -282,7 +298,7 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   const accuracy = accuracyOf(bt, Math.round(conf.value * 100) / 100, log, S, o);
 
   const report = {
-    status: 'ok', version: 1, generated: new Date().toISOString(), dataDate, source,
+    status: 'ok', version: FORECAST_VERSION, generated: new Date().toISOString(), dataDate, source,
     score: Math.round(total), band: band(total), confidence: Math.round(conf.value * 100),
     confidenceParts: {
       hitRate: btOk(bt) && bt.hitRate !== null ? Math.round(bt.hitRate * 100) : null, quality: Math.round(conf.quality * 100),
@@ -310,4 +326,4 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   return { report, total };
 }
 
-module.exports = { buildReport, relation };
+module.exports = { buildReport, relation, FORECAST_VERSION };

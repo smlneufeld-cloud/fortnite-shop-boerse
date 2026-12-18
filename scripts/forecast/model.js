@@ -3,7 +3,7 @@
 // bis einschließlich o. Die Faktoren werden später mit den Gewichten gemischt (util.combine).
 'use strict';
 const { dn, wday, yearOf, mean, sdev, clamp, H } = require('./util');
-const { FN_EVENTS, EVENT_MIN_ITEMS, inWindow } = require('./calendar');
+const { FN_EVENTS, EVENT_MIN_ITEMS, eventWindow, eventActiveOn } = require('./calendar');
 const { shrinkF, shrinkStats, featureEffect, windowEffect } = require('./effects');
 
 const WEEKDAY_CRIT = 2.7;        // 7 Wochentage = 7 Tests gleichzeitig, deshalb strengere Schwelle als 1,96
@@ -88,7 +88,8 @@ function eventsFactor(S, o, base, ctx) {
   for (const ev of FN_EVENTS) {
     const years = ctx.meta.eventYears[ev.key] || {};
     const wins = [];
-    for (let y = yNow - 6; y <= yNow; y++) if ((years[y] || 0) >= EVENT_MIN_ITEMS) wins.push(ev.win(y));
+    // echte Zeiträume der Vorjahre (so weit erkannt), sonst die übliche Zeit
+    for (let y = yNow - 6; y <= yNow; y++) if ((years[y] || 0) >= EVENT_MIN_ITEMS) { const w = eventWindow(ev, ctx.meta, y, today); wins.push([w.a, w.b]); }
     stats[ev.key] = { ...windowEffect(S, o, wins), def: ev };
   }
   const seasonWins = ctx.meta.seasons.map(s => [dn(s.start), dn(s.start) + 6]);
@@ -114,7 +115,7 @@ function eventsFactor(S, o, base, ctx) {
   const manual = (ctx.manualEvents || []).filter(e => e.start && e.end);
   const inSeasonStart = (t, s) => s !== null && t >= s && t <= s + 6;
   const active = t => {
-    const keys = FN_EVENTS.filter(ev => inWindow(ev, t)).map(ev => ev.key);
+    const keys = FN_EVENTS.filter(ev => eventActiveOn(ev, ctx.meta, t, today)).map(ev => ev.key);
     if (inSeasonStart(t, lastSeason) || inSeasonStart(t, nextSeason)) keys.push('saisonstart');
     for (const e of manual) {
       if (t >= dn(e.start) && t <= dn(e.end) && dn(e.start) <= today + H) keys.push(e.type === 'event' ? 'manuell_event' : 'kooperation');

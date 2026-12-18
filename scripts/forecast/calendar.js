@@ -27,23 +27,106 @@ const FIXED_HOLIDAYS = [
   { key: 'halloween', label: 'Halloween', win: y => [md(y, '10-25'), md(y, '10-31')] },
 ];
 
-// Wiederkehrende Fortnite-Events. Das Fenster ist die übliche Zeit im Jahr; ob das Event in einem Jahr wirklich lief,
-// wird aus den Item-Daten geprüft (mind. 3 passende Items in dem Fenster neu ins Spiel gekommen).
+// Wiederkehrende Fortnite-Events. `win` ist die übliche Zeit im Jahr (nur Ausgangspunkt), `len` die typische Dauer in
+// Tagen, `kw` passende Item-Namen, `sec` passende Shop-Abschnitte. Der echte Start wird jedes Jahr aus den Daten
+// erkannt (siehe eventWindow): Epic verschiebt Events von Jahr zu Jahr um einige Tage.
 const FN_EVENTS = [
-  { key: 'winterfest', label: 'Winterfest', win: y => [md(y, '12-13'), md(y + 1, '01-02')],
+  { key: 'winterfest', label: 'Winterfest', win: y => [md(y, '12-13'), md(y + 1, '01-02')], len: 21, sec: /winterfest/i,
     kw: /winter|festive|holiday|christmas|xmas|snow|frost|krampus|santa|jolly|gingerbread|nutcracker|tinsel|sleigh|reindeer/i },
-  { key: 'fortnitemares', label: 'Fortnitemares (Halloween-Event)', win: y => [md(y, '10-01'), md(y, '11-03')],
+  { key: 'fortnitemares', label: 'Fortnitemares (Halloween-Event)', win: y => [md(y, '10-01'), md(y, '11-03')], len: 34, sec: /fortnitemares|halloween/i,
     kw: /fortnitemares|halloween|spooky|zombie|vampire|pumpkin|witch|skelet|ghost|haunt|undead|monster|scream/i },
-  { key: 'geburtstag', label: 'Fortnite-Geburtstag (Jubiläum)', win: y => [md(y, '09-19'), md(y, '10-02')],
+  { key: 'geburtstag', label: 'Fortnite-Geburtstag (Jubiläum)', win: y => [md(y, '09-19'), md(y, '10-02')], len: 14, sec: /birthday|geburtstag/i,
     kw: /birthday|anniversary|cake|party|celebrat/i },
-  { key: 'liebe', label: 'Valentins-Event in Fortnite', win: y => [md(y, '02-05'), md(y, '02-16')],
+  { key: 'liebe', label: 'Valentins-Event in Fortnite', win: y => [md(y, '02-05'), md(y, '02-16')], len: 12, sec: /valentin|love ?& ?legends/i,
     kw: /valentin|love|heart|cupid|crush|sweetheart|romance/i },
-  { key: 'fruehling', label: 'Frühlings- und Oster-Event', win: y => [easter(y) - 10, easter(y) + 7],
+  { key: 'fruehling', label: 'Frühlings- und Oster-Event', win: y => [easter(y) - 10, easter(y) + 7], len: 18, sec: /spring|frühling|easter|ostern/i,
     kw: /spring|easter|bunny|egg|bloom|blossom|bunn/i },
-  { key: 'sommer', label: 'Sommer-Event', win: y => [md(y, '06-25'), md(y, '08-10')],
+  { key: 'sommer', label: 'Sommer-Event', win: y => [md(y, '06-25'), md(y, '08-10')], len: 47, sec: /summer|sommer/i,
     kw: /summer|beach|surf|pool|tropic|splash|sunny|vacation/i },
 ];
 const EVENT_MIN_ITEMS = 3;       // so viele passende neue Items braucht ein Event, um in einem Jahr als nachweisbar zu gelten
+const START_EARLY = 7;           // so viele Tage vor der üblichen Zeit darf ein Event frühestens erkannt werden
+const START_DAY_MIN = 2;         // am Starttag selbst mindestens so viele passende Erstauftritte im Shop
+const SECTION_GAP = 2;           // Shop-Abschnitt so viele Tage nicht mehr gesehen = Event vorbei
+const MAX_SHIFT = 14;            // eine Schätzung verschiebt die übliche Zeit um höchstens so viele Tage
+
+// Echter Start eines Events je Jahr aus der Shop-Historie: erster Tag ab (übliche Zeit - 7 Tage), an dem mindestens
+// 2 passende Items zum ersten Mal im Shop waren und in der Woche ab dann mindestens 3. Liefert { Jahr: "JJJJ-MM-TT" }.
+function deriveEventStarts(items, today) {
+  const t = dn(today), starts = {};
+  for (const ev of FN_EVENTS) {
+    const debuts = new Map();
+    for (const it of items) {
+      if (!it.dates || !it.dates.length || !ev.kw.test(it.name + ' ' + it.set + ' ' + it.series)) continue;
+      const d = dn(it.dates[0]);
+      if (d <= t) debuts.set(d, (debuts.get(d) || 0) + 1);
+    }
+    starts[ev.key] = {};
+    const y0 = yearOf(Math.min(t, ...debuts.keys()));
+    for (let y = y0; y <= yearOf(t); y++) {
+      const [a, b] = ev.win(y);
+      for (let d = a - START_EARLY; d <= Math.min(b, t); d++) {
+        if ((debuts.get(d) || 0) < START_DAY_MIN) continue;
+        let week = 0;
+        for (let k = 0; k < 7; k++) week += debuts.get(d + k) || 0;
+        if (week >= EVENT_MIN_ITEMS) { starts[ev.key][y] = ds(d); break; }
+      }
+    }
+  }
+  return starts;
+}
+
+// Laufende Events aus dem Shop-Archiv (data/days): zusammenhängende Tage mit einem passenden Shop-Abschnitt
+// (z. B. "Winterfest"). archive = [{ date, sections }], liefert pro Event den letzten Lauf { start, last, sections }.
+function deriveLiveRuns(archive) {
+  const runs = {};
+  const days = [...archive].sort((x, y) => x.date.localeCompare(y.date));
+  for (const ev of FN_EVENTS) {
+    let run = null;
+    for (const day of days) {
+      const hits = (day.sections || []).filter(s => ev.sec.test(s));
+      if (!hits.length) continue;
+      if (run && dn(day.date) - dn(run.last) <= SECTION_GAP) { run.last = day.date; hits.forEach(h => run.sections.add(h)); }
+      else run = { start: day.date, last: day.date, sections: new Set(hits) };
+    }
+    if (run) runs[ev.key] = { start: run.start, last: run.last, sections: [...run.sections] };
+  }
+  return runs;
+}
+
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+
+// Zeitraum eines Events im Jahr y, so wie er am Tag `today` (Tagnummer) bekannt war. Nutzt nur, was bis dahin passiert
+// ist (kein Daten-Leakage im Backtesting):
+//  1. Shop-Abschnitt des Events gesehen  -> Start = erster Tag mit Abschnitt (bzw. früherer Item-Start), bestätigt
+//  2. passende neue Items im Shop        -> erkannter Start, bestätigt
+//  3. sonst                              -> übliche Zeit, verschoben um den mittleren Versatz der letzten Jahre, vermutet
+// Ende = Start + typische Dauer, bzw. letzter Tag mit Abschnitt, wenn der Abschnitt seit 2 Tagen fehlt.
+function eventWindow(ev, meta, y, today) {
+  const [a0] = ev.win(y);
+  const starts = (meta.eventStarts || {})[ev.key] || {};
+  const known = s => s && dn(s) <= today;
+  const fromItems = known(starts[y]) ? dn(starts[y]) : null;
+  const live = (meta.liveRuns || {})[ev.key];
+  const liveOk = live && known(live.start) && dn(live.start) >= a0 - 30 && dn(live.start) <= a0 + ev.len + 14;
+  if (liveOk || fromItems !== null) {
+    const a = Math.min(...[liveOk ? dn(live.start) : Infinity, fromItems ?? Infinity]);
+    const ended = liveOk && dn(live.last) <= today - SECTION_GAP - 1;
+    const b = ended ? dn(live.last) : Math.max(a + ev.len - 1, liveOk ? Math.min(dn(live.last), today) : a);
+    return { a, b, src: liveOk ? 'abschnitt' : 'items', ended, sections: liveOk ? live.sections : [] };
+  }
+  // Versatz der erkannten Starts gegenüber der üblichen Zeit in den letzten bis zu 5 Jahren
+  const offs = [];
+  for (let yy = y - 1; yy >= y - 8 && offs.length < 5; yy--) if (known(starts[yy])) offs.push(dn(starts[yy]) - ev.win(yy)[0]);
+  const off = offs.length >= 2 ? Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, median(offs))) : 0;
+  return { a: a0 + off, b: a0 + off + ev.len - 1, src: 'vermutet', off, offYears: offs.length };
+}
+
+// Ist ein Event an Tag n aktiv (Stand: today)? Prüft das Fenster dieses und des Vorjahres (Jahreswechsel).
+function eventActiveOn(ev, meta, n, today) {
+  const y = yearOf(n);
+  return [y - 1, y].some(yy => { const w = eventWindow(ev, meta, yy, today); return n >= w.a && n <= w.b; });
+}
 
 // Saisonstarts: frühestes "added" je Saison. Saisons mit wenigen Items oder einem Sammeldatum
 // (Altbestand beim Start der API) zählen nicht.
@@ -87,12 +170,13 @@ function deriveEventYears(items, today) {
 
 // Abschnitte im heutigen Shop (data/shop.json), die zu einem Event passen: zusätzlicher Hinweis auf ein laufendes Event
 function sectionHits(sections) {
-  return Object.fromEntries(FN_EVENTS.map(ev => [ev.key, (sections || []).filter(s => ev.kw.test(s))]));
+  return Object.fromEntries(FN_EVENTS.map(ev => [ev.key, (sections || []).filter(s => ev.sec.test(s))]));
 }
 
 // Alles, was das Modell aus den Items braucht. Wird in daily.json zwischengespeichert.
 function deriveMeta(items, today, shopSections) {
-  return { seasons: deriveSeasons(items), ...deriveEventYears(items, today), sectionHits: sectionHits(shopSections) };
+  return { seasons: deriveSeasons(items), ...deriveEventYears(items, today), eventStarts: deriveEventStarts(items, today),
+    sectionHits: sectionHits(shopSections) };
 }
 
 // Feiertags- und Ferien-Merkmale pro Tag. test(n) liefert true/false, oder null, wenn für das Jahr keine Daten
@@ -122,4 +206,5 @@ function holidayFeatures(hol) {
   return { feats };
 }
 
-module.exports = { easter, inWindow, FIXED_HOLIDAYS, FN_EVENTS, EVENT_MIN_ITEMS, sectionHits, deriveMeta, holidayFeatures };
+module.exports = { easter, inWindow, FIXED_HOLIDAYS, FN_EVENTS, EVENT_MIN_ITEMS, sectionHits, deriveMeta, deriveEventStarts,
+  deriveLiveRuns, eventWindow, eventActiveOn, holidayFeatures };
