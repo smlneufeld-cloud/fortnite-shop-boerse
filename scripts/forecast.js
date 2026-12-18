@@ -9,9 +9,9 @@
 // außer mit --force.
 'use strict';
 const fs = require('fs');
-const { ds, r1, isDate, DEFAULT_WEIGHTS, normW, buildDaily, scoreSeries, makeSeries, deriveMeta, sectionHits, holidayFeatures, backtest } = require('./forecast/index');
+const { ds, r1, isDate, DEFAULT_WEIGHTS, normW, buildDaily, scoreSeries, makeSeries, deriveMeta, sectionHits, deriveLiveRuns, holidayFeatures, backtest } = require('./forecast/index');
 const { read, write, loadItems, loadHolidays } = require('./forecast/sources');
-const { buildReport } = require('./forecast/report');
+const { buildReport, FORECAST_VERSION } = require('./forecast/report');
 const { buildStints, decodeStints } = require('./forecast/stints');
 const R = require('./forecast/returns');
 const { backtestReturns, buildReturns } = require('./forecast/returns-report');
@@ -31,6 +31,17 @@ function loadConfig() {
   cfg.manualEvents = (Array.isArray(cfg.events) ? cfg.events : [])
     .filter(e => e && isDate(e.start) && isDate(e.end) && e.end >= e.start);
   return cfg;
+}
+
+// Shop-Abschnitte der letzten 120 Tage aus dem eigenen Archiv (data/days): daran erkennt der Forecast laufende Events
+function loadArchive() {
+  try {
+    const files = fs.readdirSync('data/days').filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().slice(-120);
+    return files.map(f => {
+      const day = read('data/days/' + f, {});
+      return { date: f.slice(0, 10), sections: [...new Set((day.offers || []).map(x => x.s).filter(Boolean))] };
+    });
+  } catch (e) { console.warn('Shop-Archiv nicht lesbar: ' + e.message); return []; }
 }
 
 // Tageswerte frisch aus der API, sonst aus dem Cache. null, wenn es gar keine Daten gibt.
@@ -79,7 +90,7 @@ async function main() {
   fs.mkdirSync(DIR, { recursive: true });
   const cfg = loadConfig();
   const prev = read(FILES.latest, null);
-  if (!FORCE && prev && prev.dataDate === TODAY) {
+  if (!FORCE && prev && prev.dataDate === TODAY && prev.version === FORECAST_VERSION) {
     // Rückkehr-Prognose beim ersten Lauf fehlgeschlagen? Dann jetzt nachholen (braucht keinen API-Aufruf).
     const ret = read(FILES.returns, null);
     const st = read(FILES.stints, null);
@@ -91,6 +102,7 @@ async function main() {
   const shop = read(FILES.shop, {});
   const sections = [...new Set((shop.offers || []).map(o => o.section).filter(Boolean))];
   const { daily, meta, source, error } = await loadDaily(sections);
+  if (meta) meta.liveRuns = deriveLiveRuns([...loadArchive(), { date: TODAY, sections }]);
   if (!daily) {
     if (!prev) write(FILES.latest, { status: 'error', generated: new Date().toISOString(), message: 'Noch keine Item-Historie verfügbar: ' + error.message }, true);
     return;
