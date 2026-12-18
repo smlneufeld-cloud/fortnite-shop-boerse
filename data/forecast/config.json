@@ -13,5 +13,11 @@
  "_hitTolerance": "Eine Prognose gilt im Backtesting als Treffer, wenn sie höchstens so viele Punkte (0-100) vom echten Wert abweicht. null = automatisch die halbe Streuung der echten 14-Tage-Werte.",
  "hitTolerance": null,
  "_events": "Bestätigte Fortnite-Events oder Kooperationen von Hand eintragen, z. B. {\"name\": \"Beispiel-Kooperation\", \"type\": \"collab\", \"start\": \"2027-01-10\", \"end\": \"2027-01-14\", \"source\": \"Link zur offiziellen Ankündigung\"}. type: collab oder event.",
- "events": []
+ "events": [],
+ "_season": "Offizielles Ende der laufenden Saison (Battle-Pass-Ende im Spiel). Am selben Tag startet laut Forecast die neue Saison und schätzt nur, wenn hier nichts Gültiges steht oder das Datum vorbei ist. start = Beginn der laufenden Saison.",
+ "season": {
+  "start": "2026-12-05",
+  "end": "2027-03-03",
+  "source": "Battle-Pass-Ende im Spiel, u. a. beebom.com/when-does-fortnite-infinite-season-1-end"
+ }
 }

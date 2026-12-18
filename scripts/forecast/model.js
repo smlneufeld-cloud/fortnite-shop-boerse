@@ -105,8 +105,11 @@ function eventsFactor(S, o, base, ctx) {
   const pastStarts = ctx.meta.seasons.map(s => dn(s.start)).filter(n => n <= today);
   const lastSeason = pastStarts.length ? pastStarts[pastStarts.length - 1] : null;
   const gaps = pastStarts.slice(1).map((n, i) => n - pastStarts[i]).filter(g => g >= 40 && g <= 140).slice(-6);
-  let nextSeason = null;
-  if (lastSeason !== null && gaps.length >= 2) {
+  let nextSeason = null, seasonEndKnown = false;
+  // Offizielles Saisonende (Battle Pass) aus der Konfiguration: gilt, sobald die Saison begonnen hat und noch läuft
+  const se = ctx.season;
+  if (se && se.end && dn(se.end) > today && (!se.start || dn(se.start) <= today)) { nextSeason = dn(se.end); seasonEndKnown = true; }
+  else if (lastSeason !== null && gaps.length >= 2) {
     const g = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
     nextSeason = lastSeason + g;
     while (nextSeason <= today) nextSeason += g;
@@ -126,7 +129,7 @@ function eventsFactor(S, o, base, ctx) {
   const recurring = FN_EVENTS.map(e => stats[e.key].shrunk).filter(x => x);
   const effect = k => k === 'manuell_event' ? (mean(recurring) || 0) : (stats[k] ? stats[k].shrunk : 0);
   const predict = t => base + clamp(active(t).reduce((a, k) => a + effect(k), 0), -30, 30);
-  return { predict, active, stats, lastSeason, nextSeason };
+  return { predict, active, stats, lastSeason, nextSeason, seasonEndKnown };
 }
 
 /* ---------- Faktor 4: Aktuelle Shop-Entwicklung (die letzten 3 Tage, abklingend mit der gemessenen Trägheit) */
@@ -178,7 +181,7 @@ function buildModel(S, o, ctx) {
   });
   const stats = {
     base, naive, m7: m(7), m14: m(14), m30: m(30), m90: m(90), m365: m(365),
-    weekday: hist.weekday, acf, events: ev.stats, nextSeason: ev.nextSeason, lastSeason: ev.lastSeason,
+    weekday: hist.weekday, acf, events: ev.stats, nextSeason: ev.nextSeason, seasonEndKnown: ev.seasonEndKnown, lastSeason: ev.lastSeason,
     phi: cur.phi, m3: cur.m3, ferien: fer.stats, slope: trend.slope,
   };
   return { predict, evActive: ev.active, ferActive: fer.active, seasonDev: seas.seasonDev, stats };

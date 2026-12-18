@@ -128,16 +128,22 @@ function eventActiveOn(ev, meta, n, today) {
   return [y - 1, y].some(yy => { const w = eventWindow(ev, meta, yy, today); return n >= w.a && n <= w.b; });
 }
 
-// Saisonstarts: frühestes "added" je Saison. Saisons mit wenigen Items oder einem Sammeldatum
-// (Altbestand beim Start der API) zählen nicht.
+// Saisonstarts: der Tag, an dem die meisten Items einer Saison ins Spiel kamen (das große Update zum Saisonstart).
+// Das früheste "added" taugt nicht: Epic ordnet ältere Items nachträglich neuen Saisons zu. Saisons mit wenigen Items
+// oder einem Sammeldatum (Altbestand beim Start der API) zählen nicht.
 function deriveSeasons(items) {
   const bySeason = new Map();
   for (const it of items) {
     if (!it.intro || !isFinite(it.intro.v) || !it.added) continue;
-    const s = bySeason.get(it.intro.v) || { v: it.intro.v, text: it.intro.text, first: it.added, n: 0 };
+    const s = bySeason.get(it.intro.v) || { v: it.intro.v, text: it.intro.text, days: new Map(), n: 0 };
     s.n++;
-    if (it.added < s.first) s.first = it.added;
+    s.days.set(it.added, (s.days.get(it.added) || 0) + 1);
     bySeason.set(it.intro.v, s);
+  }
+  for (const s of bySeason.values()) {
+    let best = null;
+    for (const [d, c] of s.days) if (!best || c > best[1] || (c === best[1] && d < best[0])) best = [d, c];
+    s.first = best[0];
   }
   const perDate = new Map();
   for (const s of bySeason.values()) perDate.set(s.first, (perDate.get(s.first) || 0) + 1);
