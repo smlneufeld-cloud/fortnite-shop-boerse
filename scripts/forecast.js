@@ -30,6 +30,9 @@ function loadConfig() {
   // Von Hand eingetragene Events nur mit gültigen Daten übernehmen
   cfg.manualEvents = (Array.isArray(cfg.events) ? cfg.events : [])
     .filter(e => e && isDate(e.start) && isDate(e.end) && e.end >= e.start);
+  // Offizielles Saisonende (Battle Pass); ungültige Angaben werden ignoriert
+  const se = cfg.season || {};
+  cfg.season = isDate(se.end) && (!se.start || isDate(se.start)) ? se : null;
   return cfg;
 }
 
@@ -116,7 +119,7 @@ async function main() {
   const dataDate = ds(S.num(o));
   const firstYear = Number(ds(S.num(S.score.findIndex(x => x !== null))).slice(0, 4));
   const hol = await loadHolidays(FILES.holidays, firstYear, TODAY);
-  const ctx = { meta, hf: holidayFeatures(hol), daily, manualEvents: cfg.manualEvents };
+  const ctx = { meta, hf: holidayFeatures(hol), daily, manualEvents: cfg.manualEvents, season: cfg.season };
 
   const bt = backtest(S, ctx, cfg);
   const log = read(FILES.log, []).filter(x => x.d !== dataDate);

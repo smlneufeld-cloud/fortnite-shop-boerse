@@ -13,7 +13,7 @@ const comma = x => String(x).replace('.', ',');
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 // erhöhen, wenn sich die Rechnung ändert: dann rechnet auch ein zweiter Lauf am selben Tag neu
-const FORECAST_VERSION = 2;
+const FORECAST_VERSION = 3;
 const WEEKDAY_SHOWN = 2.7;      // ab diesem |t| gilt ein Wochentagsmuster als belastbar (wie im Modell)
 
 // Ist ein gemessener Effekt belegt, ein schwacher Hinweis oder nicht nachweisbar?
@@ -174,10 +174,10 @@ function chanceOfBetter(S, o) {
 }
 
 /* ---------- Event-Kalender: die nächsten 30 Tage */
-function calendarOf(S, o, st, meta, hol, manualEvents) {
+function calendarOf(S, o, st, meta, hol, manualEvents, season = {}) {
   const t0 = S.num(o) + 1, from = ds(t0), to = ds(t0 + 29), fcEnd = ds(t0 + H - 1);
   const cal = [];
-  const add = e => { if (e.end >= from && e.start <= to) cal.push({ ...e, inForecast: e.start <= fcEnd }); };
+  const add = (e, always) => { if (e.end >= from && (always || e.start <= to)) cal.push({ ...e, inForecast: e.start <= fcEnd }); };
   const yNow = Number(from.slice(0, 4));
 
   const dm = n => ds(n).slice(8, 10) + '.' + ds(n).slice(5, 7) + '.';
@@ -206,8 +206,12 @@ function calendarOf(S, o, st, meta, hol, manualEvents) {
     add({ kind: 'fortnite', key: ev.key, name: ev.label, start: ds(a), end: ds(b), status, why, ...effectInfo(st.events[ev.key]) });
   }
   if (st.nextSeason !== null) {
-    add({ kind: 'fortnite', key: 'saisonstart', name: 'Neue Saison (geschätzt)', start: ds(st.nextSeason), end: ds(st.nextSeason + 6),
-      status: 'vermutet', why: 'aus den bisherigen Saisonlängen geschätzt', ...effectInfo(st.events.saisonstart) });
+    const se = st.seasonEndKnown;
+    add({ kind: 'fortnite', key: 'saisonstart', name: se ? 'Neue Saison' : 'Neue Saison (geschätzt)', start: ds(st.nextSeason), end: ds(st.nextSeason + 6),
+      status: se ? 'bestätigt' : 'vermutet',
+      why: se ? `aktuelle Saison${season.name ? ' (' + season.name + ')' : ''} endet laut Battle Pass am ${dmy(season.end)}` + (season.source ? ', Quelle: ' + season.source : '')
+        : 'aus den bisherigen Saisonlängen geschätzt (offizielles Saisonende in data/forecast/config.json eintragen)',
+      ...effectInfo(st.events.saisonstart) }, se);   // offizielles Saisonende immer zeigen, auch wenn es weiter weg ist
   }
   for (const e of manualEvents) {
     const isEvent = e.type === 'event';
@@ -291,7 +295,7 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   const details = factorDetails(S, o, mod, days);
   const factors = factorsOf(days, weights, cfg, bt, st, details);
   const phase = phaseOf(S, o, st);
-  const calendar = calendarOf(S, o, st, ctx.meta, hol, ctx.manualEvents);
+  const calendar = calendarOf(S, o, st, ctx.meta, hol, ctx.manualEvents, ctx.season || {});
   const todayScore = S.score[o];
   const impact = todayImpact(S, o, ctx, daily, st.base, weights, total);
   const historyLen = Math.min(120, o + 1);
