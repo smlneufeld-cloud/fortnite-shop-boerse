@@ -1,7 +1,7 @@
 {
  "status": "ok",
- "version": 3,
- "generated": "2026-12-23T01:06:46.201Z",
+ "version": 4,
+ "generated": "2026-12-23T10:09:16.099Z",
  "dataDate": "2026-12-23",
  "source": {
   "api": "fortnite-api.com /v2/cosmetics/br (shopHistory)",
@@ -630,8 +630,13 @@
   "debuts": 10,
   "longBack": 22,
   "collab": 16,
-  "impact": -0.4,
-  "pBetter": 100
+  "impact": -0.4
+ },
+ "recommendation": {
+  "index": 3,
+  "chance": 100,
+  "margin": 10,
+  "redeemFrom": 85
  },
  "calendar": [
   {
@@ -1104,14 +1109,14 @@
   "recommendation": {
    "n": 360,
    "margin": 10,
-   "correct": 59,
+   "correct": 96,
    "wait": {
-    "n": 148,
-    "correct": 100
+    "n": 295,
+    "correct": 98
    },
    "redeem": {
-    "n": 212,
-    "correct": 30
+    "n": 65,
+    "correct": 89
    },
    "alwaysWait": 82,
    "alwaysRedeem": 18
@@ -1129,7 +1134,7 @@
    "Gegenüber einer einfachen Faustregel (Schnitt der letzten 90 Tage fortschreiben) liegt der Analyzer im Schnitt 4 % näher am echten Wert.",
    "Am verlässlichsten sind Prognosen der Stufe GUT (48 % Treffer), am wenigsten MITTEL (37 %).",
    "Nahe Tage treffen besser: Tag 1–3 zu 28 %, Tag 13–14 nur noch zu 23 %.",
-   "Die Token-Empfehlung lag in 59 % der Fälle richtig. Zum Vergleich: Immer abwarten wäre zu 82 % richtig gewesen, immer einlösen zu 18 %, die Empfehlung ist also nicht besser als die bessere Faustregel.",
+   "Die Token-Empfehlung lag in 96 % der Fälle richtig. Zum Vergleich: Immer abwarten wäre zu 82 % richtig gewesen, immer einlösen zu 18 %, die Empfehlung ist also besser als beide Faustregeln.",
    "Echte, vorab gespeicherte Prognosen: 1 geprüft, im Schnitt 11,7 Punkte daneben, 0 % Treffer. Das sind noch zu wenige für ein sicheres Urteil.",
    "Fazit: Nimm die Prognose als groben Hinweis auf die Richtung, nicht als genauen Wert. Einzelne Tage kann sie nicht vorhersagen."
   ]
