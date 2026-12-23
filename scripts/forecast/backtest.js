@@ -3,6 +3,7 @@
 'use strict';
 const { ds, mean, sdev, r1, quantile, correlation, share, FACTORS, DEFAULT_WEIGHTS, H, SEGMENTS, band, combine, normW, segMean, wMean } = require('./util');
 const { buildModel } = require('./model');
+const { bestDays, chanceOfBetter } = require('./recommendation');
 
 const STEP = 3;                 // alle 3 Tage ein Prognosetag
 const MIN_ROWS = 20;
@@ -103,11 +104,12 @@ function backtest(S, ctx, cfg) {
   }
 
   // Jede geprüfte Prognose kompakt für die Treffsicherheits-Statistik (accuracy.js): Prognosetag, Prognose und echter
-  // 14-Tage-Wert, Tageswert am Prognosetag und bester echter Tag danach. Landet nicht in latest.json.
+  // 14-Tage-Wert, Tageswert am Prognosetag, damalige Chance auf einen deutlich besseren Tag und bester echter Tag
+  // danach. Landet nicht in latest.json.
   const points = [];
   for (const r of evalRows) {
     const a = wMean(r.actual), p = wMean(mixed(r, wAct)), seen = r.actual.filter(x => x !== null);
-    if (a !== null && p !== null) points.push({ date: ds(S.num(r.o)), p, a, today: S.score[r.o], best: Math.max(...seen) });
+    if (a !== null && p !== null) points.push({ date: ds(S.num(r.o)), p, a, today: S.score[r.o], chance: chanceOfBetter(bestDays(S, r.o), S.score[r.o]), best: Math.max(...seen) });
   }
 
   // Einzelne Faktoren: Fehler und Zusammenhang mit dem echten Wert

@@ -6,6 +6,7 @@
 //  effects.js   Wie stark hängt die Shop-Qualität mit einem Merkmal zusammen (mit statistischer Absicherung)?
 //  model.js     Die sechs Faktoren und ihre Prognose für einen Prognosetag
 //  backtest.js  Prognosen für vergangene Tage, Fehler, optimierte Gewichte
+//  recommendation.js  Token-Empfehlung: Chance auf einen deutlich besseren Tag innerhalb von 14 Tagen
 //  accuracy.js  Treffsicherheit: Backtest-Prognosen und echte Prognosen nach Stufe, Zeitabstand, Jahr, Empfehlung
 //  report.js    Inhalt von data/forecast/latest.json (Tage, Faktoren, Kalender, Verdict)
 //  stints.js    Shop-Auftritte je Item (Cache data/forecast/stints.json)
@@ -19,6 +20,7 @@ module.exports = {
   ...require('./calendar'),
   ...require('./effects'),
   ...require('./model'),
+  ...require('./recommendation'),
   ...require('./backtest'),
   ...require('./accuracy'),
 };

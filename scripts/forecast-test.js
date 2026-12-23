@@ -40,6 +40,16 @@ for (let h = 1; h <= L.H; h++) {
   for (const f of L.FACTORS) assert.strictEqual(a[f.key], b[f.key], `Leakage im Faktor ${f.key} (Tag +${h})`);
 }
 
+// 2b) Token-Empfehlung zum Tag o nutzt nur Scores bis o und folgt der Chance auf einen besseren Tag
+const best = L.bestDays(S, o);
+assert.deepStrictEqual(L.bestDays(L.makeSeries(alt), o), best, 'Leakage in der Token-Empfehlung');
+assert.strictEqual(L.chanceOfBetter(best, 95), 0, 'mehr als 100 Punkte gibt es nicht');
+assert.strictEqual(L.recommendationIndex(L.chanceOfBetter(best, 95)), 0);
+assert.strictEqual(L.recommendationIndex(L.chanceOfBetter(best, 0)), 3);
+const from = L.redeemFrom(best);
+assert.ok(L.recommendationIndex(L.chanceOfBetter(best, from)) <= 1 && L.recommendationIndex(L.chanceOfBetter(best, from - 1)) >= 2);
+assert.strictEqual(L.recommendationIndex(L.chanceOfBetter([], 50)), null, 'ohne Daten keine Empfehlung');
+
 // 3) Gewichte, Bänder, Gesamtwert
 const w = L.normW(L.DEFAULT_WEIGHTS);
 assert.ok(Math.abs(Object.values(w).reduce((x, y) => x + y, 0) - 1) < 1e-9);
