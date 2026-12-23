@@ -10,8 +10,8 @@
    Neues Design ergänzen:
      1. Den Block "Aurora" unten kopieren, Namen ersetzen und alle Tokens neu belegen (hell + dunkel).
      2. In assets/site.js in DESIGNS einen Eintrag { id, name, desc } anlegen.
-     3. Falls neue Schriften gebraucht werden: in den Google-Fonts-Link der drei Seiten aufnehmen
-        (Browser laden nur Schriften, die gerade wirklich benutzt werden).
+     3. Falls neue Schriften gebraucht werden: Dateien in assets/fonts/ ablegen und in
+        assets/fonts.css eintragen (Browser laden nur, was gerade wirklich benutzt wird).
    Die Selektoren gelten auch für Elemente unterhalb von <html> (Vorschau-Karten im Menü), deshalb
    steht die Dunkel-Regel zweimal: für <html> selbst und für Kinder unter einem dunklen <html>.
    ===================================================================================================== */

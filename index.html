@@ -13,11 +13,33 @@
   if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   d.dataset.mode = m;
   d.dataset.theme = /^[a-z0-9-]+$/.test(t || '') ? t : 'klassik';
+  // Hauptschriften des gewählten Designs sofort mitladen, damit der Text nicht erst in einer Ersatzschrift erscheint
+  (t === 'aurora' ? ['manrope-latin', 'space-grotesk-latin'] : ['barlow-400-latin', 'barlow-condensed-600-latin', 'barlow-condensed-700-latin']).forEach(function (f) {
+    var l = document.createElement('link');
+    l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'assets/fonts/' + f + '.woff2';
+    document.head.appendChild(l);
+  });
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Was ist heute im Fortnite Item Shop? Neue Skins, Comebacks, V-Bucks-Preise und der Gesamtwert, jeden Tag aktuell.">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0D0F">
+<!-- Vorschau beim Teilen (WhatsApp, Discord, …); die Adressen müssen vollständig sein -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shop Tracker">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://smlneufeld-cloud.github.io/fortnite-shop-boerse/">
+<meta property="og:title" content="Shop Tracker – Fortnite Item Shop">
+<meta property="og:description" content="Was ist heute im Fortnite Item Shop? Neue Skins, Comebacks, V-Bucks-Preise und der Gesamtwert, jeden Tag aktuell.">
+<meta property="og:image" content="https://smlneufeld-cloud.github.io/fortnite-shop-boerse/assets/icons/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shop Tracker: der Fortnite Item Shop, jeden Tag">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="preconnect" href="https://fortnite-api.com">
 <link rel="stylesheet" href="assets/themes.css">
 <style>
   :root {
@@ -757,7 +779,7 @@ tickReset(); setInterval(tickReset, 1000);
 /* ---------- Kennzahlen, Tabelle, Graph ---------- */
 async function init() {
   try {
-    const r = await fetch('data/history.json', { cache: 'no-store' });
+    const r = await fetch('data/history.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error(r.status);
     HIST = await r.json();
   } catch (e) {
@@ -1215,7 +1237,7 @@ async function loadDay(d) {
   if (SHOP && d === SHOP.date) list = SHOP.offers.concat(MONEY).map(o => ({ ...o, wasNew: isNew(o) }));
   else {
     try {
-      const r = await fetch(`data/days/${d}.json`, { cache: 'no-store' });
+      const r = await fetch(`data/days/${d}.json`, { cache: 'no-cache' });
       if (r.ok) { const j = await r.json(); list = (j.offers || []).map(x => fromSlim(x, j.img || '')); }
     } catch (e) {}
   }
@@ -1225,7 +1247,7 @@ async function loadDay(d) {
 
 async function initHist() {
   try {
-    const r = await fetch('data/days/index.json', { cache: 'no-store' });
+    const r = await fetch('data/days/index.json', { cache: 'no-cache' });
     if (r.ok) HDAYS = await r.json();
   } catch (e) {}
   if (SHOP && !HDAYS.includes(SHOP.date)) HDAYS.push(SHOP.date);
@@ -1326,7 +1348,7 @@ function leftText(until) {
 
 async function loadShop() {
   try {
-    const r = await fetch('data/shop.json', { cache: 'no-store' });
+    const r = await fetch('data/shop.json', { cache: 'no-cache' });
     if (!r.ok) return;
     SHOP = await r.json();
   } catch (e) { return; }
@@ -1683,7 +1705,7 @@ function fill(el, list, emptyText, kind) {
   el.append(frag);
 }
 
-/* ---------- Alle Items: jedes Cosmetic, das es je gab (data/items.json, täglich aus fortnite-api.com) ---------- */
+/* ---------- Alle Items: jedes Cosmetic, das es je gab (data/items/, täglich aus fortnite-api.com) ---------- */
 const ATYPES = [
   ['outfit', 'Skins'], ['backpack', 'Backblings'], ['pickaxe', 'Spitzhacken'], ['glider', 'Gleiter'], ['emote', 'Emotes'],
   ['wrap', 'Lackierungen'], ['shoe', 'Kicks'], ['contrail', 'Kondensstreifen'], ['loadingscreen', 'Ladebildschirme'],
@@ -1721,13 +1743,25 @@ let aHidden = new Set(lsList('aHidden')), aRarOff = new Set(lsList('aRarOff'));
 if (!ASORTS.some(x => x[0] === aSort)) aSort = 'new';
 if (!ASHOP.some(x => x[0] === aShop)) aShop = 'any';
 
+// Spalten aus data/items/pack.json wieder zu Item-Objekten machen (Gegenstück: scripts/lib/items-pack.js)
+function unpackItems({ cols }) {
+  const items = cols.id.map(() => ({})), dates = new Map();
+  const fill = (k, vals, get) => vals.forEach((v, i) => { if (v !== null) items[i][k] = get ? get(v) : v; });
+  const isoDay = n => { let s = dates.get(n); if (!s) dates.set(n, s = new Date(n * DAY_MS).toISOString().slice(0, 10)); return s; };
+  for (const k of ['id', 'n', 'e', 'iv', 'sd', 'sa', 'img']) fill(k, cols[k]);
+  for (const k of ['t', 'r', 's', 'set']) fill(k, cols[k].v, v => cols[k].d[v]);
+  for (const k of ['a', 'f', 'l']) fill(k, cols[k], isoDay);
+  return items;
+}
 function loadItems() {
-  if (!itemsLoading) itemsLoading = fetch('data/items.json').then(r => r.ok ? r.json() : null).then(j => {
-    if (!j || !Array.isArray(j.items)) return null;
-    ITEMS_META = j;
+  if (!itemsLoading) itemsLoading = fetch('data/items/pack.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !j.cols) return null;
+    const { cols, ...meta } = j;
+    const items = unpackItems(j);
     // Suchtext einmal vorbereiten (deutscher + englischer Name, Set, Reihe)
-    for (const c of j.items) { c.q = [c.n, c.e, c.set, c.s].filter(Boolean).join(' ').toLowerCase(); c.ty = tyOf(c); }
-    ITEMS = j.items;
+    for (const c of items) { c.q = [c.n, c.e, c.set, c.s].filter(Boolean).join(' ').toLowerCase(); c.ty = tyOf(c); }
+    ITEMS_META = meta;
+    ITEMS = items;
     $('cItems').textContent = fmt(ITEMS.length);
     return ITEMS;
   }).catch(() => null).then(list => {
@@ -1736,6 +1770,18 @@ function loadItems() {
   });
   return itemsLoading;
 }
+// Kleine Datei mit den neuesten Items: erscheint sofort, während die ganze Liste noch lädt
+let startLoading = null;
+function loadStart() {
+  if (!startLoading) startLoading = fetch('data/items/start.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (!j || !Array.isArray(j.items)) return null;
+    for (const c of j.items) c.ty = tyOf(c);
+    return j;
+  }).catch(() => null);
+  return startLoading;
+}
+// Am Computer schon laden, wenn die Maus auf dem Reiter steht
+document.querySelector('#listSeg [data-l="all"]').addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { loadStart(); loadItems(); } });
 // "Gerade im Shop": im Shop von heute (Datenstand der Seite) oder laut API zuletzt an/nach diesem Tag
 const shopDay = () => (SHOP && SHOP.date) || new Date().toISOString().slice(0, 10);
 const inShopNow = c => !!c.l && c.l >= shopDay();
@@ -1759,12 +1805,23 @@ const ALL_STEP = 120;
 async function renderAll() {
   const my = ++allToken;
   const grid = $('todayGrid'), more = $('allMore');
+  let early = null;                           // schon gezeichnete Karten aus start.json
   if (!ITEMS) {
     grid.textContent = ''; const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Alle Items werden geladen …'; grid.append(p);
     $('cmp').hidden = true; more.hidden = true;
-    await loadItems();
+    const full = loadItems();
+    // Ohne Suche und Filter sind die ersten Karten schon bekannt
+    const plain = !$('q').value.trim() && aSort === 'new' && aShop === 'any' && !aHidden.size && !aRarOff.size;
+    const start = plain ? await Promise.race([loadStart(), full.then(() => null)]) : null;
     if (my !== allToken || tab !== 'all') return;
-    if (!ITEMS) { p.textContent = 'Die Item-Liste konnte nicht geladen werden. Bitte später noch einmal versuchen.'; return; }
+    if (start && !ITEMS) {
+      grid.textContent = ''; grid.append(cosCards(start.items));
+      early = start.items;
+      more.hidden = false; more.textContent = `Alle ${fmt(start.count)} Items werden geladen …`;
+    }
+    await full;
+    if (my !== allToken || tab !== 'all') return;
+    if (!ITEMS) { more.hidden = true; if (early) grid.prepend(p); p.textContent = 'Die Item-Liste konnte nicht geladen werden. Bitte später noch einmal versuchen.'; return; }
   }
   const q = $('q').value.trim().toLowerCase();
   const words = q ? q.split(/\s+/) : [];
@@ -1806,13 +1863,15 @@ async function renderAll() {
     + (ITEMS_META && ITEMS_META.date ? `. Stand: ${day(ITEMS_META.date)}.` : '.'));
 
   allList = list; allShown = 0;
-  grid.textContent = '';
+  // Stimmen die früh gezeigten Karten, bleiben sie stehen (kein Flackern, kein Sprung beim Scrollen)
+  if (early && early.every((c, i) => list[i] && list[i].id === c.id)) allShown = early.length;
+  else grid.textContent = '';
   if (!list.length) {
     const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Keine Treffer. Passe die Suche oder den Filter an.'; grid.append(p);
     more.hidden = true; return;
   }
   if (!allObs) allObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && tab === 'all') allMore(); }, { rootMargin: '1200px 0px' });
-  allMore();
+  if (allShown) allFoot(); else allMore();
 }
 // Immer nur einen Teil der Karten zeichnen; beim Runterscrollen kommen die nächsten dazu
 function allMore() {
@@ -1820,6 +1879,9 @@ function allMore() {
   const next = allList.slice(allShown, allShown + ALL_STEP);
   allShown += next.length;
   $('todayGrid').append(cosCards(next));
+  allFoot();
+}
+function allFoot() {
   const more = $('allMore');
   more.hidden = false;
   more.textContent = allShown < allList.length ? `${fmt(allShown)} von ${fmt(allList.length)} angezeigt, weiter scrollen für mehr` : `Alle ${fmt(allList.length)} angezeigt`;
@@ -1968,6 +2030,7 @@ async function loadDetail({ offer, cos }) {
   $('idDesc').hidden = true; $('idDesc').textContent = '';
   $('idMore').textContent = '';
   let id = cos ? cos.id : null, bundleIds = null;
+  if (cos) fetchDetail(cos.id);               // parallel zur Item-Liste, wird unten wiederverwendet
   await loadItems();
   if (my !== detailToken) return;
   const byId = new Map((ITEMS || []).map(x => [lc(x.id), x]));

@@ -2,14 +2,17 @@
 //
 // Holt alle Battle-Royale-Cosmetics mit Shop-Historie von fortnite-api.com
 // (/v2/cosmetics/br?language=de&responseFlags=4) und schreibt eine kompakte Datei
-// data/items.json, die der Reiter „Alle Items“ auf der Startseite lädt.
+// data/items.json (für die anderen Skripte) sowie data/items/ (kleinere Fassung, die der Reiter
+// „Alle Items“ auf der Startseite lädt, siehe lib/items-pack.js).
 // Schlägt die API fehl, bleibt die alte Datei stehen (die Seite funktioniert weiter).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { readJson, fetchJson, todayUtc, isDate, dateOnly, DAY_MS } = require('./lib/common');
+const { packItems, startItems } = require('./lib/items-pack');
 
 const OUT = path.join(__dirname, '../data/items.json');
+const WEB_DIR = path.join(__dirname, '../data/items');
 const API_DE = 'https://fortnite-api.com/v2/cosmetics/br?language=de&responseFlags=4';
 const API_EN = 'https://fortnite-api.com/v2/cosmetics/br?language=en';
 const FETCH = { timeout: 180000, retries: 2, backoffMs: 3000 };
@@ -95,8 +98,10 @@ async function main() {
     seasons,
     items,
   };
-  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.mkdirSync(WEB_DIR, { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify(out));
+  fs.writeFileSync(path.join(WEB_DIR, 'pack.json'), JSON.stringify(packItems(out)));
+  fs.writeFileSync(path.join(WEB_DIR, 'start.json'), JSON.stringify(startItems(out)));
   console.log(`Alle Items gespeichert: ${items.length} Items, Shop-Historie ${withHistory ? 'ja' : 'nein'}, ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
 }
 
