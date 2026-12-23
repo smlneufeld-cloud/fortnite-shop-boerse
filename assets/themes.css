@@ -97,6 +97,9 @@
 }
 
 /* ---------------- Für alle Designs gleich ---------------- */
+/* Wunschliste: Herz-Farbe auf Flächen und auf dem dunklen Kreis über Bildern */
+:root { --wish:#D01F4E; --wish-on-dark:#FF5C7E; }
+:root[data-mode="dark"] { --wish:#FF6B88; }
 body { font-family:var(--fb); }
 /* Hintergrund-Schimmer als feste Ebene: wird einmal gezeichnet, beim Scrollen nicht neu */
 body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:var(--page-glow); }

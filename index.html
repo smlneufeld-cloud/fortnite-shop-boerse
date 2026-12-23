@@ -404,6 +404,40 @@
   .hdates span.now { color:var(--accent); border-color:var(--accent); }
   @media (max-width:760px) { .bar { flex-wrap:wrap; } .search input { width:150px; } }
   @media (prefers-reduced-motion:reduce) { .card { transition:none; } .card:hover { transform:none; } }
+  /* Wunschliste: Herz auf den Karten, Hinweis oben, Knopf im Popup */
+  .heart { position:absolute; top:5px; right:5px; z-index:2; width:32px; height:32px; padding:0; display:grid; place-items:center; cursor:pointer;
+           border:0; border-radius:50%; background:rgba(10,12,16,.5); color:#fff; }
+  .heart::before { content:""; position:absolute; inset:-5px; }   /* größere Tippfläche am Handy */
+  .heart svg, .wishBtn svg, .wishbar h2 svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linejoin:round; }
+  .heart:hover { background:rgba(10,12,16,.78); }
+  .heart[aria-pressed="true"] svg { fill:var(--wish-on-dark); stroke:var(--wish-on-dark); }
+  .wishBtn { display:inline-flex; align-items:center; gap:8px; margin:4px 0 10px; padding:8px 14px; cursor:pointer; border:1px solid var(--line); border-radius:var(--r-btn);
+             background:transparent; color:var(--ink); font:600 .9375rem/1.2 var(--fc); letter-spacing:calc(.06em * var(--trk)); }
+  .wishBtn:hover { border-color:var(--ink); background-color:var(--btn-hover-bg); }
+  .wishBtn[aria-pressed="true"] { border-color:var(--wish); }
+  .wishBtn[aria-pressed="true"] svg { fill:var(--wish); stroke:var(--wish); }
+  .wishbar { margin-top:20px; padding:14px 18px 16px; border-color:var(--wish); }
+  .wishbar .wh { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .wishbar h2 { flex:1; min-width:0; margin:0; display:flex; align-items:center; gap:10px; font:700 1.1875rem/1.2 var(--fc); letter-spacing:calc(.03em * var(--trk)); }
+  .wishbar h2 svg { flex:none; width:20px; height:20px; fill:var(--wish); stroke:var(--wish); }
+  .wlist { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; }
+  .witem { display:flex; align-items:center; gap:12px; min-width:0; padding:0 12px 0 0; overflow:hidden; cursor:pointer; text-align:left; color:var(--ink);
+           background:var(--bg); border:1px solid var(--line); border-radius:var(--r); }
+  .witem:hover { border-color:var(--ink); }
+  .witem > img, .witem > .ph { flex:none; width:56px; height:56px; object-fit:cover; background:var(--ph); }
+  .witem span { min-width:0; }
+  .witem b, .witem small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .witem b { font:600 1.0625rem/1.25 var(--fc); }
+  .witem small { color:var(--muted); font-size:.8125rem; }
+  .witem small .vbl { margin-right:4px; }
+  @media (max-width:760px) {   /* am Handy eine Zeile zum Wischen, damit der Hinweis flach bleibt */
+    .wishbar { padding:12px 14px 14px; }
+    .wlist { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(230px,1fr); overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; }
+    .witem { scroll-snap-align:start; }
+  }
+  .wsec { margin:22px 0 10px; font:700 1rem/1.2 var(--fc); letter-spacing:calc(.06em * var(--trk)); text-transform:var(--caps); }
+  .wsec:first-child { margin-top:14px; }
+  #listSeg b.hit { color:var(--wish); }
   /* Link zum Shop Forecast */
 
 </style>
@@ -439,6 +473,14 @@
       </div>
     </div>
   </header>
+
+  <section class="box wishbar" id="wishBar" aria-labelledby="wishTitle" hidden>
+    <div class="wh">
+      <h2 id="wishTitle"></h2>
+      <button type="button" class="link" id="wishHide">Heute ausblenden</button>
+    </div>
+    <div class="wlist" id="wishItems"></div>
+  </section>
 
   <section class="strip" aria-label="Kennzahlen">
     <div class="first">
@@ -515,6 +557,7 @@
     <div class="bar">
     <div class="tabs" id="listSeg" role="group" aria-label="Welche Items anzeigen">
       <button data-l="shop" aria-pressed="true">Im Shop <b id="cAll"></b></button>
+      <button data-l="wish" aria-pressed="false">Wunschliste <b id="cWish"></b></button>
       <button data-l="new" aria-pressed="false">Neu <b id="cNew"></b></button>
       <button data-l="cb" aria-pressed="false">Comebacks <b id="cCb"></b></button>
       <button data-l="out" aria-pressed="false">Nicht mehr im Shop <b id="cOut"></b></button>
@@ -524,7 +567,7 @@
     </div>
     <div class="tools">
       <label class="fld search"><span class="vh">Suche</span><input id="q" type="search" placeholder="Suchen …"></label>
-      <div class="fwrap">
+      <div class="fwrap" id="fWrap">
         <button type="button" class="fbtn" id="fBtn" aria-expanded="false" aria-controls="fPanel">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M4.5 8h7M7 13h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           Filter <b id="fBadge" hidden></b>
@@ -598,6 +641,7 @@
         <div class="lbl" id="idSection"></div>
         <h2 id="idName"></h2>
         <div class="idPrice" id="idPrice"></div>
+        <button type="button" class="wishBtn" id="idWish"></button>
         <p class="idDesc" id="idDesc" hidden></p>
         <div class="sm" id="idMeta"></div>
       </div>
@@ -1081,6 +1125,7 @@ function openItem(o, kind) {
   // Großes Bild links: das Shop-Bild des Angebots, Hintergrund in der Farbe des Shop-Bereichs
   showStage(o.image ? [o.image] : [], o.name);
   itemCur = o;
+  setWishBtn(wishOfOffer(o));
   $('idRate').hidden = !o.outfit;
   $('idPrice').hidden = false; $('idVote').hidden = false;
   $('idRate').textContent = typeof RATINGS[o.track] === 'number' ? 'Eigenen Wert ändern' : 'Eigenen Wert eintragen';
@@ -1362,6 +1407,7 @@ async function loadShop() {
   });
   $('maxp').addEventListener('input', renderToday);
   renderToday();
+  renderWishBar();
   renderRating();
   initHist();
 }
@@ -1453,6 +1499,7 @@ function renderToday() {
   const isAll = tab === 'all';
   for (const id of ['fSort', 'fShop', 'fRar']) $(id).hidden = !isAll;
   $('fPrice').hidden = isAll;
+  $('fWrap').hidden = tab === 'wish';
   if (!isAll) $('allMore').hidden = true;
   if (isAll) {
     $('cbRow').hidden = true; $('fView').hidden = true;
@@ -1464,6 +1511,11 @@ function renderToday() {
   const q = $('q').value.trim().toLowerCase();
   const max = parseFloat($('maxp').value);
   $('cbRow').hidden = tab !== 'cb';
+  if (tab === 'wish') {
+    $('todayGrid').hidden = true; $('todaySections').hidden = false;
+    renderWish(q);
+    return;
+  }
   if (tab === 'cb') {
     $('fView').hidden = true; $('todayGrid').hidden = false; $('todaySections').hidden = true;
     renderCb(q, max);
@@ -1554,6 +1606,7 @@ function seenInfo(o, kind) {
     if (o.pause === null) return { text: 'zum ersten Mal da', title: 'Vorher nie im Shop' };
     return null;
   }
+  if (kind === 'wish') return o.via ? { text: 'in „' + o.via + '“', title: 'Erhältlich im Angebot „' + o.via + '“' } : null;
   if (kind !== 'new') return null;
   if (o.lastSeen) {
     const n = Math.round((t(SHOP.date) - t(o.lastSeen)) / DAY_MS);
@@ -1579,8 +1632,9 @@ function fill(el, list, emptyText, kind) {
     card.className = 'card' + (kind === 'out' ? ' out' : kind === 'new' ? ' new' : (kind === 'cb' || kind === 'hcb') ? ' cb' : '');
     card.title = o.name + ' – Details und Bewertung anzeigen';
     card.tabIndex = 0;
-    card.addEventListener('click', () => openItem(o, kind));
-    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openItem(o, kind); } });
+    const open = () => openItem(o.of || o, kind);   // o.of: Karte der Wunschliste, öffnet das echte Angebot
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
 
     const art = document.createElement('div'); art.className = 'art';
     const ph = () => { const d = document.createElement('div'); d.className = 'ph'; return d; };
@@ -1593,11 +1647,11 @@ function fill(el, list, emptyText, kind) {
     } else {
       art.append(ph());
     }
-    if ((kind === 'neutral' && isNew(o)) || (kind === 'hist' && o.wasNew)) {
+    if (((kind === 'neutral' || kind === 'wish') && isNew(o)) || (kind === 'hist' && o.wasNew)) {
       const b = document.createElement('span'); b.className = 'bd'; b.textContent = 'NEU'; art.append(b);
     }
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = o.name;
-    art.append(nm);
+    art.append(nm, heartBtn(o.wish || wishOfOffer(o)));
 
     // Zeile 1: Preis links, Bewertung rechts
     const meta = document.createElement('div'); meta.className = 'meta';
@@ -1791,7 +1845,7 @@ function cosCards(list) {
       img.src = src; art.append(img);
     } else art.append(ph());
     if (inShopNow(c)) { const bd = document.createElement('span'); bd.className = 'bd now'; bd.textContent = 'IM SHOP'; art.append(bd); }
-    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.n; art.append(nm);
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = c.n; art.append(nm, heartBtn(wishOfCos(c)));
     // Zeile 1: Seltenheit in ihrer Farbe. Zeile 2: Typ links, rechts (Wagen-Symbol) wann zuletzt im Shop
     const meta = document.createElement('div'); meta.className = 'meta';
     const r = document.createElement('span'); r.className = 'rar'; r.textContent = rar.l; meta.append(r);
@@ -1843,6 +1897,7 @@ function showStage(srcs, alt, keep) {
 
 function openCos(c) {
   const d = $('itemDlg'); itemCur = null;
+  setWishBtn(wishOfCos(c));
   const rar = rarOf(c);
   $('idRate').hidden = true; $('idVote').hidden = true;
   $('idSection').textContent = ATYPE1.get(c.ty) + ' · ' + rar.l;
@@ -2034,6 +2089,154 @@ async function loadDetail({ offer, cos }) {
     sec.append(tech); more.append(sec);
   }
 }
+/* ---------- Wunschliste: Items mit dem Herz merken, Hinweis oben, sobald eines im Shop ist ----------
+   Gespeichert nur in diesem Browser (localStorage 'wishes'), neueste zuerst: { k, n, img, id, p }
+   k = Schlüssel: Item-ID klein geschrieben, bei Bundles "bundle:<name>", bei Echtgeld "gg:<nr>" (wie o.track). */
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15.5 2.5 12 2.5 8.4A5 5 0 0 1 7.6 3.5c1.8 0 3.4.9 4.4 2.5 1-1.6 2.6-2.5 4.4-2.5a5 5 0 0 1 5.1 4.9c0 3.6-2.5 7.1-9.5 12.1z"/></svg>';
+const WISH_BAR_MAX = 6;
+const readWishes = () => lsList('wishes').filter(w => w && typeof w.k === 'string' && typeof w.n === 'string');
+let WISHES = readWishes(), wishToken = 0, wishCur = null;
+const isWished = k => WISHES.some(w => w.k === k);
+const wishOfCos = c => ({ k: lc(c.id), n: c.n, img: aImg(c), id: c.id });
+const wishOfOffer = o => ({ k: lc(o.track || offerParts(o).ids[0] || o.id), n: o.name, img: o.image || null, id: o.id, ...(o.price ? { p: o.price } : {}) });
+
+function markHeart(b, w) {
+  const on = isWished(w.k);
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on ? 'Von der Wunschliste nehmen' : 'Auf die Wunschliste';
+}
+function heartBtn(w) {
+  const b = el('button', 'heart'); b.type = 'button'; b.innerHTML = HEART;
+  b.setAttribute('aria-label', 'Wunschliste: ' + w.n);
+  b.wish = w; markHeart(b, w);
+  // Die Karte darunter soll sich dabei nicht öffnen
+  b.addEventListener('click', e => { e.stopPropagation(); toggleWish(w); });
+  b.addEventListener('keydown', e => e.stopPropagation());
+  return b;
+}
+function setWishBtn(w) {
+  wishCur = w;
+  const b = $('idWish'), on = isWished(w.k);
+  b.innerHTML = HEART; b.append(on ? 'Auf der Wunschliste' : 'Auf die Wunschliste');
+  b.setAttribute('aria-pressed', String(on));
+}
+function toggleWish(w) {
+  // Frisch lesen, damit ein zweiter offener Tab nichts überschreibt
+  WISHES = readWishes();
+  WISHES = isWished(w.k) ? WISHES.filter(x => x.k !== w.k) : [w, ...WISHES];
+  lsSet('wishes', WISHES);
+  syncWishes();
+}
+// Herzen und Hinweis auffrischen, ohne die Liste neu zu zeichnen (ein versehentlich entferntes Item lässt sich so gleich wieder markieren)
+function syncWishes() {
+  document.querySelectorAll('.heart').forEach(b => markHeart(b, b.wish));
+  if (wishCur) setWishBtn(wishCur);
+  renderWishBar();
+}
+$('idWish').addEventListener('click', () => { if (wishCur) toggleWish(wishCur); });
+addEventListener('storage', e => { if (e.key === 'wishes' || e.key === null) { WISHES = readWishes(); syncWishes(); if (SHOP && tab === 'wish') renderToday(); } });
+
+// Was von der Wunschliste gerade im Shop ist: einzeln vor Bundle, dann das günstigste. Bald ablaufende zuerst.
+const offerEnd = o => o.until ? Date.parse(o.until.length === 10 ? o.until + 'T23:59:59Z' : o.until) : Infinity;
+function wishHits() {
+  if (!SHOP || !SHOP.offers || !WISHES.length) return [];
+  const best = new Map();
+  const better = (a, b) => !b || (a.bundle - b.bundle || a.o.price - b.o.price) < 0;
+  for (const o of SHOP.offers.concat(MONEY)) {
+    if (offerEnd(o) <= Date.now()) continue;      // nach dem Reset schon weg, auch wenn die neuen Daten noch fehlen
+    const p = offerParts(o), own = wishOfOffer(o).k;
+    for (const k of new Set([own, ...p.ids.map(lc)])) {
+      const hit = { o, bundle: p.bundle && k !== own ? 1 : 0, via: k === own ? '' : o.name };
+      if (better(hit, best.get(k))) best.set(k, hit);
+    }
+  }
+  const plain = n => lc(n).replace(/[^\p{L}\p{N}]/gu, '');
+  return WISHES.filter(w => best.has(w.k)).map(w => {
+    const h = best.get(w.k);
+    return { w, ...h, via: plain(h.via) === plain(w.n) ? '' : h.via };   // heißt das Bundle wie der Skin, sagt der Hinweis nichts Neues
+  }).sort((a, b) => offerEnd(a.o) - offerEnd(b.o) || 0);
+}
+const priceText = o => o.money ? (o.money === '$0' ? 'Echtgeld' : o.money) : fmt(o.price);
+
+function renderWishBar() {
+  const hits = wishHits(), bar = $('wishBar');
+  $('cWish').textContent = WISHES.length;
+  $('cWish').classList.toggle('hit', hits.length > 0);
+  // Ausgeblendet gilt nur für diesen Shop-Tag und diese Treffer: kommt etwas dazu, erscheint der Hinweis wieder
+  const hidden = lsGet('wishHide', null);
+  const seen = hidden && SHOP && hidden.d === SHOP.date && Array.isArray(hidden.k) ? hidden.k : [];
+  bar.hidden = !hits.some(h => !seen.includes(h.w.k));
+  if (bar.hidden) return;
+  const h2 = $('wishTitle'); h2.innerHTML = HEART;
+  h2.append(el('span', null, hits.length === 1 ? 'Ein Item von deiner Wunschliste ist im Shop' : `${fmt(hits.length)} Items von deiner Wunschliste sind im Shop`));
+  const box = $('wishItems'); box.textContent = '';
+  const shown = hits.length > WISH_BAR_MAX ? hits.slice(0, WISH_BAR_MAX - 1) : hits;
+  for (const h of shown) {
+    const b = el('button', 'witem'); b.type = 'button';
+    const ph = () => el('span', 'ph');
+    if (h.w.img) {
+      const i = el('img'); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.replaceWith(ph()); i.src = h.w.img; b.append(i);
+    } else b.append(ph());
+    const tx = el('span'), left = leftText(h.o.until), sm = el('small');
+    if (!h.o.money) sm.append(vbImg());
+    sm.append([priceText(h.o), left && 'noch ' + left, h.via && 'in „' + h.via + '“'].filter(Boolean).join(' · '));
+    tx.append(el('b', null, h.w.n), sm);
+    b.append(tx); b.title = h.w.n + ' – Details anzeigen';
+    b.addEventListener('click', () => openItem(h.o, 'wish'));
+    box.append(b);
+  }
+  if (shown.length < hits.length) {
+    const b = el('button', 'witem'); b.type = 'button';
+    b.append(el('span', 'ph'), el('b', null, `${fmt(hits.length - shown.length)} weitere anzeigen`));
+    b.addEventListener('click', openWishTab);
+    box.append(b);
+  }
+}
+function openWishTab() {
+  $('listSeg').querySelector('[data-l="wish"]').click();
+  $('today').scrollIntoView();
+}
+$('wishHide').addEventListener('click', () => {
+  lsSet('wishHide', { d: SHOP.date, k: wishHits().map(h => h.w.k) });
+  renderWishBar();
+});
+
+// Reiter "Wunschliste": oben was jetzt im Shop ist, darunter der Rest mit "zuletzt im Shop"
+async function renderWish(q) {
+  const my = ++wishToken, box = $('todaySections'), sum = $('cmp');
+  const match = w => !q || w.n.toLowerCase().includes(q);
+  const hits = wishHits().filter(h => match(h.w)), hitKeys = new Set(hits.map(h => h.w.k));
+  const rest = WISHES.filter(w => match(w) && !hitKeys.has(w.k));
+  box.textContent = ''; sum.hidden = true;
+  if (!hits.length && !rest.length) {
+    box.append(el('p', 'empty', WISHES.length ? 'Keine Treffer. Passe die Suche an.'
+      : 'Deine Wunschliste ist noch leer. Tippe bei einem Item auf das Herz, zum Beispiel unter „Alle Items“. Sobald es im Shop ist, siehst du das ganz oben auf der Seite.'));
+    return;
+  }
+  sum.hidden = false;
+  sum.textContent = `${fmt(hits.length)} von ${fmt(hits.length + rest.length)} gerade im Shop. Die Liste ist nur in diesem Browser gespeichert.`;
+  if (hits.length) {
+    const g = el('div', 'grid');
+    fill(g, hits.map(h => ({ ...h.o, name: h.w.n, image: h.w.img, of: h.o, wish: h.w, via: h.via })), '', 'wish');
+    box.append(el('h3', 'wsec', 'Jetzt im Shop'), g);
+  }
+  if (!rest.length) return;
+  const g = el('div', 'grid');
+  g.append(el('p', 'empty', 'wird geladen …'));
+  box.append(el('h3', 'wsec', 'Gerade nicht im Shop'), g);
+  await loadItems();                              // für "zuletzt im Shop"
+  if (my !== wishToken || tab !== 'wish') return;
+  const byId = new Map((ITEMS || []).map(c => [lc(c.id), c]));
+  g.textContent = '';
+  for (const w of rest) {
+    const c = byId.get(w.k);
+    if (c) { g.append(cosCards([c])); continue; }
+    // Bundles, Songs, Autos usw. stehen nicht in der Item-Liste: Karte aus dem gemerkten Stand
+    const one = el('div'); fill(one, [{ id: w.id || w.k, track: w.k, name: w.n, price: w.p || 0, image: w.img, wish: w }], '', 'out');
+    g.append(one.firstChild);
+  }
+}
+
 $('rAll').addEventListener('click', () => { aRarOff.clear(); lsSet('aRarOff', []); renderToday(); });
 
 init();
