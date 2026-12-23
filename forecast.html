@@ -13,11 +13,32 @@
   if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   d.dataset.mode = m;
   d.dataset.theme = /^[a-z0-9-]+$/.test(t || '') ? t : 'klassik';
+  // Hauptschriften des gewählten Designs sofort mitladen, damit der Text nicht erst in einer Ersatzschrift erscheint
+  (t === 'aurora' ? ['manrope-latin', 'space-grotesk-latin'] : ['barlow-400-latin', 'barlow-condensed-600-latin', 'barlow-condensed-700-latin']).forEach(function (f) {
+    var l = document.createElement('link');
+    l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; l.href = 'assets/fonts/' + f + '.woff2';
+    document.head.appendChild(l);
+  });
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Wie gut werden die nächsten 14 Tage im Fortnite Item Shop? Prognose und Item-Rückkehr aus der Shop-Historie.">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0B0D0F">
+<!-- Vorschau beim Teilen (WhatsApp, Discord, …); die Adressen müssen vollständig sein -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shop Tracker">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://smlneufeld-cloud.github.io/fortnite-shop-boerse/forecast.html">
+<meta property="og:title" content="Shop Forecast – die nächsten 14 Tage im Fortnite-Shop">
+<meta property="og:description" content="Wie gut werden die nächsten 14 Tage im Fortnite Item Shop? Prognose und Item-Rückkehr aus der Shop-Historie.">
+<meta property="og:image" content="https://smlneufeld-cloud.github.io/fortnite-shop-boerse/assets/icons/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shop Tracker: der Fortnite Item Shop, jeden Tag">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/themes.css">
 <style>
   /* Farben, Schriften und Bausteine wie in index.html */
@@ -594,7 +615,7 @@ Site.initMenu();
 
 /* ---------- Daten laden ---------- */
 async function getJson(url) {
-  const r = await fetch(url, { cache: 'no-store' });
+  const r = await fetch(url, { cache: 'no-cache' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }

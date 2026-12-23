@@ -1,6 +1,7 @@
 // Holt den aktuellen Item Shop und schreibt:
 //  data/history.json          Gesamtwert pro Tag (für den Graphen)
 //  data/shop.json             Shop von heute + was neu / raus ist gegenüber dem letzten Tag
+//  data/shop-base.json        Shop des Vortags (nur für dieses Skript, die Seite lädt ihn nicht)
 //  data/seen.json             wann ein Angebot / Item zuletzt im Shop war
 //  data/days/JJJJ-MM-TT.json  Tagesarchiv (kompakt) + data/days/index.json
 'use strict';
@@ -8,7 +9,7 @@ const fs = require('fs');
 const { readJson, todayUtc, dateOnly, DAY_MS, COLLAB_SERIES } = require('./lib/common');
 
 const FILES = {
-  history: 'data/history.json', shop: 'data/shop.json', seen: 'data/seen.json',
+  history: 'data/history.json', shop: 'data/shop.json', base: 'data/shop-base.json', seen: 'data/seen.json',
   daysDir: 'data/days', daysIndex: 'data/days/index.json',
 };
 // responseFlags=4: liefert die Shop-Historie (shopHistory) der Items mit, ohne die gibt es keine Comebacks
@@ -261,10 +262,10 @@ function updateSeen(date, offers) {
 // 3) Vergleich mit dem letzten früheren Tag.
 //    "Neu" = das Angebot war am letzten früheren Tag nicht im Shop (steht in seen.json). Das bleibt auch bei
 //    mehreren Läufen am selben Tag richtig, selbst wenn der erste Lauf nach Mitternacht noch den alten
-//    Shop erwischt hat. "Raus" braucht den Shop des Vortags, den shop.json als "base" mitführt.
-function compareWithPreviousDay(date, offers, history, old) {
+//    Shop erwischt hat. "Raus" braucht den Shop des Vortags, der in shop-base.json steht.
+function compareWithPreviousDay(date, offers, history, old, oldBase) {
   const base = (old.date && old.date < date && Array.isArray(old.offers)) ? { date: old.date, offers: old.offers }
-    : (old.base && old.base.date && old.base.date < date ? old.base : null);
+    : (oldBase && oldBase.date && oldBase.date < date ? oldBase : null);
   const prevDay = history.map(h => h.date).filter(d => d < date).pop() || null;
   const added = prevDay ? offers.filter(o => !o.offerSeen || o.offerSeen < prevDay) : [];
   if (added.length > offers.length * SUSPICIOUS_NEW_SHARE) {
@@ -345,11 +346,12 @@ async function main() {
   const history = updateHistory(date, vbucks, offers.length);
   const since = updateSeen(date, offers);
   const old = readJson(FILES.shop, {});
-  const { base, added, removed, compared } = compareWithPreviousDay(date, offers, history, old);
+  const { base, added, removed, compared } = compareWithPreviousDay(date, offers, history, old, old.base || readJson(FILES.base, null));
   const { money, ggSource } = await attachFortniteGG(date, offers, old);
 
   fs.writeFileSync(FILES.shop, JSON.stringify({ date, compared, trackingSince: since,
-    vbuckIcon: data.vbuckIcon || null, ggSource, offers, money, added, removed, base }));
+    vbuckIcon: data.vbuckIcon || null, ggSource, offers, money, added, removed }));
+  if (base) fs.writeFileSync(FILES.base, JSON.stringify(base));
   writeDayArchive(date, offers, money, added);
 
   const withImage = offers.filter(o => o.image).length;
