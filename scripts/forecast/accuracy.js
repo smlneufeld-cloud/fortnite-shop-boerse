@@ -2,28 +2,21 @@
 // Rechnung, nur mit den damals bekannten Daten) und die echten, täglich gespeicherten Prognosen aus log.json.
 'use strict';
 const { dn, ds, dmy, r1, mean, share, H, BANDS, band, wMean } = require('./util');
+const { BETTER, recommendationIndex } = require('./recommendation');
 
-const BETTER = 10;           // so viele Punkte muss ein späterer Tag besser sein, damit sich Abwarten gelohnt hat
 const MIN_GROUP = 10;        // kleinere Gruppen werden angezeigt, aber nicht für Aussagen im Text verwendet
 
 const pc = x => x === null ? null : Math.round(x * 100);
 const tenth = x => Math.round(x * 10);
 
-// Gleiche Regel wie die Token-Empfehlung in forecast.html (ohne persönliche ★-Bewertungen):
-// 0 JETZT EINLÖSEN, 1 EHER EINLÖSEN, 2 ABWARTEN, 3 DEFINITIV ABWARTEN
-function recommendationIndex(D, today) {
-  if (D >= 12) return 3;
-  if (D >= 4) return 2;
-  if (D > -4) return today >= 50 ? 1 : 2;
-  return D > -12 ? 1 : 0;
-}
-
 // Hätte die Empfehlung gestimmt? Abwarten stimmt, wenn innerhalb von 14 Tagen ein deutlich besserer Tag kam,
 // Einlösen stimmt, wenn keiner kam.
-function recommendationCheck(points, c) {
+function recommendationCheck(all) {
+  const points = all.filter(x => x.chance !== null);
+  if (!points.length) return null;
   let ok = 0, waitN = 0, waitOk = 0, redeemN = 0, redeemOk = 0, betterCame = 0;
   for (const x of points) {
-    const k = recommendationIndex(c * x.p + (1 - c) * 50 - x.today, x.today);
+    const k = recommendationIndex(x.chance);
     const better = x.best >= x.today + BETTER;
     if (better) betterCame++;
     if (k >= 2) { waitN++; if (better) { waitOk++; ok++; } }
@@ -72,7 +65,7 @@ const ADVICE = {
   GERING: 'Fazit: Die Prognose ist kaum besser als eine Faustregel. Verlass dich lieber auf den heutigen Shop.',
 };
 
-function accuracyOf(bt, confidence, log, S, o) {
+function accuracyOf(bt, log, S, o) {
   const live = liveCheck(log, S, o, bt && !bt.insufficient ? bt.tol : null);
   if (!bt || bt.insufficient || !bt.points || !bt.points.length) {
     return { status: 'insufficient', live, summary: ['Für eine Treffsicherheits-Statistik gibt es noch zu wenig Historie.'] };
@@ -101,7 +94,7 @@ function accuracyOf(bt, confidence, log, S, o) {
   });
 
   const horizon = bt.seg.map(s => ({ label: s.label, hit: pc(s.hit), mae: s.mae, n: s.n }));
-  const rec = recommendationCheck(pts, confidence);
+  const rec = recommendationCheck(pts);
   const level = levelOf(bt.hitRate, skill);
 
   // Klartext
@@ -122,9 +115,8 @@ function accuracyOf(bt, confidence, log, S, o) {
       ? `Nahe Tage treffen besser: ${h0.label} zu ${h0.hit} %, ${hN.label} nur noch zu ${hN.hit} %.`
       : `Nahe und ferne Tage treffen etwa gleich oft (${h0.label} ${h0.hit} %, ${hN.label} ${hN.hit} %).`);
   }
-  const bestRule = Math.max(rec.alwaysWait, rec.alwaysRedeem);
-  summary.push(`Die Token-Empfehlung lag in ${rec.correct} % der Fälle richtig. Zum Vergleich: Immer abwarten wäre zu ${rec.alwaysWait} % richtig gewesen, immer einlösen zu ${rec.alwaysRedeem} %`
-    + (rec.correct > bestRule ? ', die Empfehlung ist also besser als beide Faustregeln.' : ', die Empfehlung ist also nicht besser als die bessere Faustregel.'));
+  if (rec) summary.push(`Die Token-Empfehlung lag in ${rec.correct} % der Fälle richtig. Zum Vergleich: Immer abwarten wäre zu ${rec.alwaysWait} % richtig gewesen, immer einlösen zu ${rec.alwaysRedeem} %`
+    + (rec.correct > Math.max(rec.alwaysWait, rec.alwaysRedeem) ? ', die Empfehlung ist also besser als beide Faustregeln.' : ', die Empfehlung ist also nicht besser als die bessere Faustregel.'));
   summary.push(live.n
     ? `Echte, vorab gespeicherte Prognosen: ${live.n} geprüft, im Schnitt ${String(live.mae).replace('.', ',')} Punkte daneben${live.hit !== null ? `, ${live.hit} % Treffer` : ''}.`
       + (live.n < MIN_GROUP ? ' Das sind noch zu wenige für ein sicheres Urteil.' : '')
@@ -138,4 +130,4 @@ function accuracyOf(bt, confidence, log, S, o) {
   };
 }
 
-module.exports = { accuracyOf, liveCheck, recommendationIndex };
+module.exports = { accuracyOf, liveCheck };

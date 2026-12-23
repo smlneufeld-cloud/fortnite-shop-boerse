@@ -6,6 +6,7 @@ const { makeSeries, TOP_K } = require('./daily');
 const { FN_EVENTS, FIXED_HOLIDAYS, EVENT_MIN_ITEMS, eventWindow } = require('./calendar');
 const { buildModel } = require('./model');
 const { accuracyOf } = require('./accuracy');
+const { BETTER, bestDays, chanceOfBetter, recommendationIndex, redeemFrom } = require('./recommendation');
 
 /* ---------- Texthilfen */
 const sgn = x => { const v = Math.round(x); return (v >= 0 ? '+' : '−') + Math.abs(v); };
@@ -13,7 +14,7 @@ const comma = x => String(x).replace('.', ',');
 const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 // erhöhen, wenn sich die Rechnung ändert: dann rechnet auch ein zweiter Lauf am selben Tag neu
-const FORECAST_VERSION = 3;
+const FORECAST_VERSION = 4;
 const WEEKDAY_SHOWN = 2.7;      // ab diesem |t| gilt ein Wochentagsmuster als belastbar (wie im Modell)
 
 // Ist ein gemessener Effekt belegt, ein schwacher Hinweis oder nicht nachweisbar?
@@ -161,17 +162,6 @@ function todayImpact(S, o, ctx, daily, base, weights, total) {
   const total2 = wMean(Array.from({ length: H }, (_, h) => combine(mod2.predict(S.num(o) + h + 1), weights)));
   return total - total2;
 }
-// Wie oft kam im letzten Jahr innerhalb von 14 Tagen ein besserer Tag als der heutige?
-function chanceOfBetter(S, o) {
-  const today = S.score[o];
-  let better = 0, n = 0;
-  for (let i = Math.max(0, o - 364); i + H <= o; i++) {
-    const v = S.score.slice(i + 1, i + H + 1).filter(x => x !== null);
-    if (v.length < 10) continue;
-    n++; if (Math.max(...v) > today) better++;
-  }
-  return pct(better, n);
-}
 
 /* ---------- Event-Kalender: die nächsten 30 Tage */
 function calendarOf(S, o, st, meta, hol, manualEvents, season = {}) {
@@ -299,7 +289,8 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
   const todayScore = S.score[o];
   const impact = todayImpact(S, o, ctx, daily, st.base, weights, total);
   const historyLen = Math.min(120, o + 1);
-  const accuracy = accuracyOf(bt, Math.round(conf.value * 100) / 100, log, S, o);
+  const accuracy = accuracyOf(bt, log, S, o);
+  const best = bestDays(S, o), chance = chanceOfBetter(best, todayScore);
 
   const report = {
     status: 'ok', version: FORECAST_VERSION, generated: new Date().toISOString(), dataDate, source,
@@ -314,7 +305,11 @@ function buildReport({ S, o, ctx, daily, cfg, bt, source, hol, log }) {
     analysis: analysisOf(S, o, st, phase, details.weekday),
     today: {
       date: dataDate, score: todayScore, raw: daily.raw[o], inShop: daily.inShop[o], debuts: daily.debuts[o],
-      longBack: daily.longBack[o], collab: daily.collab[o], impact: r1(impact), pBetter: chanceOfBetter(S, o),
+      longBack: daily.longBack[o], collab: daily.collab[o], impact: r1(impact),
+    },
+    // Token-Empfehlung ohne persönliche ★-Bewertungen (die kennt nur der Browser)
+    recommendation: {
+      index: recommendationIndex(chance), chance: chance === null ? null : Math.round(chance * 100), margin: BETTER, redeemFrom: redeemFrom(best),
     },
     calendar,
     verdict: verdictOf({ days, total, st, phase: phase.phase, factors, calendar, todayScore, impact, bt }),

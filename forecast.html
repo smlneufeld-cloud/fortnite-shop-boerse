@@ -717,48 +717,46 @@ function showDay(i) {
 }
 
 /* ---------- F: Token-Empfehlung ----------
-   D = erwarteter Wert der nächsten 14 Tage minus heutiger Shop. Je unsicherer die Prognose, desto mehr zählt der
-   Normalfall (50) statt der Prognose. Eigene ★-Bewertungen von der Shop-Seite verschieben D (persönlicher Nutzen). */
+   Die Stufe kommt aus scripts/forecast/recommendation.js: Wie oft kam im letzten Jahr innerhalb von 14 Tagen ein deutlich
+   besserer Tag? Eigene ★-Bewertungen von der Shop-Seite verschieben sie um bis zu 3 Stufen (persönlicher Nutzen). */
 const RECS = ['JETZT EINLÖSEN', 'EHER EINLÖSEN', 'ABWARTEN', 'DEFINITIV ABWARTEN'];
 
 function loadRatings() {
   try { const r = JSON.parse(localStorage.getItem('ratings') || '{}'); if (r && typeof r === 'object') return r; } catch (e) {}
   return {};
 }
-// Persönlicher Nutzen: Verschiebung von D und eine Erklärung
+// Persönlicher Nutzen: Verschiebung der Empfehlung in Stufen (negativ = Richtung einlösen) und eine Erklärung
 function personalShift(shop, ratings) {
   const count = Object.keys(ratings).length;
-  if (!count) return { shift: 0, why: 'Ohne eigene Bewertungen (★ auf der Shop-Seite) bleibt der persönliche Nutzen unberücksichtigt.' };
-  if (!shop || !Array.isArray(shop.offers) || shop.date !== FC.dataDate) return { shift: 0, why: null };
+  if (!count) return { steps: 0, why: 'Ohne eigene Bewertungen (★ auf der Shop-Seite) bleibt der persönliche Nutzen unberücksichtigt.' };
+  if (!shop || !Array.isArray(shop.offers) || shop.date !== FC.dataDate) return { steps: 0, why: null };
   const mine = shop.offers.filter(o => typeof ratings[o.track] === 'number')
     .map(o => ({ o, v: ratings[o.track] })).sort((a, b) => b.v - a.v);
-  if (!mine.length) return { shift: 3, why: `Persönlich: Keines deiner ${count} bewerteten Items ist heute im Shop.` };
+  if (!mine.length) return { steps: 0, why: `Persönlich: Keines deiner ${count} bewerteten Items ist heute im Shop.` };
   const best = mine[0];
-  if (best.v < 80) return { shift: 0, why: `Persönlich: Dein bestbewertetes Item im heutigen Shop hat ${n1(best.v)}, das spricht nicht fürs sofortige Einlösen.` };
+  if (best.v < 80) return { steps: 0, why: `Persönlich: Dein bestbewertetes Item im heutigen Shop hat ${n1(best.v)}, das spricht nicht fürs sofortige Einlösen.` };
   const leaving = best.o.until && Date.parse(best.o.until) <= asDate(shop.date).getTime() + DAY_MS;
   return {
-    shift: -(best.v - 70) / 2 - (leaving ? 5 : 0),
+    steps: -(best.v >= 95 ? 2 : 1) - (leaving ? 1 : 0),
     why: `Persönlich: „${best.o.name}“ hast du mit ${n1(best.v)} bewertet und es ist heute im Shop${leaving ? ', läuft aber heute aus' : ''}.`,
   };
 }
-function recommendationIndex(D, today) {
-  if (D >= 12) return 3;
-  if (D >= 4) return 2;
-  if (D > -4) return today >= 50 ? 1 : 2;
-  return D > -12 ? 1 : 0;
-}
 function renderRecommendation(shop) {
-  const c = FC.confidence / 100, today = FC.today.score;
-  const expected = c * FC.score + (1 - c) * 50;
+  const r = FC.recommendation, today = Math.round(FC.today.score);
+  if (!r || r.index === null) {
+    $('rec').textContent = 'noch offen';
+    $('recWhy').replaceChildren(el('li', null, 'Die Empfehlung wird mit der nächsten Prognose berechnet.'));
+    return;
+  }
   const personal = personalShift(shop, loadRatings());
-  const D = expected - today + personal.shift;
+  const k = Math.max(0, Math.min(3, r.index + personal.steps));
 
-  const why = [`Heute ${Math.round(today)} Punkte, für die nächsten 14 Tage erwartet ${Math.round(FC.score)} (mit ${FC.confidence} % Sicherheit gewichtet: ${Math.round(expected)}).`];
-  if (FC.today.pBetter !== null) why.push(`Im letzten Jahr kam in ${FC.today.pBetter} % der Fälle innerhalb von 14 Tagen ein besserer Tag als heute.`);
+  const why = [`Heute ${today} Punkte. Einlösen lohnt sich nach dem letzten Jahr erst ab etwa ${r.redeemFrom} Punkten.`];
+  why.push(FC.today.score + r.margin > 100
+    ? `Mindestens ${r.margin} Punkte besser als heute geht nicht mehr, die Skala endet bei 100.`
+    : `Im letzten Jahr kam in ${r.chance} % der Fälle innerhalb von 14 Tagen ein Tag mit mindestens ${Math.round(FC.today.score + r.margin)} Punkten (${r.margin} mehr als heute).`);
   if (personal.why) why.push(personal.why);
-  if (FC.confidence < 35) why.push('Die Prognose ist unsicher, die Empfehlung beruht deshalb vor allem auf dem heutigen Shop.');
 
-  const k = recommendationIndex(D, today);
   $('rec').textContent = RECS[k];
   $('rec').className = 'rec ' + (k <= 1 ? 'up' : 'mid');
   $('recBar').querySelectorAll('span').forEach((s, i) => s.classList.toggle('on', i === k));
@@ -957,7 +955,7 @@ function renderAccuracy() {
   tile(tiles, 'Höchstens ±10 daneben', pctTxt(a.within[10]), 'aller geprüften Prognosen');
   tile(tiles, 'Richtige Stufe', pctTxt(a.sameBand), 'SCHLECHT … EXCELLENT getroffen');
   tile(tiles, 'Genauer als Faustregel', (a.skill > 0 ? '+' : '') + a.skill + ' %', `Ø ${n1(a.mae)} statt ${n1(a.maeNaive)} Punkte daneben`, a.skill > 0 ? '' : 'down');
-  tile(tiles, 'Empfehlung richtig', pctTxt(a.recommendation.correct), `immer abwarten: ${a.recommendation.alwaysWait} %`,
+  if (a.recommendation) tile(tiles, 'Empfehlung richtig', pctTxt(a.recommendation.correct), `immer abwarten: ${a.recommendation.alwaysWait} %`,
     a.recommendation.correct > Math.max(a.recommendation.alwaysWait, a.recommendation.alwaysRedeem) ? '' : 'down');
   tile(tiles, 'Echte Prognosen geprüft', String(a.live.n), a.live.n ? `Ø ${n1(a.live.mae)} Punkte daneben` : (a.live.nextCheck ? `erste Prüfung am ${day(a.live.nextCheck)}` : 'noch keine gespeichert'));
 
@@ -983,11 +981,13 @@ function renderAccuracy() {
   // Token-Empfehlung
   const r = a.recommendation, recBox = $('accRec');
   recBox.textContent = '';
-  barRow(recBox, 'Analyzer-Empfehlung', `${r.wait.n}× abwarten, ${r.redeem.n}× einlösen`, r.correct);
-  barRow(recBox, 'Immer abwarten', 'Faustregel zum Vergleich', r.alwaysWait, { base: true });
-  barRow(recBox, 'Immer einlösen', 'Faustregel zum Vergleich', r.alwaysRedeem, { base: true });
-  $('accRecNote').textContent = `Abwarten zählt als richtig, wenn innerhalb von 14 Tagen ein mindestens ${r.margin} Punkte besserer Tag kam, einlösen, wenn keiner kam. `
-    + `Abwarten lag in ${pctTxt(r.wait.correct)} der Fälle richtig, einlösen in ${pctTxt(r.redeem.correct)}. Eigene ★-Bewertungen sind hier nicht eingerechnet.`;
+  if (r) {
+    barRow(recBox, 'Analyzer-Empfehlung', `${r.wait.n}× abwarten, ${r.redeem.n}× einlösen`, r.correct);
+    barRow(recBox, 'Immer abwarten', 'Faustregel zum Vergleich', r.alwaysWait, { base: true });
+    barRow(recBox, 'Immer einlösen', 'Faustregel zum Vergleich', r.alwaysRedeem, { base: true });
+    $('accRecNote').textContent = `Abwarten zählt als richtig, wenn innerhalb von 14 Tagen ein mindestens ${r.margin} Punkte besserer Tag kam, einlösen, wenn keiner kam. `
+      + `Abwarten lag in ${pctTxt(r.wait.correct)} der Fälle richtig, einlösen in ${pctTxt(r.redeem.correct)}. Eigene ★-Bewertungen sind hier nicht eingerechnet. An sehr guten Tagen (über ${100 - r.margin} Punkte) ist einlösen nach dieser Regel automatisch richtig.`;
+  } else $('accRecNote').textContent = 'Noch zu wenig Daten für eine Auswertung.';
 
   // Über die Zeit
   const yBox = $('accYear');
